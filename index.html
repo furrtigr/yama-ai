@@ -524,6 +524,32 @@
     @media(prefers-reduced-motion:reduce){
       *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
     }
+  
+    /* перенос приветствия, подписи и действия под ответом */
+    .chat-empty h1{text-wrap:balance}
+    .msg .tag{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+    .msg-actions{display:flex;gap:4px;margin:6px 0 0 -9px}
+    .msg-actions button{width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:10px;background:none;color:var(--muted);cursor:pointer}
+    .msg-actions button:active,.msg-actions button[aria-pressed="true"]{background:rgba(255,255,255,.09);color:var(--text)}
+    .msg-actions svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+    /* сайдбар: новый чат, поиск, чаты по дням, разделы внизу */
+    .drawer{display:flex;flex-direction:column}
+    .side-new{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:9px;height:48px;border:0;border-radius:14px;background:#ececec;color:#1c1c1c;font-weight:600;font-size:15px;line-height:1;font-family:inherit;cursor:pointer}
+    .side-new:active{transform:scale(.98)}
+    .side-new svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    .side-search{flex:0 0 auto;width:100%;box-sizing:border-box;margin-top:10px;height:42px;padding:0 14px;border:1px solid transparent;border-radius:12px;background:rgba(255,255,255,.06);color:var(--text);font:inherit;font-size:16px}
+    .side-search:focus-visible{border-color:rgba(255,255,255,.3);outline:0}
+    .side-list{flex:1 1 0;min-height:60px;overflow-y:auto;overscroll-behavior:contain;margin:6px 0}
+    .side-list h2{margin:14px 12px 4px;font-size:12px;font-weight:600;color:var(--muted-2)}
+    .side-list p{margin:16px 12px;font-size:13px;line-height:1.5;color:var(--muted-2)}
+    .side-row{display:flex;align-items:center;border-radius:12px}
+    .side-row.current{background:rgba(255,255,255,.09)}
+    .side-row button{border:0;background:none;font:inherit;cursor:pointer}
+    .side-open{flex:1;min-width:0;text-align:left;padding:11px 12px;font-size:15px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .side-row .side-del{flex:0 0 auto;min-width:40px;height:40px;color:var(--muted-2);font-size:19px}
+    .side-row .side-del.sure{padding:0 12px;font-size:13px;color:var(--text);font-weight:600}
+    .side-foot{flex:0 0 auto;border-top:1px solid var(--line-soft);padding-top:6px}
   </style>
 </head>
 <body>
@@ -794,15 +820,13 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
     </div>
-    <nav>
-      <button class="nav-item active" type="button" data-nav="chat">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5Z"/></svg>
-        Чат
-      </button>
-      <button class="nav-item" type="button" data-nav="history">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 3"/></svg>
-        История
-      </button>
+    <button class="side-new" id="sideNew" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      Новый чат
+    </button>
+    <input class="side-search" id="sideSearch" type="search" placeholder="Поиск по чатам" aria-label="Поиск по чатам">
+    <div class="side-list" id="sideList"></div>
+    <nav class="side-foot">
       <button class="nav-item" type="button" data-nav="models">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>
         Мозги и лимиты
@@ -811,13 +835,11 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>
         Тюнинг Ямы
       </button>
-      <div class="drawer-divider"></div>
       <button class="nav-item" type="button" data-install>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg>
         Установить приложение
       </button>
     </nav>
-    <p class="drawer-note">Агент сам выбирает путь и модель. Режимов на главном экране нет — есть только твоя задача.</p>
   </aside>
 
 </div>
@@ -1024,6 +1046,42 @@
   function scrollBottom(){
     requestAnimationFrame(function(){ main.scrollTop = main.scrollHeight; });
   }
+  var ICO = {
+    copy: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5V4H5a1 1 0 0 0-1 1v10h1"/></svg>',
+    done: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>',
+    say: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>'
+  };
+  function msgActions(text){
+    var bar = document.createElement("div"); bar.className = "msg-actions";
+    function btn(ico, label){
+      var b = document.createElement("button");
+      b.type = "button"; b.innerHTML = ico; b.setAttribute("aria-label", label);
+      bar.appendChild(b); return b;
+    }
+    var copy = btn(ICO.copy, "Копировать ответ");
+    copy.addEventListener("click", function(){
+      if (!navigator.clipboard) return;
+      navigator.clipboard.writeText(text).then(function(){
+        copy.innerHTML = ICO.done;
+        setTimeout(function(){ copy.innerHTML = ICO.copy; }, 1500);
+      }, function(){});
+    });
+    if ("speechSynthesis" in window){
+      var say = btn(ICO.say, "Прочитать вслух");
+      say.addEventListener("click", function(){
+        var on = say.getAttribute("aria-pressed") === "true";
+        window.speechSynthesis.cancel();
+        $$(".msg-actions [aria-pressed]").forEach(function(x){ x.removeAttribute("aria-pressed"); });
+        if (on) return;
+        var u = new SpeechSynthesisUtterance(text);
+        u.lang = "ru-RU";
+        u.onend = u.onerror = function(){ say.removeAttribute("aria-pressed"); };
+        say.setAttribute("aria-pressed", "true");
+        window.speechSynthesis.speak(u);
+      });
+    }
+    return bar;
+  }
   function addMsg(role, text, tag, attList){
     var d = document.createElement("div");
     d.className = "msg " + role;
@@ -1044,6 +1102,7 @@
       }
     });
     d.appendChild(document.createTextNode(text));
+    if (role === "agent") d.appendChild(msgActions(text));
     messages.appendChild(d);
     scrollBottom();
     return d;
@@ -1132,6 +1191,7 @@
     });
   }
   function revokeMsgImages(){
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     $$("#messages img").forEach(function(im){
       if (im.src.indexOf("blob:") === 0){ try { URL.revokeObjectURL(im.src); } catch(e){} }
     });
@@ -1261,6 +1321,69 @@
     if (sending) stopRequested = true;
   });
 
+  /* ---------- sidebar: chat list ---------- */
+  var sideList = $("#sideList"), sideSearch = $("#sideSearch");
+  function dayGroup(ts){
+    var d = fmtDay(ts);
+    if (d === "сегодня") return "Сегодня";
+    if (d === "вчера") return "Вчера";
+    return Date.now() - ts < 7 * 86400000 ? "За неделю" : "Раньше";
+  }
+  function renderSide(){
+    var q = sideSearch.value.trim().toLowerCase(), last = "";
+    sideList.innerHTML = "";
+    var found = chats.filter(function(c){
+      return !q || (c.title + " " + c.messages.map(function(m){ return m.text; }).join(" ")).toLowerCase().indexOf(q) >= 0;
+    });
+    if (!found.length){
+      var p = document.createElement("p");
+      p.textContent = q ? "Ничего не нашлось. Попробуй другое слово." : "Здесь появятся твои чаты.";
+      sideList.appendChild(p);
+      return;
+    }
+    found.forEach(function(c){
+      var g = dayGroup(c.ts);
+      if (g !== last){ var h = document.createElement("h2"); h.textContent = last = g; sideList.appendChild(h); }
+      var row = document.createElement("div");
+      row.className = "side-row" + (c.id === currentChatId ? " current" : "");
+      var open = document.createElement("button");
+      open.type = "button"; open.className = "side-open"; open.textContent = c.title || "Чат";
+      open.addEventListener("click", function(){
+        if (c.id === currentChatId) switchView("chat"); else openChat(c.id);
+      });
+      var del = document.createElement("button");
+      del.type = "button"; del.className = "side-del"; del.textContent = "×";
+      del.setAttribute("aria-label", "Удалить чат «" + (c.title || "Чат") + "»");
+      del.addEventListener("click", function(){
+        if (!del.classList.contains("sure")){
+          del.classList.add("sure"); del.textContent = "Удалить";
+          del.removeAttribute("aria-label");
+          setTimeout(function(){ if (del.isConnected) renderSide(); }, 3000);
+          return;
+        }
+        var wasCurrent = c.id === currentChatId;
+        chats = chats.filter(function(x){ return x.id !== c.id; });
+        saveChats(); renderHistory();
+        if (wasCurrent){
+          var draft = input.value;
+          $("#newChatBtn").click();
+          input.value = draft; autosize();
+          openDrawer();
+          setTimeout(function(){ if (document.activeElement === input) input.blur(); }, 120);
+        }
+        renderSide();
+      });
+      row.appendChild(open); row.appendChild(del);
+      sideList.appendChild(row);
+    });
+  }
+  sideSearch.addEventListener("input", renderSide);
+  $("#sidebarBtn").addEventListener("click", function(){ sideSearch.value = ""; renderSide(); });
+  $("#sideNew").addEventListener("click", function(){
+    /* пустой чат уже открыт: просто вернуться, не стирая черновик */
+    if (!currentChatId) switchView("chat"); else $("#newChatBtn").click();
+  });
+
   $("#newChatBtn").addEventListener("click", function(){
     stopRequested = true;
     runSeq++;
@@ -1374,6 +1497,7 @@
     if (waveTimer){ clearInterval(waveTimer); waveTimer = null; }
   }
   function startLevelMeter(){
+    if (/Android/i.test(navigator.userAgent)) return;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
     try {
       navigator.mediaDevices.getUserMedia({ audio: true }).then(function(stream){
@@ -1401,6 +1525,7 @@
   var PAUSE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></svg>';
   var PLAY_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2v13.6a1 1 0 0 0 1.52.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2Z"/></svg>';
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var isAndroid = /Android/i.test(navigator.userAgent);
   var recog = null, voiceMode = false, voicePaused = false, voiceStopping = false;
   var finalParts = [], interimText = "", pausedSnapshot = "";
   var liveFinalCount = 0, liveInterimWords = [], sessionText = "";
@@ -1512,7 +1637,7 @@
     return raw.trim();
   }
   function commitToInput(){
-    var t = formatDictation(segmentText());
+    var t = segmentText();
     if (!t) return input.value;
     var base = input.value.trim();
     input.value = formatDictation(base ? base + " " + t : t);
@@ -1520,13 +1645,65 @@
     return input.value;
   }
   function ensureRecog(){
-    if (!recog || !voiceMode || voicePaused) return;
-    try { recog.start(); }
-    catch(e){
-      setTimeout(function(){
-        if (voiceMode && !voicePaused && !voiceStopping){ try { recog.start(); } catch(e2){} }
-      }, 300);
+    if (!voiceMode || voicePaused || voiceStopping) return;
+    var r = new SR(), lastFinal = "";
+    recog = r;
+    r.lang = "ru-RU";
+    r.continuous = true;
+    r.interimResults = true;
+    r.maxAlternatives = 1;
+    /* Android Chrome иногда присылает фразу заново вместе с уже сказанным */
+    function freshPart(txt){
+      var t = txt.trim();
+      if (!isAndroid || !lastFinal) return t;
+      var a = t.toLowerCase(), b = lastFinal.toLowerCase();
+      if (a === b) return "";
+      return a.indexOf(b + " ") === 0 ? t.slice(lastFinal.length).trim() : t;
     }
+    r.onresult = function(event){
+      if (r !== recog) return;
+      lastSpeechAt = Date.now();
+      var interim = "";
+      for (var i = event.resultIndex; i < event.results.length; i++){
+        var res = event.results[i];
+        var txt = res[0].transcript;
+        var part = freshPart(txt);
+        if (res.isFinal){
+          if (txt.trim()) lastFinal = txt.trim();
+          if (!part) continue;
+          /* команда срабатывает, только если сказана отдельно */
+          if (/^отправить[.!?]*$/i.test(part)){ interimText = ""; sendVoice(); return; }
+          var done = spokenCommands(part).trim();
+          if (done) finalParts.push(done);
+        } else if (part){
+          interim += (interim ? " " : "") + part;
+        }
+      }
+      interimText = interim;
+      updateLive();
+    };
+    r.onerror = function(e){
+      if (r !== recog) return;
+      if (e.error === "not-allowed" || e.error === "service-not-allowed"){
+        showSys("Нет доступа к микрофону. Разреши микрофон для сайта в настройках браузера и попробуй ещё раз.");
+        exitVoice(true);
+      } else if (e.error === "network" || e.error === "audio-capture"){
+        showSys("Связь распознавания прервалась — сказанное сохранил в поле ввода. Нажми микрофон, чтобы продолжить.");
+        exitVoice(true);
+      }
+    };
+    r.onend = function(){
+      if (r !== recog || !voiceMode || voicePaused || voiceStopping) return;
+      /* недораспознанный хвост не теряем при перезапуске */
+      if (interimText.trim()){ finalParts.push(spokenCommands(interimText.trim()).trim()); interimText = ""; updateLive(); }
+      setTimeout(function(){ if (r === recog) ensureRecog(); }, 150);
+    };
+    try { r.start(); }
+    catch(e){ setTimeout(function(){ if (r === recog) ensureRecog(); }, 300); }
+  }
+  function dropRecog(){
+    var r = recog; recog = null;
+    if (r){ try { r.abort(); } catch(e){} }
   }
   function setPauseUI(){
     voicePauseBtn.innerHTML = voicePaused ? PLAY_SVG : PAUSE_SVG;
@@ -1542,7 +1719,7 @@
     try { localStorage.removeItem("yama-voice-draft-v1"); } catch(e){}
     stopLevelMeter();
     voiceStopping = true;
-    if (recog){ try { recog.stop(); } catch(e){} }
+    dropRecog();
     stopWave();
     voiceWrap.hidden = true;
     voiceWrap.classList.remove("paused");
@@ -1589,11 +1766,6 @@
         showSys("Браузер попросит микрофон — он нужен только для распознавания речи. Запись на сайте не хранится.");
       }
     } catch(e){}
-    recog = new SR();
-    recog.lang = "ru-RU";
-    recog.continuous = true;
-    recog.interimResults = true;
-    recog.maxAlternatives = 1;
     finalParts = []; interimText = ""; pausedSnapshot = ""; liveFinalCount = 0; liveInterimWords = [];
     sessionText = input.value.trim() ? formatDictation(input.value.trim()) : "";
     voicePaused = false; voiceStopping = false; voiceMode = true;
@@ -1605,47 +1777,6 @@
     setTiles(false, true); sheetScrim.hidden = true;
     updateLive();
     voiceHint.textContent = "↑ — отправить · пауза — текст останется в поле ввода · ✕ — остановить · распознаёт браузер, запись не хранится";
-    recog.onresult = function(event){
-      lastSpeechAt = Date.now();
-      var interim = "";
-      for (var i = event.resultIndex; i < event.results.length; i++){
-        var res = event.results[i];
-        var txt = res[0].transcript;
-        if (res.isFinal){
-          var trimmedEnd = txt.trim().replace(/[.!?]+$/, "");
-          if (/^отправить$/i.test(trimmedEnd)){ interimText = ""; sendVoice(); return; }
-          var sendM = trimmedEnd.match(/^(.*?)[\s,;]+отправить$/i);
-          if (sendM && sendM[1].trim()){
-            var preSend = spokenCommands(sendM[1]).trim();
-            if (preSend) finalParts.push(preSend);
-            interimText = "";
-            sendVoice();
-            return;
-          }
-          var done = spokenCommands(txt).trim();
-          if (done) finalParts.push(done);
-        } else {
-          if (interim && txt && !/\s$/.test(interim) && !/^\s/.test(txt)) interim += " ";
-          interim += txt;
-        }
-      }
-      interimText = interim;
-      updateLive();
-    };
-    recog.onerror = function(e){
-      if (e.error === "not-allowed" || e.error === "service-not-allowed"){
-        voiceStopping = true;
-        showSys("Нет доступа к микрофону. Разреши микрофон для сайта в настройках браузера и попробуй ещё раз.");
-        exitVoice(true);
-      } else if (e.error === "network" || e.error === "audio-capture"){
-        voiceStopping = true;
-        showSys("Связь распознавания прервалась — сказанное сохранил в поле ввода. Нажми микрофон, чтобы продолжить.");
-        exitVoice(true);
-      }
-    };
-    recog.onend = function(){
-      if (voiceMode && !voicePaused && !voiceStopping) ensureRecog();
-    };
     ensureRecog();
   }
   voicePauseBtn.addEventListener("click", function(){
@@ -1657,7 +1788,7 @@
       pausedSnapshot = sessionText;
       finalParts = []; interimText = "";
       voicePaused = true;
-      if (recog){ try { recog.stop(); } catch(e){} }
+      dropRecog();
       stopLevelMeter();
       setPauseUI();
       updateLive();
