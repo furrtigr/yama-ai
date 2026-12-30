@@ -349,25 +349,8 @@
     .model-btn svg{width:16px;height:16px}
     @keyframes heroIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
     @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-    /* UI v19: living greeting — breathing glow, word-by-word reveal, light rule */
+    /* UI v20: calmer greeting — soft word reveal, steady light rule */
     .chat-empty{position:relative}
-    .chat-empty::before{
-      content:"";
-      position:absolute;
-      left:50%;
-      top:44%;
-      width:min(78vw,430px);
-      aspect-ratio:1;
-      border-radius:50%;
-      background:radial-gradient(circle,rgba(255,255,255,.13) 0%,rgba(255,255,255,.05) 38%,transparent 68%);
-      transform:translate(-50%,-50%);
-      animation:breathe19 7s ease-in-out infinite alternate;
-      pointer-events:none;
-    }
-    @keyframes breathe19{
-      from{transform:translate(-50%,-50%) scale(1);opacity:.45}
-      to{transform:translate(-50%,-50%) scale(1.12);opacity:.8}
-    }
     .chat-empty h1{
       position:relative;
       z-index:1;
@@ -376,11 +359,11 @@
     .chat-empty h1.gw-out{opacity:0;transform:translateY(-8px);filter:blur(4px)}
     .chat-empty h1 .gw{
       display:inline-block;
-      animation:gwIn .65s cubic-bezier(.22,.8,.3,1) both;
+      animation:gwIn .8s cubic-bezier(.22,.8,.3,1) both;
       will-change:transform,opacity,filter;
     }
     @keyframes gwIn{
-      from{opacity:0;transform:translateY(16px) scale(.985);filter:blur(6px)}
+      from{opacity:0;transform:translateY(8px);filter:blur(3px)}
       to{opacity:1;transform:none;filter:blur(0)}
     }
     .hero-rule{
@@ -391,14 +374,13 @@
       margin:20px auto 0;
       border-radius:99px;
       background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent);
-      box-shadow:0 0 12px rgba(255,255,255,.35);
+      box-shadow:0 0 10px rgba(255,255,255,.22);
       transform-origin:center;
-      animation:ruleIn .8s cubic-bezier(.22,.8,.3,1) .55s both,ruleGlow 3.8s ease-in-out 1.5s infinite alternate;
+      animation:ruleIn .9s cubic-bezier(.22,.8,.3,1) .5s both;
     }
     @keyframes ruleIn{from{transform:scaleX(0);opacity:0}to{transform:scaleX(1);opacity:1}}
-    @keyframes ruleGlow{from{filter:brightness(1)}to{filter:brightness(1.65)}}
     @media (prefers-reduced-motion:reduce){
-      .chat-empty::before,.hero-rule{display:none}
+      .hero-rule{display:none}
     }
     @supports ((-webkit-background-clip:text) or (background-clip:text)){
       .chat-empty h1, .chat-empty h1 .gw{
@@ -757,7 +739,6 @@
         </button>
         <span class="spacer"></span>
         <button class="model-btn" id="modelBtn" type="button" aria-label="Выбор модели">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="10" y="10" width="4" height="4" rx="1"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>
           Модель
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
         </button>
@@ -1807,7 +1788,7 @@
         if (wi > 0) el.appendChild(document.createTextNode(" "));
         var sp = document.createElement("span");
         sp.className = "gw";
-        sp.style.animationDelay = (wi * 90) + "ms";
+        sp.style.animationDelay = (wi * 65) + "ms";
         sp.textContent = word;
         el.appendChild(sp);
       });
