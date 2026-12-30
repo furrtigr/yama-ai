@@ -9,8 +9,8 @@
   "orientation": "portrait",
   "lang": "ru",
   "dir": "ltr",
-  "background_color": "#050505",
-  "theme_color": "#050505",
+  "background_color": "#212121",
+  "theme_color": "#212121",
   "icons": [
     {
       "src": "assets/icon-192.png",
