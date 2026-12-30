@@ -1059,10 +1059,34 @@
     });
   });
 
-  /* ---------- service worker (offline shell) ---------- */
+  /* ---------- service worker: offline shell + auto-update ---------- */
   if ("serviceWorker" in navigator){
+    var hadController = !!navigator.serviceWorker.controller;
+    var reloadingForUpdate = false;
+    navigator.serviceWorker.addEventListener("controllerchange", function(){
+      if (!hadController){ hadController = true; return; }
+      if (reloadingForUpdate) return;
+      reloadingForUpdate = true;
+      try { sessionStorage.setItem("yamaUpdated", "1"); } catch(e){}
+      window.location.reload();
+    });
     window.addEventListener("load", function(){
-      navigator.serviceWorker.register("sw.js").catch(function(){});
+      navigator.serviceWorker.register("sw.js").then(function(reg){
+        var check = function(){
+          if (document.visibilityState === "visible") reg.update().catch(function(){});
+        };
+        setTimeout(check, 4000);
+        setInterval(check, 60000);
+        document.addEventListener("visibilitychange", function(){
+          if (document.visibilityState === "visible") check();
+        });
+      }).catch(function(){});
+      try {
+        if (sessionStorage.getItem("yamaUpdated") === "1"){
+          sessionStorage.removeItem("yamaUpdated");
+          setTimeout(function(){ toast("Yama Ai сам обновился до свежей версии"); }, 700);
+        }
+      } catch(e){}
     });
   }
 })();
