@@ -58,9 +58,8 @@
     @keyframes viewIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
     /* chat empty state — reference layout */
-    .chat-empty{min-height:calc(100% - 24px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px 10px 60px}
+    .chat-empty{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px 10px 24px}
     .chat-empty.hidden{display:none}
-    .logo-center{width:min(92px,26vw);aspect-ratio:480/235;margin-bottom:26px;opacity:.95}
     .chat-empty h1{
       margin:0;font-family:Georgia,"Times New Roman",Times,serif;font-weight:400;
       font-size:clamp(34px,9vw,47px);line-height:1.14;color:var(--text);letter-spacing:.002em;
@@ -195,14 +194,20 @@
     .composer-wrap[hidden]{display:none}
     .composer{
       max-width:760px;margin:0 auto;background:var(--composer);border:1px solid #3d3d3d;
-      border-radius:26px;padding:15px 15px 10px;box-shadow:0 12px 34px rgba(0,0,0,.35);
+      border-radius:20px;padding:13px 14px 0;box-shadow:0 12px 34px rgba(0,0,0,.35);
     }
+    .composer-textrow{display:flex;align-items:flex-start;gap:6px}
+    .composer-actions{display:flex;align-items:center;gap:2px;flex:0 0 auto}
+    .stop-btn{width:38px;height:38px;display:none;place-items:center;flex:0 0 auto}
+    .stop-btn span{width:15px;height:15px;border-radius:4px;background:#ececec;display:block}
+    .composer.processing .stop-btn{display:grid}
+    .composer.processing #micBtn,.composer.processing .send-btn{display:none}
     .composer textarea{
-      width:100%;resize:none;background:transparent;border:0;outline:none;color:var(--text);
+      flex:1 1 auto;min-width:0;resize:none;background:transparent;border:0;outline:none;color:var(--text);
       font:inherit;font-size:17px;line-height:24px;min-height:26px;max-height:130px;padding:0 2px;
     }
     .composer textarea::placeholder{color:#8f8f8f}
-    .composer-bar{display:flex;align-items:center;gap:4px;border-top:1px solid #3d3d3d;margin-top:10px;padding-top:9px}
+    .composer-bar{display:flex;align-items:center;gap:4px;border-top:1px solid #3d3d3d;margin:10px -14px 0;padding:7px 8px 9px}
     .plus-btn{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--text);transition:background .15s ease}
     .plus-btn:hover{background:rgba(255,255,255,.07)}
     .plus-btn svg{width:23px;height:23px}
@@ -308,7 +313,6 @@
     <!-- CHAT -->
     <section class="view active" id="view-chat">
       <div class="chat-empty" id="hero">
-        <div class="logo-mark logo-center" aria-hidden="true"></div>
         <h1>Что хочешь<br>сделать?</h1>
       </div>
       <div class="messages" id="messages" aria-live="polite"></div>
@@ -504,7 +508,18 @@
     </div>
 
     <form class="composer" id="composer">
-      <textarea id="promptInput" rows="1" placeholder="Опиши задачу…" aria-label="Опиши задачу"></textarea>
+      <div class="composer-textrow">
+        <textarea id="promptInput" rows="1" placeholder="Опиши задачу…" aria-label="Опиши задачу"></textarea>
+        <div class="composer-actions">
+          <button class="stop-btn" id="stopBtn" type="button" aria-label="Остановить генерацию"><span></span></button>
+          <button class="bar-icon" id="micBtn" type="button" aria-label="Голосовой ввод">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
+          </button>
+          <button class="send-btn" id="sendBtn" type="submit" aria-label="Отправить (удерживай — голосовой ввод)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15"/><path d="m13 5 7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
       <div class="composer-bar">
         <button class="plus-btn" id="plusBtn" type="button" aria-label="Добавить">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
@@ -513,12 +528,6 @@
         <button class="model-btn" id="modelBtn" type="button" aria-label="Выбор модели">
           Модель
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-        </button>
-        <button class="bar-icon" id="micBtn" type="button" aria-label="Голосовой ввод">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
-        </button>
-        <button class="send-btn" id="sendBtn" type="submit" aria-label="Отправить (удерживай — голосовой ввод)">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15"/><path d="m13 5 7 7-7 7"/></svg>
         </button>
       </div>
     </form>
@@ -629,6 +638,7 @@
   var messages = $("#messages"), hero = $("#hero");
   var agentCard = $("#agentCard"), steps = $$("#agentSteps li"), typingRow = $("#typingRow");
   var plusMenu = $("#plusMenu");
+  var stopBtn = $("#stopBtn"), stopRequested = false, runSeq = 0;
 
   function autosize(){
     input.style.height = "auto";
@@ -675,10 +685,20 @@
     scrollBottom();
     return d;
   }
-  function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+  function wait(ms){
+    return new Promise(function(resolve){
+      var t0 = Date.now();
+      var iv = setInterval(function(){
+        if (stopRequested || Date.now() - t0 >= ms){ clearInterval(iv); resolve(); }
+      }, 40);
+    });
+  }
 
   var sending = false;
   async function runPreview(text){
+    var myRun = ++runSeq;
+    stopRequested = false;
+    form.classList.add("processing");
     sending = true;
     hero.classList.add("hidden");
     addMsg("user", text);
@@ -696,15 +716,27 @@
       li.classList.add("active");
       scrollBottom();
       await wait(620);
+      if (myRun !== runSeq) return;
+      if (stopRequested) break;
       li.classList.remove("active");
       li.classList.add("done");
       $(".step-ico", li).textContent = "✓";
     }
-    typingRow.classList.add("on");
-    scrollBottom();
-    await wait(700);
+    if (!stopRequested){
+      typingRow.classList.add("on");
+      scrollBottom();
+      await wait(700);
+    }
+    if (myRun !== runSeq) return;
     typingRow.classList.remove("on");
     agentCard.hidden = true;
+    form.classList.remove("processing");
+    if (stopRequested){
+      addMsg("agent", "Остановлено по запросу.", "Yama");
+      sending = false;
+      autosize();
+      return;
+    }
 
     var low = text.toLowerCase(), answer;
     if (low.indexOf("фото") >= 0 || low.indexOf("снимок") >= 0){
@@ -730,7 +762,15 @@
     runPreview(text);
   });
 
+  stopBtn.addEventListener("click", function(){
+    if (sending) stopRequested = true;
+  });
+
   $("#newChatBtn").addEventListener("click", function(){
+    stopRequested = true;
+    runSeq++;
+    sending = false;
+    form.classList.remove("processing");
     messages.innerHTML = "";
     agentCard.hidden = true;
     hero.classList.remove("hidden");
