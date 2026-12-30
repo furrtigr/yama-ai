@@ -198,7 +198,7 @@
     .composer-wrap[hidden]{display:none}
     .composer{
       max-width:760px;margin:0 auto;background:var(--composer);border:1px solid #3d3d3d;
-      border-radius:20px;padding:8px 12px 0;box-shadow:0 12px 34px rgba(0,0,0,.35);
+      border-radius:20px;padding:8px 12px 0;box-shadow:0 12px 34px rgba(0,0,0,.35);animation:composerIn .3s cubic-bezier(.32,.72,.24,1) both;
     }
     .composer-textrow{display:flex;align-items:center;gap:6px}
     .composer-actions{display:flex;align-items:center;gap:2px;flex:0 0 auto}
@@ -231,7 +231,7 @@
     }
     .model-btn:hover{opacity:1}
     .model-btn svg{width:14px;height:14px}
-    .voice-wrap{max-width:760px;margin:0 auto}
+    .voice-wrap{max-width:760px;margin:0 auto;animation:composerIn .3s cubic-bezier(.32,.72,.24,1) both}
     .voice-wrap[hidden]{display:none}
     .voice-live,.voice-hint{display:block}
     .voice-live{
@@ -277,7 +277,7 @@
     .sheet-scrim[hidden]{display:none}
     .plus-sheet{
       display:grid;grid-template-columns:repeat(4,1fr);gap:10px;
-      margin-top:12px;animation:sheetIn .22s ease both;
+      margin-top:12px;transform-origin:top center;
     }
     .plus-sheet[hidden]{display:none}
     @keyframes sheetIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
@@ -322,6 +322,7 @@
     .history-del{position:absolute;right:8px;top:8px;width:36px;height:36px;border-radius:50%;color:var(--muted-2);font-size:20px;line-height:1}
     .history-del:active{background:var(--panel-2);color:var(--text)}
 
+    @keyframes composerIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
     @media(prefers-reduced-motion:reduce){
       *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
     }
@@ -654,6 +655,105 @@
   $("#drawerClose").addEventListener("click", closeDrawer);
   scrim.addEventListener("click", closeDrawer);
 
+
+  /* ---------- smooth fold/unfold: tiles panel and composer wrap ---------- */
+  var tileAnim = null, composerAnim = null;
+  var tilesOpen = false;
+  function motionReduced(){
+    return !window.matchMedia || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+  function clearTilesInline(){
+    plusMenu.style.height = ""; plusMenu.style.marginTop = "";
+    plusMenu.style.opacity = ""; plusMenu.style.overflow = "";
+  }
+  function setTiles(open, instant){
+    tilesOpen = open;
+    var btn = $("#plusBtn");
+    var wasHidden = plusMenu.hidden;
+    var startH = wasHidden ? 0 : plusMenu.getBoundingClientRect().height;
+    var startM = wasHidden ? 0 : (parseFloat(getComputedStyle(plusMenu).marginTop) || 0);
+    if (tileAnim){ try { tileAnim.cancel(); } catch(e){} tileAnim = null; }
+    if (open){
+      btn.setAttribute("aria-expanded", "true");
+      if (instant || motionReduced() || !plusMenu.animate){
+        clearTilesInline(); plusMenu.hidden = false; return;
+      }
+      clearTilesInline();
+      plusMenu.hidden = false;
+      void plusMenu.offsetWidth;
+      var targetH = plusMenu.getBoundingClientRect().height;
+      if (Math.abs(targetH - startH) < 1 && !wasHidden){ clearTilesInline(); return; }
+      var startOp = wasHidden ? 0 : Math.min(1, startH / Math.max(targetH, 1) + 0.15);
+      plusMenu.style.overflow = "hidden";
+      var openAnim = plusMenu.animate([
+        { height: startH + "px", opacity: startOp, marginTop: startM + "px" },
+        { height: targetH + "px", opacity: 1, marginTop: "12px" }
+      ], { duration: 340, easing: "cubic-bezier(.55,.15,.3,1)", fill: "forwards" });
+      tileAnim = openAnim;
+      openAnim.onfinish = function(){
+        try { openAnim.cancel(); } catch(e){}
+        if (tileAnim === openAnim){ clearTilesInline(); tileAnim = null; }
+      };
+    } else {
+      btn.setAttribute("aria-expanded", "false");
+      if (wasHidden) return;
+      if (instant || motionReduced() || !plusMenu.animate){
+        clearTilesInline(); plusMenu.hidden = true; return;
+      }
+      plusMenu.style.overflow = "hidden";
+      var closeAnim = plusMenu.animate([
+        { height: startH + "px", opacity: 1, marginTop: startM + "px" },
+        { height: "0px", opacity: 0, marginTop: "0px" }
+      ], { duration: 280, easing: "cubic-bezier(.55,.15,.3,1)", fill: "forwards" });
+      tileAnim = closeAnim;
+      closeAnim.onfinish = function(){
+        try { closeAnim.cancel(); } catch(e){}
+        if (tileAnim === closeAnim){ clearTilesInline(); plusMenu.hidden = true; tileAnim = null; }
+      };
+    }
+  }
+  function clearWrapInline(){
+    composerWrap.style.height = ""; composerWrap.style.opacity = ""; composerWrap.style.overflow = "";
+  }
+  function setComposerWrapVisible(show, instant){
+    var wasHidden = composerWrap.hidden;
+    var startH = wasHidden ? 0 : composerWrap.getBoundingClientRect().height;
+    if (composerAnim){ try { composerAnim.cancel(); } catch(e){} composerAnim = null; }
+    if (instant || motionReduced() || !composerWrap.animate){
+      clearWrapInline(); composerWrap.hidden = !show; return;
+    }
+    if (show){
+      clearWrapInline();
+      composerWrap.hidden = false;
+      void composerWrap.offsetWidth;
+      var targetH = composerWrap.getBoundingClientRect().height;
+      if (Math.abs(targetH - startH) < 1 && !wasHidden){ clearWrapInline(); return; }
+      var startOp = wasHidden ? 0 : Math.min(1, startH / Math.max(targetH, 1) + 0.15);
+      composerWrap.style.overflow = "hidden";
+      var wrapOpenAnim = composerWrap.animate([
+        { height: startH + "px", opacity: startOp },
+        { height: targetH + "px", opacity: 1 }
+      ], { duration: 330, easing: "cubic-bezier(.55,.15,.3,1)", fill: "forwards" });
+      composerAnim = wrapOpenAnim;
+      wrapOpenAnim.onfinish = function(){
+        try { wrapOpenAnim.cancel(); } catch(e){}
+        if (composerAnim === wrapOpenAnim){ clearWrapInline(); composerAnim = null; }
+      };
+    } else {
+      if (wasHidden) return;
+      composerWrap.style.overflow = "hidden";
+      var wrapCloseAnim = composerWrap.animate([
+        { height: startH + "px", opacity: 1 },
+        { height: "0px", opacity: 0 }
+      ], { duration: 260, easing: "cubic-bezier(.55,.15,.3,1)", fill: "forwards" });
+      composerAnim = wrapCloseAnim;
+      wrapCloseAnim.onfinish = function(){
+        try { wrapCloseAnim.cancel(); } catch(e){}
+        if (composerAnim === wrapCloseAnim){ clearWrapInline(); composerWrap.hidden = true; composerAnim = null; }
+      };
+    }
+  }
+
   var chatScrollTop = 0;
   function switchView(name){
     if (name !== "chat" && $("#view-chat").classList.contains("active")) chatScrollTop = main.scrollTop;
@@ -662,7 +762,7 @@
     $$(".nav-item[data-nav]").forEach(function(b){
       b.classList.toggle("active", b.getAttribute("data-nav") === name);
     });
-    composerWrap.hidden = (name !== "chat");
+    setComposerWrapVisible(name === "chat");
     closeDrawer();
     if (name === "chat"){ requestAnimationFrame(function(){ main.scrollTop = chatScrollTop; }); }
     else main.scrollTop = 0;
@@ -697,14 +797,12 @@
 
   $("#plusBtn").addEventListener("click", function(e){
     e.stopPropagation();
-    plusMenu.hidden = !plusMenu.hidden;
+    setTiles(!tilesOpen);
     sheetScrim.hidden = true;
-    this.setAttribute("aria-expanded", String(!plusMenu.hidden));
   });
   document.addEventListener("click", function(e){
     if (!plusMenu.hidden && !e.target.closest(".plus-sheet") && !e.target.closest("#plusBtn")){
-      plusMenu.hidden = true; sheetScrim.hidden = true;
-      $("#plusBtn").setAttribute("aria-expanded","false");
+      setTiles(false); sheetScrim.hidden = true;
     }
   });
 
@@ -983,7 +1081,7 @@
     hero.classList.remove("hidden");
     input.value = "";
     autosize();
-    plusMenu.hidden = true; sheetScrim.hidden = true;
+    setTiles(false, true); sheetScrim.hidden = true;
     applyGreeting(true);
     switchView("chat");
     setTimeout(function(){ input.focus(); }, 80);
@@ -1139,7 +1237,7 @@
     voiceWrap.hidden = false;
     startWave();
     form.style.display = "none";
-    plusMenu.hidden = true; sheetScrim.hidden = true;
+    setTiles(false, true); sheetScrim.hidden = true;
     updateLive();
     voiceHint.textContent = "Слушаю… ↑ — отправить сразу · пауза — текст в поле ввода, можно подумать и продолжить · ✕ — остановить и вставить текст";
     recog.onresult = function(event){
@@ -1208,9 +1306,8 @@
   /* ---------- attachments: camera / photo / files sheet ---------- */
   var attachStrip = $("#attachStrip"), attachments = [];
   function closeSheet(){
-    plusMenu.hidden = true;
+    setTiles(false);
     sheetScrim.hidden = true;
-    $("#plusBtn").setAttribute("aria-expanded","false");
   }
   function renderAttach(){
     attachStrip.innerHTML = "";
@@ -1257,7 +1354,7 @@
     closeSheet();
   }
   function pick(inputId){
-    closeSheet();
+    setTiles(false, true); sheetScrim.hidden = true;
     var inp = document.getElementById(inputId);
     if (inp) inp.click();
   }
