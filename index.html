@@ -450,7 +450,7 @@
 
     /* ===== UI v14: input focus glow + typing orbit dot (mic/plus/model icons kept) ===== */
     .composer{position:relative}
-    /* UI v17: single dot returns home, then morphs back to the segment */
+    /* UI v18: translucent dot with a short trail; typing window 900ms */
     .composer::before{
       content:"";
       position:absolute;
@@ -460,8 +460,8 @@
       height:7px;
       transform:translate(-50%,-50%);
       border-radius:50%;
-      background:#ffffff;
-      box-shadow:0 0 8px rgba(255,255,255,.9),0 0 16px rgba(255,255,255,.45);
+      background:rgba(255,255,255,.55);
+      box-shadow:0 0 7px rgba(255,255,255,.55),var(--t1x,0px) var(--t1y,0px) 5px rgba(255,255,255,.30),var(--t2x,0px) var(--t2y,0px) 5px rgba(255,255,255,.20),var(--t3x,0px) var(--t3y,0px) 5px rgba(255,255,255,.13),var(--t4x,0px) var(--t4y,0px) 5px rgba(255,255,255,.07);
       opacity:0;
       transition:opacity .25s ease;
       pointer-events:none;
@@ -1912,9 +1912,9 @@
     if (w < 50 || h < 40) return 0;
     return 2 * (w - 2 * RADIUS) + 2 * (h - 2 * RADIUS) + 2 * Math.PI * RADIUS;
   }
-  function placeDot(dist){
+  function dotPos(dist){
     var w = box.clientWidth, h = box.clientHeight, r = RADIUS;
-    if (w < 50 || h < 40) return;
+    if (w < 50 || h < 40) return null;
     var straightW = w - 2 * r, straightH = h - 2 * r;
     var P = 2 * straightW + 2 * straightH + 2 * Math.PI * r;
     var d = ((dist % P) + P) % P;
@@ -1929,8 +1929,21 @@
     else if ((d -= corner) < straightH){ x = w; y = r + d; }
     else if ((d -= straightH) < corner){ a = d / r; x = (w - r) + r * Math.cos(a); y = (h - r) + r * Math.sin(a); }
     else { d -= corner; x = (w - r) - d; y = h; }
-    box.style.setProperty("--dot-x", x.toFixed(1) + "px");
-    box.style.setProperty("--dot-y", y.toFixed(1) + "px");
+    return [x, y];
+  }
+  function placeDot(dist, dirSign){
+    var cur = dotPos(dist);
+    if (!cur) return;
+    var dir = dirSign < 0 ? -1 : 1;
+    box.style.setProperty("--dot-x", cur[0].toFixed(1) + "px");
+    box.style.setProperty("--dot-y", cur[1].toFixed(1) + "px");
+    var offsets = [6, 12, 18, 24];
+    for (var i = 0; i < offsets.length; i++){
+      var prev = dotPos(dist - dir * offsets[i]);
+      if (!prev) continue;
+      box.style.setProperty("--t" + (i + 1) + "x", (prev[0] - cur[0]).toFixed(1) + "px");
+      box.style.setProperty("--t" + (i + 1) + "y", (prev[1] - cur[1]).toFixed(1) + "px");
+    }
   }
   var dist = 0, speed = 1, taps = [], raf = null, lastT = 0;
   var phase = "idle", morphTimer = null, seq = 0;
@@ -1940,18 +1953,18 @@
     lastT = now;
     if (phase === "returning"){
       var Pc = perimeter();
-      if (Pc > 0) placeDot(returnFrac(now) * Pc);
+      if (Pc > 0) placeDot(returnFrac(now) * Pc, retDir);
       if ((now - retStart) / retDur >= 1){ finishReturn(); return; }
       raf = requestAnimationFrame(tick);
       return;
     }
-    while (taps.length && now - taps[0] > 1800) taps.shift();
-    var rate = taps.length / 1.8;                       /* taps per second in the last 1.8s */
+    while (taps.length && now - taps[0] > 900) taps.shift();
+    var rate = taps.length / 0.9;                       /* taps per second in the last 0.9s */
     var target = 1 + Math.min(0.85, rate * 0.11);        /* 1 letter ~= x1.06, fast typing caps at ~x1.85 */
     var tau = target > speed ? 0.35 : 1.15;              /* accelerate quickly, ease back slowly (with delay) */
     speed += (target - speed) * (1 - Math.exp(-dt / tau));
     var P = perimeter();
-    if (P > 0){ dist = (dist + (P / LAP) * speed * dt) % P; placeDot(dist); }
+    if (P > 0){ dist = (dist + (P / LAP) * speed * dt) % P; placeDot(dist, 1); }
     raf = requestAnimationFrame(tick);
   }
   function startLoop(){
@@ -1966,7 +1979,7 @@
     seq++; phase = "orbit"; dist = 0; speed = 1; taps = [];
     box.classList.remove("glow-on", "morphing");
     box.classList.add("beam-on");
-    placeDot(0);
+    placeDot(0, 1);
     startLoop();
   }
   function startMorph(){
@@ -2047,7 +2060,7 @@
     if (isInsert){
       var now = performance.now();
       taps.push(now);
-      while (taps.length && now - taps[0] > 1800) taps.shift();
+      while (taps.length && now - taps[0] > 900) taps.shift();
     }
     if (phase === "orbit" || phase === "morph") return;
     if (phase === "returning"){
