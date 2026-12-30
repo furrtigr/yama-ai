@@ -345,20 +345,7 @@
     .top-icon{transition:background .2s ease,transform .15s ease}
     .top-icon:hover{background:rgba(255,255,255,.07)}
     /* UI v13: composer buttons clear; top icons restored except pencil */
-    .plus-btn,.bar-icon{
-      background:rgba(255,255,255,.05);
-      border:1px solid rgba(255,255,255,.09);
-      box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
-    }
-    .plus-btn:hover,.bar-icon:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.18)}
-    .model-btn{
-      background:rgba(255,255,255,.06);
-      border:1px solid rgba(255,255,255,.12);
-      border-radius:999px;
-      padding:6px 12px;
-      box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 6px 16px rgba(0,0,0,.22);
-    }
-    .model-btn:hover{border-color:rgba(255,255,255,.22)}
+    /* UI v15: no chip backgrounds on plus/mic/model; icons kept */
     .model-btn svg{width:16px;height:16px}
     @keyframes heroIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
     @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -464,7 +451,7 @@
     /* ===== UI v14: input focus glow + typing orbit dot (mic/plus/model icons kept) ===== */
     @property --beam{
       syntax:"<angle>";
-      inherits:false;
+      inherits:true;
       initial-value:0deg;
     }
     .composer{position:relative}
@@ -474,7 +461,7 @@
       inset:0;
       border-radius:inherit;
       padding:2px;
-      background:conic-gradient(from var(--beam) at 50% 50%, transparent 0deg, rgba(255,255,255,.95) 16deg, transparent 38deg, transparent 360deg);
+      background:conic-gradient(from var(--beam) at 50% 50%, rgba(255,255,255,.95) 0deg, transparent 20deg, transparent 340deg, rgba(255,255,255,.95) 360deg);
       -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
       -webkit-mask-composite:xor;
       mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
@@ -483,27 +470,24 @@
       transition:opacity .25s ease;
       pointer-events:none;
     }
-    .composer.has-text::before{
-      opacity:1;
-      animation:beamSpin 3s linear infinite;
-    }
-    @keyframes beamSpin{to{--beam:360deg}}
+    .composer.beam-on::before{opacity:1}
     .composer::after{
       content:"";
       position:absolute;
       left:50%;
       bottom:-1px;
-      width:28px;
+      width:26px;
       height:3px;
       transform:translateX(-50%);
       border-radius:99px;
       background:#ffffff;
       box-shadow:0 0 10px rgba(255,255,255,.85),0 0 22px rgba(255,255,255,.45);
       opacity:0;
-      transition:opacity .25s ease,width .3s ease;
+      transition:opacity .25s ease,width .35s ease,height .35s ease,bottom .35s ease;
       pointer-events:none;
     }
-    .composer:focus-within:not(.has-text)::after{opacity:1;width:76px}
+    .composer.glow-on::after{opacity:1;width:38px}
+    .composer.morphing::after{opacity:1;width:7px;height:7px;bottom:-3px}
     @media (prefers-reduced-motion:reduce){
       .composer::before,.composer::after{display:none}
     }
@@ -1912,6 +1896,93 @@
         });
       }).catch(function(){});
     });
+  }
+})();
+</script>
+
+<script>
+(function(){
+  "use strict";
+  var box = document.getElementById("composer");
+  var input = document.getElementById("promptInput");
+  if (!box || !input) return;
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var BASE = 112.5; /* deg/sec at x1 (one lap ~3.2s) */
+  var angle = 180, speed = 1, taps = [], raf = null, lastT = 0;
+  var phase = "idle", morphTimer = null, seq = 0;
+  function tick(now){
+    var dt = Math.min(0.05, (now - lastT) / 1000 || 0);
+    lastT = now;
+    while (taps.length && now - taps[0] > 1800) taps.shift();
+    var rate = taps.length / 1.8;                       /* taps per second in the last 1.8s */
+    var target = 1 + Math.min(0.85, rate * 0.11);        /* 1 letter ~= x1.06, fast typing caps at ~x1.85 */
+    var tau = target > speed ? 0.35 : 1.15;              /* accelerate quickly, ease back slowly (with delay) */
+    speed += (target - speed) * (1 - Math.exp(-dt / tau));
+    angle = (angle + BASE * speed * dt) % 360;
+    box.style.setProperty("--beam", angle + "deg");
+    raf = requestAnimationFrame(tick);
+  }
+  function startLoop(){
+    if (raf != null) return;
+    lastT = performance.now();
+    raf = requestAnimationFrame(tick);
+  }
+  function stopLoop(){
+    if (raf != null){ cancelAnimationFrame(raf); raf = null; }
+  }
+  function startOrbit(){
+    phase = "orbit"; angle = 180; speed = 1; taps = [];
+    box.classList.remove("glow-on", "morphing");
+    box.classList.add("beam-on");
+    box.style.setProperty("--beam", "180deg");
+    startLoop();
+  }
+  function startMorph(){
+    phase = "morph"; seq++;
+    var my = seq;
+    box.classList.remove("glow-on");
+    box.classList.add("morphing");
+    clearTimeout(morphTimer);
+    morphTimer = setTimeout(function(){
+      if (my !== seq) return;
+      box.classList.remove("morphing");
+      startOrbit();
+    }, 380);
+  }
+  function toIdle(){
+    seq++; phase = "idle"; taps = []; speed = 1;
+    clearTimeout(morphTimer);
+    box.classList.remove("beam-on", "morphing");
+    stopLoop();
+    box.classList.toggle("glow-on", document.activeElement === input && !input.value.trim());
+  }
+  input.addEventListener("focus", function(){
+    if (phase === "idle" && !input.value.trim()) box.classList.add("glow-on");
+  });
+  input.addEventListener("blur", function(){
+    if (!input.value.trim()) box.classList.remove("glow-on");
+  });
+  input.addEventListener("input", function(e){
+    var has = !!input.value.trim();
+    if (!has){ toIdle(); return; }
+    var isInsert = !e.inputType || e.inputType.indexOf("insert") === 0;
+    if (isInsert){
+      var now = performance.now();
+      taps.push(now);
+      while (taps.length && now - taps[0] > 1800) taps.shift();
+    }
+    if (phase === "orbit" || phase === "morph") return;
+    if (document.activeElement === input && box.classList.contains("glow-on")) startMorph();
+    else startOrbit();
+  });
+  /* main script clears the input programmatically on send/voice: watch the has-text class */
+  if (window.MutationObserver){
+    new MutationObserver(function(){
+      if (phase !== "idle" && !box.classList.contains("has-text") && !input.value.trim()) toIdle();
+    }).observe(box, { attributes: true, attributeFilter: ["class"] });
+  }
+  if (input.value.trim()){
+    setTimeout(function(){ if (input.value.trim() && phase === "idle") startOrbit(); }, 60);
   }
 })();
 </script>
