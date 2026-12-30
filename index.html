@@ -211,11 +211,57 @@
     .bar-icon:hover{background:rgba(255,255,255,.07)}
     .bar-icon svg{width:21px;height:21px}
     .send-btn{
-      width:38px;height:38px;border-radius:50%;background:#ececec;color:#171717;
-      display:none;place-items:center;transition:transform .12s ease;
+      width:40px;height:40px;border-radius:50%;background:transparent;color:var(--text);
+      display:grid;place-items:center;transition:transform .15s ease,opacity .2s ease;touch-action:none;
     }
-    .send-btn svg{width:20px;height:20px}
-    .composer.has-text .send-btn{display:grid}
+    .send-btn svg{width:23px;height:23px}
+    .send-btn.holding{transform:scale(1.22)}
+    .model-btn{
+      display:flex;align-items:center;gap:3px;color:#8f8f8f;font-size:15px;line-height:1;
+      padding:9px 7px;opacity:.62;transition:opacity .2s ease;flex:0 0 auto;
+    }
+    .model-btn:hover{opacity:1}
+    .model-btn svg{width:14px;height:14px}
+    .voice-wrap{max-width:760px;margin:0 auto}
+    .voice-wrap[hidden]{display:none}
+    .voice-live{
+      min-height:22px;text-align:center;color:var(--muted);font-size:14px;line-height:1.45;
+      padding:0 14px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    }
+    .voice-bar{
+      display:flex;align-items:center;gap:10px;background:#2b2b2b;border:1px solid #3d3d3d;
+      border-radius:999px;padding:10px 12px;box-shadow:0 12px 34px rgba(0,0,0,.35);
+    }
+    .voice-x,.voice-pause{
+      width:44px;height:44px;border-radius:50%;background:#383838;flex:0 0 auto;
+      display:grid;place-items:center;color:#ececec;transition:background .15s ease,transform .12s ease;
+    }
+    .voice-x:hover,.voice-pause:hover{background:#454545}
+    .voice-x svg,.voice-pause svg{width:20px;height:20px}
+    .voice-send{
+      width:48px;height:48px;border-radius:50%;background:#ececec;color:#171717;flex:0 0 auto;
+      display:grid;place-items:center;transition:transform .12s ease;
+    }
+    .voice-send svg{width:22px;height:22px}
+    .wave{flex:1;display:flex;align-items:center;gap:3px;height:38px;overflow:hidden;padding:0 2px}
+    .wave i{flex:1;min-width:2px;height:24%;border-radius:99px;background:#8a8a8a;animation:wv .9s ease-in-out infinite alternate}
+    @keyframes wv{from{height:14%}to{height:92%}}
+    .voice-wrap.paused .wave i{animation-play-state:paused;opacity:.4}
+    .voice-wrap.paused .voice-live{color:var(--muted-2)}
+    .voice-hint{text-align:center;color:var(--muted-2);font-size:11px;margin:9px 0 0;line-height:1.5}
+    .soon-pill{
+      position:fixed;z-index:70;display:flex;align-items:center;gap:7px;white-space:nowrap;
+      background:#f5f5f5;color:#171717;font-size:14px;font-weight:600;padding:9px 14px;border-radius:11px;
+      box-shadow:0 10px 30px rgba(0,0,0,.5);opacity:0;transform:translateY(5px);pointer-events:none;
+      transition:opacity .18s ease,transform .18s ease;
+    }
+    .soon-pill svg{width:14px;height:14px;flex:0 0 auto}
+    .soon-pill::after{
+      content:"";position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);
+      border-left:7px solid transparent;border-right:7px solid transparent;border-top:7px solid #f5f5f5;
+    }
+    .soon-pill.show{opacity:1;transform:none}
+    .composer:not(.has-text) .send-btn{opacity:.32}
     .composer.has-text #micBtn{display:none}
     .send-btn:disabled{opacity:.3}
     .plus-menu{
@@ -451,7 +497,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/></svg>
         Файл
       </button>
-      <button type="button" class="js-soon" data-msg="Голосовой ввод подключим позже — сначала оболочка">
+      <button type="button" id="voiceMenuBtn">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
         Голос
       </button>
@@ -464,14 +510,35 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
         </button>
         <span class="spacer"></span>
-        <button class="bar-icon js-soon" id="micBtn" type="button" data-msg="Голосовой ввод подключим позже — сначала оболочка" aria-label="Голосовой ввод">
+        <button class="model-btn" id="modelBtn" type="button" aria-label="Выбор модели">
+          Модель
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <button class="bar-icon" id="micBtn" type="button" aria-label="Голосовой ввод">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
         </button>
-        <button class="send-btn" id="sendBtn" type="submit" aria-label="Отправить">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+        <button class="send-btn" id="sendBtn" type="submit" aria-label="Отправить (удерживай — голосовой ввод)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15"/><path d="m13 5 7 7-7 7"/></svg>
         </button>
       </div>
     </form>
+
+    <div class="voice-wrap" id="voiceWrap" hidden>
+      <div class="voice-live" id="voiceLive" aria-live="polite"></div>
+      <div class="voice-bar">
+        <button class="voice-x" id="voiceCancel" type="button" aria-label="Остановить голосовой ввод, текст попадёт в поле ввода">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+        <div class="wave" id="wave" aria-hidden="true"></div>
+        <button class="voice-pause" id="voicePause" type="button" aria-label="Пауза">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></svg>
+        </button>
+        <button class="voice-send" id="voiceSend" type="button" aria-label="Отправить распознанный текст">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+        </button>
+      </div>
+      <p class="voice-hint" id="voiceHint">Слушаю…</p>
+    </div>
   </div>
 
   <!-- drawer -->
@@ -512,6 +579,10 @@
 
 </div>
 
+<div class="soon-pill" id="soonPill" hidden>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+  Coming Soon
+</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -540,6 +611,7 @@
   scrim.addEventListener("click", closeDrawer);
 
   function switchView(name){
+    if (typeof exitVoice === "function" && voiceMode) exitVoice(true);
     $$(".view").forEach(function(v){ v.classList.toggle("active", v.id === "view-" + name); });
     $$(".nav-item[data-nav]").forEach(function(b){
       b.classList.toggle("active", b.getAttribute("data-nav") === name);
@@ -608,7 +680,6 @@
   var sending = false;
   async function runPreview(text){
     sending = true;
-    sendBtn.disabled = true;
     hero.classList.add("hidden");
     addMsg("user", text);
 
@@ -647,7 +718,6 @@
     }
     addMsg("agent", answer);
     sending = false;
-    sendBtn.disabled = false;
     autosize();
   }
 
@@ -674,10 +744,210 @@
 
   $$(".js-soon").forEach(function(b){
     b.addEventListener("click", function(){
-      toast(b.getAttribute("data-msg"));
       plusMenu.hidden = true;
+      showSoon($("#plusBtn"));
     });
   });
+
+
+  /* ---------- Coming Soon pill (unavailable features) ---------- */
+  var soonPill = $("#soonPill"), soonTimer = null;
+  function showSoon(anchor){
+    if (!anchor) return;
+    var rect = anchor.getBoundingClientRect();
+    soonPill.hidden = false;
+    soonPill.classList.remove("show");
+    var pw = soonPill.offsetWidth, ph = soonPill.offsetHeight;
+    var left = Math.min(Math.max(10, rect.left + rect.width / 2 - pw / 2), window.innerWidth - pw - 10);
+    var top = rect.top - ph - 10;
+    if (top < 8) top = rect.bottom + 10;
+    soonPill.style.left = left + "px";
+    soonPill.style.top = top + "px";
+    requestAnimationFrame(function(){ soonPill.classList.add("show"); });
+    clearTimeout(soonTimer);
+    soonTimer = setTimeout(function(){
+      soonPill.classList.remove("show");
+      setTimeout(function(){ soonPill.hidden = true; }, 220);
+    }, 2400);
+  }
+  $("#modelBtn").addEventListener("click", function(){ showSoon(this); });
+
+  /* ---------- voice input: hold send arrow / mic / plus-menu ---------- */
+  var voiceWrap = $("#voiceWrap"), voiceLive = $("#voiceLive"), voiceHint = $("#voiceHint"), wave = $("#wave");
+  var voicePauseBtn = $("#voicePause");
+  for (var wi = 0; wi < 30; wi++){
+    var bar = document.createElement("i");
+    bar.style.animationDuration = (0.65 + Math.random() * 0.7).toFixed(2) + "s";
+    bar.style.animationDelay = (-Math.random() * 1.2).toFixed(2) + "s";
+    wave.appendChild(bar);
+  }
+  var PAUSE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></svg>';
+  var PLAY_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2v13.6a1 1 0 0 0 1.52.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2Z"/></svg>';
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var recog = null, voiceMode = false, voicePaused = false, voiceStopping = false;
+  var finalParts = [], interimText = "";
+
+  function formatDictation(t){
+    t = t.replace(/\s+\n/g, "\n").replace(/\n\s+/g, "\n");
+    t = t.replace(/\s+([,.!?;:])/g, "$1");
+    t = t.replace(/([.!?]\s+)([a-zа-яё])/gi, function(m, p1, p2){ return p1 + p2.toUpperCase(); });
+    t = t.trim();
+    if (t) t = t.charAt(0).toUpperCase() + t.slice(1);
+    return t;
+  }
+  function spokenCommands(seg){
+    var out = seg
+      .replace(/\s*новая строка\s*/gi, "\n")
+      .replace(/\s*запятая\s*/gi, ", ")
+      .replace(/\s*восклицательный знак\s*$/i, "! ")
+      .replace(/\s*знак вопроса\s*$/i, "? ")
+      .replace(/\s*точка\s*$/i, ". ");
+    return out;
+  }
+  function currentTranscript(){
+    return formatDictation(finalParts.join(" "));
+  }
+  function updateLive(){
+    var live = currentTranscript();
+    if (interimText.trim()) live = formatDictation((live ? live + " " : "") + interimText.trim());
+    voiceLive.textContent = live || "Слушаю тебя…";
+  }
+  function commitToInput(){
+    var raw = finalParts.join(" ");
+    if (interimText.trim()) raw = (raw ? raw + " " : "") + interimText.trim();
+    var t = formatDictation(raw);
+    if (!t) return input.value;
+    var base = input.value.trim();
+    input.value = formatDictation(base ? base + " " + t : t);
+    autosize();
+    return input.value;
+  }
+  function setPauseUI(){
+    voicePauseBtn.innerHTML = voicePaused ? PLAY_SVG : PAUSE_SVG;
+    voicePauseBtn.setAttribute("aria-label", voicePaused ? "Продолжить голосовой ввод" : "Пауза");
+    voiceWrap.classList.toggle("paused", voicePaused);
+  }
+  function exitVoice(commit){
+    var text = "";
+    if (commit) text = commitToInput();
+    voiceMode = false;
+    voicePaused = false;
+    voiceStopping = true;
+    if (recog){ try { recog.stop(); } catch(e){} }
+    voiceWrap.hidden = true;
+    voiceWrap.classList.remove("paused");
+    form.style.display = "";
+    finalParts = []; interimText = "";
+    if (commit) setTimeout(function(){ input.focus(); }, 60);
+    return text;
+  }
+  function sendVoice(){
+    if (!voiceMode) return;
+    var text = exitVoice(true).trim();
+    if (!text){ toast("Ничего не распознано — попробуй сказать ещё раз"); return; }
+    input.value = "";
+    autosize();
+    runPreview(text);
+  }
+  function startVoice(){
+    if (voiceMode) return;
+    if (!SR){
+      toast("Голосовой ввод не поддерживается в этом браузере. Нужен Chrome на Android или Chrome на компьютере.");
+      return;
+    }
+    recog = new SR();
+    recog.lang = "ru-RU";
+    recog.continuous = true;
+    recog.interimResults = true;
+    recog.maxAlternatives = 1;
+    finalParts = []; interimText = "";
+    voicePaused = false; voiceStopping = false; voiceMode = true;
+    setPauseUI();
+    voiceWrap.hidden = false;
+    form.style.display = "none";
+    plusMenu.hidden = true;
+    updateLive();
+    voiceHint.textContent = "Слушаю… ↑ — отправить сразу · пауза — текст в поле ввода, можно подумать и продолжить · ✕ — остановить и вставить текст";
+    recog.onresult = function(event){
+      var interim = "";
+      for (var i = event.resultIndex; i < event.results.length; i++){
+        var res = event.results[i];
+        var txt = res[0].transcript;
+        if (res.isFinal){
+          var clean = txt.trim().replace(/[.!?]$/, "");
+          if (clean.toLowerCase() === "отправить"){ sendVoice(); return; }
+          var done = spokenCommands(txt).trim();
+          if (done) finalParts.push(done);
+        } else {
+          interim += txt;
+        }
+      }
+      interimText = interim;
+      updateLive();
+    };
+    recog.onerror = function(e){
+      if (e.error === "not-allowed" || e.error === "service-not-allowed"){
+        voiceStopping = true;
+        toast("Нет доступа к микрофону. Разреши микрофон для сайта в настройках браузера и попробуй ещё раз.");
+        exitVoice(false);
+      }
+    };
+    recog.onend = function(){
+      if (voiceMode && !voicePaused && !voiceStopping){
+        try { recog.start(); } catch(e){}
+      }
+    };
+    try { recog.start(); } catch(e){}
+  }
+  voicePauseBtn.addEventListener("click", function(){
+    if (!voiceMode) return;
+    if (!voicePaused){
+      commitToInput();
+      finalParts = []; interimText = "";
+      voicePaused = true;
+      if (recog){ try { recog.stop(); } catch(e){} }
+      setPauseUI();
+      updateLive();
+      voiceHint.textContent = "Пауза. Сказанное уже записано в поле ввода — нажми ▶, чтобы продолжить с новой фразы";
+    } else {
+      voicePaused = false;
+      voiceStopping = false;
+      if (recog){ try { recog.start(); } catch(e){} }
+      setPauseUI();
+      voiceHint.textContent = "Слушаю дальше… ↑ — отправить сразу · пауза — текст в поле ввода · ✕ — остановить и вставить текст";
+    }
+  });
+  $("#voiceCancel").addEventListener("click", function(){
+    if (!voiceMode) return;
+    exitVoice(true);
+    toast("Голос прерван — текст уже в поле ввода, сообщение не отправлено");
+  });
+  $("#voiceSend").addEventListener("click", sendVoice);
+  $("#micBtn").addEventListener("click", startVoice);
+  var voiceMenuBtn = $("#voiceMenuBtn");
+  if (voiceMenuBtn) voiceMenuBtn.addEventListener("click", startVoice);
+
+  /* long-press on send arrow -> voice input */
+  var holdTimer = null, holdFired = false;
+  sendBtn.addEventListener("pointerdown", function(){
+    holdFired = false;
+    sendBtn.classList.add("holding");
+    holdTimer = setTimeout(function(){
+      holdFired = true;
+      sendBtn.classList.remove("holding");
+      startVoice();
+    }, 380);
+  });
+  ["pointerup", "pointerleave", "pointercancel"].forEach(function(ev){
+    sendBtn.addEventListener(ev, function(){
+      if (holdTimer) clearTimeout(holdTimer);
+      holdTimer = null;
+      sendBtn.classList.remove("holding");
+    });
+  });
+  sendBtn.addEventListener("click", function(e){
+    if (holdFired){ e.preventDefault(); e.stopPropagation(); holdFired = false; }
+  }, true);
 
   /* ---------- tuning sliders & presets ---------- */
   var ranges = [
