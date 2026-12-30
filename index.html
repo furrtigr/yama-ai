@@ -192,17 +192,17 @@
     /* ---------- composer (gray block, reference) ---------- */
     .composer-wrap{
       flex:0 0 auto;position:relative;
-      padding:10px 14px calc(12px + var(--sab));
+      padding:8px 14px calc(10px + var(--sab));
       background:linear-gradient(to top,var(--bg) 62%,rgba(33,33,33,0));
     }
     .composer-wrap[hidden]{display:none}
     .composer{
       max-width:760px;margin:0 auto;background:var(--composer);border:1px solid #3d3d3d;
-      border-radius:20px;padding:10px 12px 0;box-shadow:0 12px 34px rgba(0,0,0,.35);
+      border-radius:20px;padding:8px 12px 0;box-shadow:0 12px 34px rgba(0,0,0,.35);
     }
     .composer-textrow{display:flex;align-items:center;gap:6px}
     .composer-actions{display:flex;align-items:center;gap:2px;flex:0 0 auto}
-    .stop-btn{width:44px;height:44px;display:none;place-items:center;flex:0 0 auto}
+    .stop-btn{width:40px;height:40px;display:none;place-items:center;flex:0 0 auto}
     .stop-btn span{width:15px;height:15px;border-radius:4px;background:#ececec;display:block}
     .composer.processing .stop-btn{display:grid}
     .composer.processing #micBtn,.composer.processing .send-btn{display:none}
@@ -211,23 +211,23 @@
       font:inherit;font-size:16px;line-height:22px;min-height:22px;max-height:130px;padding:0 2px;
     }
     .composer textarea::placeholder{color:#a3a3a3}
-    .composer-bar{display:flex;align-items:center;gap:4px;border-top:1px solid #3d3d3d;margin:8px -12px 0;padding:6px 6px 8px}
-    .plus-btn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--text);transition:background .15s ease}
+    .composer-bar{display:flex;align-items:center;gap:4px;border-top:1px solid #3d3d3d;margin:4px -12px 0;padding:2px 6px 8px}
+    .plus-btn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--text);transition:background .15s ease}
     .plus-btn:hover{background:rgba(255,255,255,.07)}
     .plus-btn svg{width:23px;height:23px}
     .composer-bar .spacer{flex:1}
-    .bar-icon{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--text);transition:background .15s ease}
+    .bar-icon{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--text);transition:background .15s ease}
     .bar-icon:hover{background:rgba(255,255,255,.07)}
     .bar-icon svg{width:21px;height:21px}
     .send-btn{
-      width:44px;height:44px;border-radius:50%;background:transparent;color:var(--text);
+      width:40px;height:40px;border-radius:50%;background:transparent;color:var(--text);
       display:grid;place-items:center;transition:transform .15s ease,opacity .2s ease;
     }
     .send-btn svg{width:23px;height:23px}
     .send-btn.holding{transform:scale(1.22)}
     .model-btn{
       display:flex;align-items:center;gap:3px;color:#a8a8a8;font-size:15px;line-height:1;
-      padding:9px 10px;min-height:44px;opacity:.88;transition:opacity .2s ease;flex:0 0 auto;
+      padding:7px 10px;min-height:40px;opacity:.88;transition:opacity .2s ease;flex:0 0 auto;
     }
     .model-btn:hover{opacity:1}
     .model-btn svg{width:14px;height:14px}
@@ -276,26 +276,21 @@
     .sheet-scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:44}
     .sheet-scrim[hidden]{display:none}
     .plus-sheet{
-      position:absolute;left:10px;bottom:calc(16px + var(--sab));width:min(72vw,300px);
-      z-index:45;background:#2b2b2b;border:1px solid #3d3d3d;border-radius:24px;
-      padding:8px;box-shadow:0 24px 70px rgba(0,0,0,.55);
-      animation:sheetIn .22s ease both;
+      display:grid;grid-template-columns:repeat(4,1fr);gap:10px;
+      margin-top:12px;animation:sheetIn .22s ease both;
     }
     .plus-sheet[hidden]{display:none}
-    @keyframes sheetIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+    @keyframes sheetIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
     .sheet-item{
-      display:flex;align-items:center;gap:14px;width:100%;text-align:left;
-      padding:6px 8px;border-radius:16px;color:#f2f2f2;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+      min-height:88px;padding:14px 4px;border-radius:22px;background:#333333;color:#f2f2f2;text-align:center;
     }
-    .sheet-item:active{background:#353535}
-    .sheet-ico{
-      width:40px;height:40px;border-radius:50%;background:#3d3d3d;flex:0 0 auto;
-      display:grid;place-items:center;color:#fff;
-    }
-    .sheet-ico svg{width:21px;height:21px}
-    .sheet-label{font-size:17px;font-weight:600;letter-spacing:.002em}
-    .sheet-text{display:flex;align-items:baseline;gap:10px;min-width:0}
-    .sheet-soon{color:rgba(255,255,255,.62);font-size:14px;font-weight:500;white-space:nowrap}
+    .sheet-item:active{background:#3d3d3d}
+    .sheet-ico{width:26px;height:26px;display:grid;place-items:center;color:#fff}
+    .sheet-ico svg{width:26px;height:26px}
+    .sheet-label{font-size:14px;font-weight:600;letter-spacing:.002em;white-space:nowrap}
+    .sheet-text{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+    .sheet-soon{color:rgba(255,255,255,.55);font-size:11px;font-weight:500;white-space:nowrap}
     .attach-strip{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:9px}
     .attach-strip[hidden]{display:none}
     .chip-attach{
@@ -349,7 +344,7 @@
     <!-- CHAT -->
     <section class="view active" id="view-chat">
       <div class="chat-empty" id="hero">
-        <h1>Что хочешь<br>сделать?</h1>
+        <h1 id="heroTitle">Что хочешь<br>сделать?</h1>
         <div class="starters">
           <button class="starter" type="button" data-prompt="Придумай идею для уютного вечера дома">Идея для вечера</button>
           <button class="starter" type="button" data-prompt="Объясни простыми словами, что такое квантовый компьютер">Объясни просто</button>
@@ -522,27 +517,6 @@
   </main>
 
   <div class="composer-wrap" id="composerWrap">
-    <div class="plus-sheet" id="plusMenu" hidden>
-      <button class="sheet-item" id="cameraBtn" type="button">
-        <span class="sheet-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h2.5l1.4-2.5h8.2L17.5 8H20a1 1 0 0 1 1 1v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="14" r="3.4"/></svg></span>
-        <span class="sheet-label">Камера</span>
-      </button>
-      <button class="sheet-item" id="photoBtn" type="button">
-        <span class="sheet-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m5 19 5-5 3 3 4-4 4 4"/></svg></span>
-        <span class="sheet-label">Фото</span>
-      </button>
-      <button class="sheet-item" id="filesBtn" type="button">
-        <span class="sheet-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21.4 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.2-9.19a4 4 0 0 1 5.65 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></span>
-        <span class="sheet-label">Файлы</span>
-      </button>
-      <button class="sheet-item" id="whiteboardBtn" type="button">
-        <span class="sheet-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M7 12.5l3-3 3 3 4-4"/><path d="M12 16v2.5M8.5 21l3.5-2.5L15.5 21"/></svg></span>
-        <span class="sheet-text"><span class="sheet-label">WhiteBoard</span><span class="sheet-soon">Coming soon</span></span>
-      </button>
-      <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
-      <input type="file" id="photoInput" accept="image/*" hidden>
-      <input type="file" id="fileInput" accept=".txt,.md,.pdf,.doc,.docx,.xls,.xlsx,.csv,.json" hidden>
-    </div>
     <div class="sheet-scrim" id="sheetScrim" hidden></div>
 
     <div class="sys-line" id="sysLine" aria-live="polite"></div>
@@ -571,6 +545,27 @@
         </button>
       </div>
     </form>
+    <div class="plus-sheet" id="plusMenu" hidden>
+      <button class="sheet-item" id="cameraBtn" type="button">
+        <span class="sheet-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h2.5l1.4-2.5h8.2L17.5 8H20a1 1 0 0 1 1 1v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="14" r="3.4"/></svg></span>
+        <span class="sheet-label">Камера</span>
+      </button>
+      <button class="sheet-item" id="photoBtn" type="button">
+        <span class="sheet-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m5 19 5-5 3 3 4-4 4 4"/></svg></span>
+        <span class="sheet-label">Альбом</span>
+      </button>
+      <button class="sheet-item" id="filesBtn" type="button">
+        <span class="sheet-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21.4 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.2-9.19a4 4 0 0 1 5.65 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></span>
+        <span class="sheet-label">Файл</span>
+      </button>
+      <button class="sheet-item" id="whiteboardBtn" type="button">
+        <span class="sheet-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M7 12.5l3-3 3 3 4-4"/><path d="M12 16v2.5M8.5 21l3.5-2.5L15.5 21"/></svg></span>
+        <span class="sheet-text"><span class="sheet-label">Доска</span><span class="sheet-soon">скоро</span></span>
+      </button>
+      <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
+      <input type="file" id="photoInput" accept="image/*" hidden>
+      <input type="file" id="fileInput" accept=".txt,.md,.pdf,.doc,.docx,.xls,.xlsx,.csv,.json" hidden>
+    </div>
 
     <div class="voice-wrap" id="voiceWrap" hidden>
       <div class="voice-live" id="voiceLive" aria-live="polite"></div>
@@ -703,7 +698,7 @@
   $("#plusBtn").addEventListener("click", function(e){
     e.stopPropagation();
     plusMenu.hidden = !plusMenu.hidden;
-    sheetScrim.hidden = plusMenu.hidden;
+    sheetScrim.hidden = true;
     this.setAttribute("aria-expanded", String(!plusMenu.hidden));
   });
   document.addEventListener("click", function(e){
@@ -989,6 +984,7 @@
     input.value = "";
     autosize();
     plusMenu.hidden = true; sheetScrim.hidden = true;
+    applyGreeting(true);
     switchView("chat");
     setTimeout(function(){ input.focus(); }, 80);
   });
@@ -1282,6 +1278,23 @@
   autosize();
   loadChats();
   renderHistory();
+  var greetingCursor = 0;
+  function greetingPhrases(){
+    var h = new Date().getHours();
+    if (h >= 5 && h < 12) return ["Доброе утро! Чем займёмся сегодня?", "Доброе утро! Что сделаем сегодня?", "С добрым утром! Чем могу помочь?"];
+    if (h >= 12 && h < 17) return ["Здравствуйте! Чем могу помочь?", "Добрый день! Чем займёмся сегодня?", "Здравствуйте! Что хочешь сделать?"];
+    if (h >= 17 && h < 23) return ["Добрый вечер! Чем займёмся сегодня?", "Добрый вечер! Чем могу помочь?", "Здравствуйте! Что сделаем сегодня?"];
+    return ["Доброй ночи! Чем могу помочь?", "Здравствуйте! Чем займёмся ночью?", "Доброй ночи! Что нужно сделать?"];
+  }
+  function applyGreeting(next){
+    var el = document.getElementById("heroTitle"); if (!el) return;
+    var list = greetingPhrases();
+    var daySeed = 0, ds = new Date().toDateString(), i;
+    for (i = 0; i < ds.length; i++) daySeed += ds.charCodeAt(i) * (i + 1);
+    if (next) greetingCursor++;
+    el.textContent = list[(daySeed + greetingCursor) % list.length];
+  }
+  applyGreeting(false);
   var ranges = [
     { id: "rFreedom", out: "oFreedom", words: ["строго", "по ситуации", "свободно"] },
     { id: "rCreative", out: "oCreative", words: ["точно", "в меру", "дерзко"] },
