@@ -269,18 +269,39 @@
     .composer:not(.has-text) .send-btn{opacity:.32}
     .composer.has-text #micBtn{display:none}
     .send-btn:disabled{opacity:.3}
-    .plus-menu{
-      position:absolute;left:16px;bottom:calc(100% - 4px);width:216px;z-index:20;
-      background:#2e2e2e;border:1px solid #404040;border-radius:18px;padding:6px;
-      box-shadow:0 18px 44px rgba(0,0,0,.5);animation:viewIn .18s ease both;
+    .sheet-scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:44}
+    .sheet-scrim[hidden]{display:none}
+    .plus-sheet{
+      position:fixed;left:10px;right:10px;bottom:calc(10px + var(--sab));top:calc(62px + var(--sat));
+      z-index:45;background:#2b2b2b;border:1px solid #3d3d3d;border-radius:28px;
+      padding:24px 18px;overflow-y:auto;box-shadow:0 24px 70px rgba(0,0,0,.55);
+      animation:sheetIn .24s ease both;
     }
-    .plus-menu[hidden]{display:none}
-    .plus-menu button{
-      width:100%;display:flex;align-items:center;gap:11px;text-align:left;
-      padding:11px 12px;border-radius:12px;font-size:15px;color:var(--text);
+    .plus-sheet[hidden]{display:none}
+    @keyframes sheetIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+    .sheet-item{
+      display:flex;align-items:center;gap:18px;width:100%;text-align:left;
+      padding:9px 6px;border-radius:18px;color:#f2f2f2;
     }
-    .plus-menu button:hover{background:#3a3a3a}
-    .plus-menu svg{width:20px;height:20px;color:var(--muted);flex:0 0 auto}
+    .sheet-item:active{background:#353535}
+    .sheet-ico{
+      width:57px;height:57px;border-radius:50%;background:#3d3d3d;flex:0 0 auto;
+      display:grid;place-items:center;color:#fff;
+    }
+    .sheet-ico svg{width:27px;height:27px}
+    .sheet-label{font-size:22px;font-weight:600;letter-spacing:.002em}
+    .sheet-text{display:flex;align-items:baseline;gap:10px;min-width:0}
+    .sheet-soon{color:rgba(255,255,255,.36);font-size:15px;font-weight:500;white-space:nowrap}
+    .attach-strip{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:9px}
+    .attach-strip[hidden]{display:none}
+    .chip-attach{
+      display:flex;align-items:center;gap:8px;background:#3a3a3a;border:1px solid #454545;
+      border-radius:13px;padding:5px 6px 5px 5px;font-size:13px;max-width:100%;color:var(--text);
+    }
+    .chip-attach img{width:34px;height:34px;object-fit:cover;border-radius:9px;display:block}
+    .chip-attach .att-name{max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .chip-attach .att-x{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:var(--muted);flex:0 0 auto}
+    .chip-attach .att-x svg{width:13px;height:13px}
 
     .toast{
       position:fixed;left:50%;bottom:calc(112px + var(--sab));transform:translate(-50%,14px);
@@ -492,22 +513,31 @@
   </main>
 
   <div class="composer-wrap" id="composerWrap">
-    <div class="plus-menu" id="plusMenu" hidden>
-      <button type="button" class="js-soon" data-msg="Фото агент научится разбирать на этапе мультимодальности">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m5 19 5-5 3 3 4-4 4 4"/></svg>
-        Фото
+    <div class="plus-sheet" id="plusMenu" hidden>
+      <button class="sheet-item" id="cameraBtn" type="button">
+        <span class="sheet-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h2.5l1.4-2.5h8.2L17.5 8H20a1 1 0 0 1 1 1v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="14" r="3.4"/></svg></span>
+        <span class="sheet-label">Камера</span>
       </button>
-      <button type="button" class="js-soon" data-msg="Файлы агент научится читать на следующих этапах">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/></svg>
-        Файл
+      <button class="sheet-item" id="photoBtn" type="button">
+        <span class="sheet-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m5 19 5-5 3 3 4-4 4 4"/></svg></span>
+        <span class="sheet-label">Фото</span>
       </button>
-      <button type="button" id="voiceMenuBtn">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
-        Голос
+      <button class="sheet-item" id="filesBtn" type="button">
+        <span class="sheet-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21.4 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.2-9.19a4 4 0 0 1 5.65 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></span>
+        <span class="sheet-label">Файлы</span>
       </button>
+      <button class="sheet-item" id="whiteboardBtn" type="button">
+        <span class="sheet-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M7 12.5l3-3 3 3 4-4"/><path d="M12 16v2.5M8.5 21l3.5-2.5L15.5 21"/></svg></span>
+        <span class="sheet-text"><span class="sheet-label">WhiteBoard</span><span class="sheet-soon">Coming soon</span></span>
+      </button>
+      <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
+      <input type="file" id="photoInput" accept="image/*" hidden>
+      <input type="file" id="fileInput" accept=".txt,.md,.pdf,.doc,.docx,.xls,.xlsx,.csv,.json" hidden>
     </div>
+    <div class="sheet-scrim" id="sheetScrim" hidden></div>
 
     <form class="composer" id="composer">
+      <div class="attach-strip" id="attachStrip" hidden></div>
       <div class="composer-textrow">
         <textarea id="promptInput" rows="1" placeholder="Опиши задачу…" aria-label="Опиши задачу"></textarea>
         <div class="composer-actions">
@@ -637,7 +667,7 @@
   var form = $("#composer"), input = $("#promptInput"), sendBtn = $("#sendBtn");
   var messages = $("#messages"), hero = $("#hero");
   var agentCard = $("#agentCard"), steps = $$("#agentSteps li"), typingRow = $("#typingRow");
-  var plusMenu = $("#plusMenu");
+  var plusMenu = $("#plusMenu"), sheetScrim = $("#sheetScrim");
   var stopBtn = $("#stopBtn"), stopRequested = false, runSeq = 0;
 
   function autosize(){
@@ -653,9 +683,13 @@
   $("#plusBtn").addEventListener("click", function(e){
     e.stopPropagation();
     plusMenu.hidden = !plusMenu.hidden;
+    sheetScrim.hidden = plusMenu.hidden;
   });
   document.addEventListener("click", function(e){
-    if (!plusMenu.hidden && !e.target.closest(".plus-menu")) plusMenu.hidden = true;
+    if (!plusMenu.hidden && !e.target.closest(".plus-sheet") && !e.target.closest("#plusBtn")){
+      plusMenu.hidden = true; sheetScrim.hidden = true;
+      sheetScrim.hidden = true;
+    }
   });
 
   function setPrompt(text){
@@ -745,6 +779,8 @@
       answer = "Понял задачу: сначала придумать, потом нарисовать. В живом агенте я сам сочиню описание, сгенерирую картинку и покажу результат.\n\nСейчас это дизайн-превью PWA: генератор подключим на следующих этапах.";
     } else if (low.indexOf("сравн") >= 0 || low.indexOf("цен") >= 0){
       answer = "Понял задачу: сравнить варианты и не наврать в цифрах. В живом агенте я сам сбегаю в поиск, сверю цены минимум по двум источникам и соберу таблицу.\n\nСейчас это дизайн-превью PWA: поиск подключим на следующих этапах.";
+    } else if (low.indexOf("файл") >= 0 || low.indexOf("прочитай") >= 0){
+      answer = "Понял задачу: нужно прочитать прикреплённый файл. В живом агенте я изучу его содержимое и отвечу по сути, с выжимкой главного.\n\nСейчас это дизайн-превью PWA: чтение файлов подключим на следующих этапах.";
     } else {
       answer = "Понял задачу и прошёл по шагам: понял → спланировал → выполнил → проверил → собрал ответ. В живом агенте на этих шагах будут настоящие модели и инструменты.\n\nСейчас это дизайн-превью PWA. Следующий этап плана — настройки и функционал: оживём по-настоящему.";
     }
@@ -756,10 +792,16 @@
   form.addEventListener("submit", function(e){
     e.preventDefault();
     var text = input.value.trim();
+    if (!text && attachments.length){
+      text = attachments.some(function(a){ return a.kind === "image"; })
+        ? "Разбери это прикреплённое фото" : "Прочитай прикреплённый файл";
+    }
     if (!text || sending) return;
     input.value = "";
     autosize();
     runPreview(text);
+    attachments = [];
+    renderAttach();
   });
 
   stopBtn.addEventListener("click", function(){
@@ -771,12 +813,14 @@
     runSeq++;
     sending = false;
     form.classList.remove("processing");
+    attachments = [];
+    renderAttach();
     messages.innerHTML = "";
     agentCard.hidden = true;
     hero.classList.remove("hidden");
     input.value = "";
     autosize();
-    plusMenu.hidden = true;
+    plusMenu.hidden = true; sheetScrim.hidden = true;
     switchView("chat");
     toast("Новый чат. Напиши задачу своими словами.");
     setTimeout(function(){ input.focus(); }, 80);
@@ -784,7 +828,7 @@
 
   $$(".js-soon").forEach(function(b){
     b.addEventListener("click", function(){
-      plusMenu.hidden = true;
+      plusMenu.hidden = true; sheetScrim.hidden = true;
       showSoon($("#plusBtn"));
     });
   });
@@ -934,7 +978,7 @@
     voiceWrap.hidden = false;
     startWave();
     form.style.display = "none";
-    plusMenu.hidden = true;
+    plusMenu.hidden = true; sheetScrim.hidden = true;
     updateLive();
     voiceHint.textContent = "Слушаю… ↑ — отправить сразу · пауза — текст в поле ввода, можно подумать и продолжить · ✕ — остановить и вставить текст";
     recog.onresult = function(event){
@@ -998,6 +1042,76 @@
   if (voiceMenuBtn) voiceMenuBtn.addEventListener("click", startVoice);
 
   
+
+
+  /* ---------- attachments: camera / photo / files sheet ---------- */
+  var attachStrip = $("#attachStrip"), attachments = [];
+  function closeSheet(){
+    plusMenu.hidden = true;
+    sheetScrim.hidden = true;
+  }
+  function renderAttach(){
+    attachStrip.innerHTML = "";
+    attachStrip.hidden = attachments.length === 0;
+    attachments.forEach(function(a, idx){
+      var chip = document.createElement("span");
+      chip.className = "chip-attach";
+      if (a.url){
+        var im = document.createElement("img");
+        im.src = a.url; im.alt = "";
+        chip.appendChild(im);
+      }
+      var nm = document.createElement("span");
+      nm.className = "att-name";
+      nm.textContent = a.name;
+      chip.appendChild(nm);
+      var x = document.createElement("button");
+      x.type = "button";
+      x.className = "att-x";
+      x.setAttribute("aria-label", "Убрать вложение");
+      x.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+      x.addEventListener("click", function(){
+        if (a.url) URL.revokeObjectURL(a.url);
+        attachments.splice(idx, 1);
+        renderAttach();
+      });
+      chip.appendChild(x);
+      attachStrip.appendChild(chip);
+    });
+  }
+  function addFiles(list, kind){
+    if (!list || !list.length) return;
+    var added = 0;
+    Array.prototype.forEach.call(list, function(f){
+      if (attachments.length >= 4) return;
+      attachments.push({
+        name: f.name || (kind === "image" ? "Фото" : "Файл"),
+        kind: kind,
+        url: kind === "image" ? URL.createObjectURL(f) : null
+      });
+      added++;
+    });
+    renderAttach();
+    closeSheet();
+    if (added) toast(kind === "image" ? "Фото прикреплено — агент разберёт его на этапе мультимодальности" : "Файл прикреплён — агент прочитает его на следующих этапах");
+    else toast("Максимум 4 вложения за раз");
+  }
+  function pick(inputId){
+    closeSheet();
+    var inp = document.getElementById(inputId);
+    if (inp) inp.click();
+  }
+  sheetScrim.addEventListener("click", closeSheet);
+  $("#cameraBtn").addEventListener("click", function(){ pick("cameraInput"); });
+  $("#photoBtn").addEventListener("click", function(){ pick("photoInput"); });
+  $("#filesBtn").addEventListener("click", function(){ pick("fileInput"); });
+  $("#cameraInput").addEventListener("change", function(){ addFiles(this.files, "image"); this.value = ""; });
+  $("#photoInput").addEventListener("change", function(){ addFiles(this.files, "image"); this.value = ""; });
+  $("#fileInput").addEventListener("change", function(){ addFiles(this.files, "file"); this.value = ""; });
+  $("#whiteboardBtn").addEventListener("click", function(){
+    closeSheet();
+    toast("WhiteBoard — скоро");
+  });
 
   /* ---------- tuning sliders & presets ---------- */
   var ranges = [
