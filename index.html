@@ -349,9 +349,59 @@
     .model-btn svg{width:16px;height:16px}
     @keyframes heroIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
     @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-    .chat-empty h1{animation:heroIn .6s cubic-bezier(.22,.8,.3,1) both}
+    /* UI v19: living greeting — breathing glow, word-by-word reveal, light rule */
+    .chat-empty{position:relative}
+    .chat-empty::before{
+      content:"";
+      position:absolute;
+      left:50%;
+      top:44%;
+      width:min(78vw,430px);
+      aspect-ratio:1;
+      border-radius:50%;
+      background:radial-gradient(circle,rgba(255,255,255,.13) 0%,rgba(255,255,255,.05) 38%,transparent 68%);
+      transform:translate(-50%,-50%);
+      animation:breathe19 7s ease-in-out infinite alternate;
+      pointer-events:none;
+    }
+    @keyframes breathe19{
+      from{transform:translate(-50%,-50%) scale(1);opacity:.45}
+      to{transform:translate(-50%,-50%) scale(1.12);opacity:.8}
+    }
+    .chat-empty h1{
+      position:relative;
+      z-index:1;
+      transition:opacity .19s ease,transform .19s ease,filter .19s ease;
+    }
+    .chat-empty h1.gw-out{opacity:0;transform:translateY(-8px);filter:blur(4px)}
+    .chat-empty h1 .gw{
+      display:inline-block;
+      animation:gwIn .65s cubic-bezier(.22,.8,.3,1) both;
+      will-change:transform,opacity,filter;
+    }
+    @keyframes gwIn{
+      from{opacity:0;transform:translateY(16px) scale(.985);filter:blur(6px)}
+      to{opacity:1;transform:none;filter:blur(0)}
+    }
+    .hero-rule{
+      position:relative;
+      z-index:1;
+      width:54px;
+      height:2px;
+      margin:20px auto 0;
+      border-radius:99px;
+      background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent);
+      box-shadow:0 0 12px rgba(255,255,255,.35);
+      transform-origin:center;
+      animation:ruleIn .8s cubic-bezier(.22,.8,.3,1) .55s both,ruleGlow 3.8s ease-in-out 1.5s infinite alternate;
+    }
+    @keyframes ruleIn{from{transform:scaleX(0);opacity:0}to{transform:scaleX(1);opacity:1}}
+    @keyframes ruleGlow{from{filter:brightness(1)}to{filter:brightness(1.65)}}
+    @media (prefers-reduced-motion:reduce){
+      .chat-empty::before,.hero-rule{display:none}
+    }
     @supports ((-webkit-background-clip:text) or (background-clip:text)){
-      .chat-empty h1{
+      .chat-empty h1, .chat-empty h1 .gw{
         background:linear-gradient(180deg,#ffffff 0%,#e9e9e9 48%,#a8a8a8 100%);
         -webkit-background-clip:text;background-clip:text;color:transparent;
       }
@@ -512,6 +562,7 @@
     <section class="view active" id="view-chat">
       <div class="chat-empty" id="hero">
         <h1 id="heroTitle">Что хочешь<br>сделать?</h1>
+        <div class="hero-rule" aria-hidden="true"></div>
       </div>
       <div class="messages" id="messages" aria-live="polite"></div>
       <div class="agent-card" id="agentCard" hidden>
@@ -1749,7 +1800,31 @@
     var daySeed = 0, ds = new Date().toDateString(), i;
     for (i = 0; i < ds.length; i++) daySeed += ds.charCodeAt(i) * (i + 1);
     if (next) greetingCursor++;
-    el.textContent = list[(daySeed + greetingCursor) % list.length];
+    var phrase = list[(daySeed + greetingCursor) % list.length];
+    var render = function(){
+      el.innerHTML = "";
+      phrase.split(/\s+/).forEach(function(word, wi){
+        if (wi > 0) el.appendChild(document.createTextNode(" "));
+        var sp = document.createElement("span");
+        sp.className = "gw";
+        sp.style.animationDelay = (wi * 90) + "ms";
+        sp.textContent = word;
+        el.appendChild(sp);
+      });
+      el.classList.remove("gw-out");
+      var rule = document.querySelector(".hero-rule");
+      if (rule){
+        rule.style.animation = "none";
+        void rule.offsetWidth;
+        rule.style.animation = "";
+      }
+    };
+    if (next && el.querySelector(".gw")){
+      el.classList.add("gw-out");
+      setTimeout(render, 190);
+    } else {
+      render();
+    }
   }
   applyGreeting(false);
   var ranges = [
