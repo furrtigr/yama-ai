@@ -192,17 +192,17 @@
     /* ---------- composer (gray block, reference) ---------- */
     .composer-wrap{
       flex:0 0 auto;position:relative;
-      padding:8px 14px calc(10px + var(--sab));
+      padding:6px 14px calc(7px + var(--sab));
       background:linear-gradient(to top,var(--bg) 62%,rgba(33,33,33,0));
     }
     .composer-wrap[hidden]{display:none}
     .composer{
       max-width:760px;margin:0 auto;background:var(--composer);border:1px solid #3d3d3d;
-      border-radius:20px;padding:8px 12px 0;box-shadow:0 12px 34px rgba(0,0,0,.35);animation:composerIn .3s cubic-bezier(.32,.72,.24,1) both;
+      border-radius:20px;padding:5px 12px 0;box-shadow:0 12px 34px rgba(0,0,0,.35);animation:composerIn .3s cubic-bezier(.32,.72,.24,1) both;
     }
     .composer-textrow{display:flex;align-items:center;gap:6px}
     .composer-actions{display:flex;align-items:center;gap:2px;flex:0 0 auto}
-    .stop-btn{width:40px;height:40px;display:none;place-items:center;flex:0 0 auto}
+    .stop-btn{width:34px;height:34px;display:none;place-items:center;flex:0 0 auto}
     .stop-btn span{width:15px;height:15px;border-radius:4px;background:#ececec;display:block}
     .composer.processing .stop-btn{display:grid}
     .composer.processing #micBtn,.composer.processing .send-btn{display:none}
@@ -211,32 +211,32 @@
       font:inherit;font-size:16px;line-height:22px;min-height:22px;max-height:130px;padding:0 2px;
     }
     .composer textarea::placeholder{color:#a3a3a3}
-    .composer-bar{display:flex;align-items:center;gap:4px;border-top:1px solid #3d3d3d;margin:4px -12px 0;padding:2px 6px 8px}
-    .plus-btn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--text);transition:background .15s ease}
+    .composer-bar{display:flex;align-items:center;gap:4px;border-top:1px solid #3d3d3d;margin:3px -12px 0;padding:1px 6px 5px}
+    .plus-btn{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--text);transition:background .15s ease}
     .plus-btn:hover{background:rgba(255,255,255,.07)}
     .plus-btn svg{width:23px;height:23px}
     .composer-bar .spacer{flex:1}
-    .bar-icon{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--text);transition:background .15s ease}
+    .bar-icon{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--text);transition:background .15s ease}
     .bar-icon:hover{background:rgba(255,255,255,.07)}
     .bar-icon svg{width:21px;height:21px}
     .send-btn{
-      width:40px;height:40px;border-radius:50%;background:transparent;color:var(--text);
+      width:34px;height:34px;border-radius:50%;background:transparent;color:var(--text);
       display:grid;place-items:center;transition:transform .15s ease,opacity .2s ease;
     }
     .send-btn svg{width:23px;height:23px}
     .send-btn.holding{transform:scale(1.22)}
     .model-btn{
       display:flex;align-items:center;gap:3px;color:#a8a8a8;font-size:15px;line-height:1;
-      padding:7px 10px;min-height:40px;opacity:.88;transition:opacity .2s ease;flex:0 0 auto;
+      padding:5px 10px;min-height:34px;opacity:.88;transition:opacity .2s ease;flex:0 0 auto;
     }
     .model-btn:hover{opacity:1}
     .model-btn svg{width:14px;height:14px}
-    .voice-wrap{max-width:760px;margin:0 auto;background:#2b2b2b;border:1px solid #3d3d3d;border-radius:26px;padding:16px 18px 14px;box-shadow:0 12px 34px rgba(0,0,0,.35);animation:composerIn .3s cubic-bezier(.32,.72,.24,1) both}
+    .voice-wrap{max-width:760px;margin:0 auto;background:#2b2b2b;border:1px solid #3d3d3d;border-radius:26px;padding:11px 16px 10px;box-shadow:0 12px 34px rgba(0,0,0,.35);animation:composerIn .3s cubic-bezier(.32,.72,.24,1) both}
     .voice-wrap[hidden]{display:none}
     .voice-live,.voice-hint{display:block}
     .voice-live{
-      min-height:62px;max-height:36vh;overflow-y:auto;color:var(--text);font-size:21px;line-height:1.4;
-      padding:2px 2px 12px;white-space:normal;overflow-wrap:anywhere;scrollbar-width:none;
+      min-height:40px;max-height:36vh;overflow-y:auto;color:var(--text);font-size:18px;line-height:1.32;
+      padding:2px 2px 8px;white-space:pre-wrap;overflow-wrap:anywhere;scrollbar-width:none;
     }
     .voice-live::-webkit-scrollbar{display:none}
     .voice-live .vfinal{color:#ececec}
@@ -249,21 +249,21 @@
       display:flex;align-items:center;gap:10px;
     }
     .voice-x,.voice-pause{
-      width:42px;height:42px;border-radius:50%;background:#383838;flex:0 0 auto;
+      width:36px;height:36px;border-radius:50%;background:#383838;flex:0 0 auto;
       display:grid;place-items:center;color:#ececec;transition:background .15s ease,transform .12s ease;
     }
     .voice-x:hover,.voice-pause:hover{background:#454545}
     .voice-x svg,.voice-pause svg{width:20px;height:20px}
     .voice-send{
-      width:44px;height:44px;border-radius:50%;background:#ececec;color:#171717;flex:0 0 auto;
+      width:36px;height:36px;border-radius:50%;background:#ececec;color:#171717;flex:0 0 auto;
       display:grid;place-items:center;transition:transform .12s ease;
     }
     .voice-send svg{width:22px;height:22px}
-    .wave{flex:1;display:flex;align-items:center;gap:3px;height:38px;overflow:hidden;padding:0 2px}
+    .wave{flex:1;display:flex;align-items:center;gap:3px;height:30px;overflow:hidden;padding:0 2px}
     .wave i{flex:1;min-width:2px;height:12%;border-radius:99px;background:#8a8a8a;transition:height .3s ease,opacity .3s ease}
     .voice-wrap.paused .wave i{animation-play-state:paused;opacity:.4}
     .voice-wrap.paused .voice-live{color:var(--muted-2)}
-    .voice-hint{text-align:center;color:var(--muted-2);font-size:11px;margin:9px 0 0;line-height:1.5}
+    .voice-hint{text-align:center;color:var(--muted-2);font-size:10.5px;margin:6px 0 0;line-height:1.4}
     .soon-pill{
       position:fixed;z-index:70;display:flex;align-items:center;gap:7px;white-space:nowrap;
       background:#f5f5f5;color:#171717;font-size:14px;font-weight:600;padding:9px 14px;border-radius:11px;
@@ -1188,7 +1188,7 @@
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   var recog = null, voiceMode = false, voicePaused = false, voiceStopping = false;
   var finalParts = [], interimText = "", pausedSnapshot = "";
-  var liveFinalCount = 0, liveInterimWords = [];
+  var liveFinalCount = 0, liveInterimWords = [], sessionText = "";
   var micStream = null, audioCtx = null, analyser = null, levelData = null;
 
 
@@ -1255,6 +1255,7 @@
     return wi;
   }
   function renderLive(finalText, interimStr){
+    var nearBottom = voiceLive.scrollHeight - voiceLive.scrollTop - voiceLive.clientHeight < 90;
     voiceLive.innerHTML = "";
     if (finalText){
       var f = document.createElement("span");
@@ -1270,7 +1271,7 @@
       voiceLive.appendChild(sp);
       liveInterimWords = interimStr.match(/[^\s]+/g) || [];
     } else liveInterimWords = [];
-    voiceLive.scrollTop = voiceLive.scrollHeight;
+    if (nearBottom) voiceLive.scrollTop = voiceLive.scrollHeight;
   }
   function saveVoiceSnapshot(){
     try {
@@ -1279,20 +1280,38 @@
       else localStorage.removeItem("yama-voice-draft-v1");
     } catch(e){}
   }
+  function displayFinalText(){
+    var raw = finalParts.join(" ");
+    if (sessionText) raw = sessionText + (raw ? " " + raw : "");
+    return formatDictation(raw);
+  }
   function updateLive(){
     if (voicePaused && pausedSnapshot){ renderLive(pausedSnapshot, ""); saveVoiceSnapshot(); return; }
-    renderLive(currentTranscript(), interimText.trim());
+    var interimShow = cleanDictation(spokenCommands(interimText.trim()));
+    renderLive(displayFinalText(), interimShow);
     saveVoiceSnapshot();
   }
-  function commitToInput(){
+  function segmentText(){
     var raw = finalParts.join(" ");
-    if (interimText.trim()) raw = (raw ? raw + " " : "") + interimText.trim();
-    var t = formatDictation(raw);
+    if (interimText.trim()) raw = (raw ? raw + " " : "") + spokenCommands(interimText.trim());
+    return raw.trim();
+  }
+  function commitToInput(){
+    var t = formatDictation(segmentText());
     if (!t) return input.value;
     var base = input.value.trim();
     input.value = formatDictation(base ? base + " " + t : t);
     autosize();
     return input.value;
+  }
+  function ensureRecog(){
+    if (!recog || !voiceMode || voicePaused) return;
+    try { recog.start(); }
+    catch(e){
+      setTimeout(function(){
+        if (voiceMode && !voicePaused && !voiceStopping){ try { recog.start(); } catch(e2){} }
+      }, 300);
+    }
   }
   function setPauseUI(){
     voicePauseBtn.innerHTML = voicePaused ? PLAY_SVG : PAUSE_SVG;
@@ -1313,7 +1332,7 @@
     voiceWrap.hidden = true;
     voiceWrap.classList.remove("paused");
     form.style.display = "";
-    finalParts = []; interimText = ""; liveFinalCount = 0; liveInterimWords = [];
+    finalParts = []; interimText = ""; liveFinalCount = 0; liveInterimWords = []; sessionText = "";
     if (commit) setTimeout(function(){ input.focus(); }, 60);
     return text;
   }
@@ -1360,6 +1379,7 @@
     recog.interimResults = true;
     recog.maxAlternatives = 1;
     finalParts = []; interimText = ""; pausedSnapshot = ""; liveFinalCount = 0; liveInterimWords = [];
+    sessionText = input.value.trim() ? formatDictation(input.value.trim()) : "";
     voicePaused = false; voiceStopping = false; voiceMode = true;
     setPauseUI();
     voiceWrap.hidden = false;
@@ -1376,11 +1396,20 @@
         var res = event.results[i];
         var txt = res[0].transcript;
         if (res.isFinal){
-          var clean = txt.trim().replace(/[.!?]$/, "");
-          if (clean.toLowerCase() === "отправить"){ sendVoice(); return; }
+          var trimmedEnd = txt.trim().replace(/[.!?]+$/, "");
+          if (/^отправить$/i.test(trimmedEnd)){ interimText = ""; sendVoice(); return; }
+          var sendM = trimmedEnd.match(/^(.*?)[\s,;]+отправить$/i);
+          if (sendM && sendM[1].trim()){
+            var preSend = spokenCommands(sendM[1]).trim();
+            if (preSend) finalParts.push(preSend);
+            interimText = "";
+            sendVoice();
+            return;
+          }
           var done = spokenCommands(txt).trim();
           if (done) finalParts.push(done);
         } else {
+          if (interim && txt && !/\s$/.test(interim) && !/^\s/.test(txt)) interim += " ";
           interim += txt;
         }
       }
@@ -1399,19 +1428,17 @@
       }
     };
     recog.onend = function(){
-      if (voiceMode && !voicePaused && !voiceStopping){
-        try { recog.start(); } catch(e){}
-      }
+      if (voiceMode && !voicePaused && !voiceStopping) ensureRecog();
     };
-    try { recog.start(); } catch(e){}
+    ensureRecog();
   }
   voicePauseBtn.addEventListener("click", function(){
     if (!voiceMode) return;
     if (!voicePaused){
-      var segRaw = finalParts.join(" ");
-      if (interimText.trim()) segRaw = (segRaw ? segRaw + " " : "") + interimText.trim();
-      pausedSnapshot = formatDictation(segRaw);
+      var segRaw = segmentText();
       commitToInput();
+      if (segRaw) sessionText = formatDictation(sessionText ? sessionText + " " + segRaw : segRaw);
+      pausedSnapshot = sessionText;
       finalParts = []; interimText = "";
       voicePaused = true;
       if (recog){ try { recog.stop(); } catch(e){} }
@@ -1423,7 +1450,7 @@
       voicePaused = false;
       voiceStopping = false;
       pausedSnapshot = "";
-      if (recog){ try { recog.start(); } catch(e){} }
+      ensureRecog();
       startLevelMeter();
       setPauseUI();
       updateLive();
@@ -1512,7 +1539,7 @@
     var vs = JSON.parse(localStorage.getItem("yama-voice-draft-v1") || "null");
     if (vs && (vs.f || vs.i)){
       var vraw = (vs.f || []).join(" ");
-      if (vs.i && String(vs.i).trim()) vraw = (vraw ? vraw + " " : "") + vs.i;
+      if (vs.i && String(vs.i).trim()) vraw = (vraw ? vraw + " " : "") + spokenCommands(String(vs.i));
       var vtext = formatDictation(vraw);
       if (vtext && input.value.indexOf(vtext.slice(0, 24)) < 0){
         input.value = input.value.trim() ? input.value.trim() + " " + vtext : vtext;
