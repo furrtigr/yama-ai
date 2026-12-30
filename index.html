@@ -276,6 +276,8 @@
       border-left:7px solid transparent;border-right:7px solid transparent;border-top:7px solid #f5f5f5;
     }
     .soon-pill.show{opacity:1;transform:none}
+    .soon-pill.fading{transition:opacity .55s ease,transform .45s ease}
+    .soon-pill.quick{transition:opacity .15s ease,transform .15s ease}
     .soon-pill[hidden]{display:none}
     .composer:not(.has-text) .send-btn{opacity:.32}
     .send-btn:disabled{opacity:.3}
@@ -1094,12 +1096,32 @@
   });
 
   /* ---------- Coming Soon pill (unavailable features) ---------- */
-  var soonPill = $("#soonPill"), soonTimer = null;
+  var soonPill = $("#soonPill"), soonTimer = null, soonHideTimer = null, soonListening = false;
+  function removeSoonListener(){
+    if (soonListening){ document.removeEventListener("pointerdown", soonTapDismiss, true); soonListening = false; }
+  }
+  function hideSoon(fast){
+    clearTimeout(soonTimer);
+    clearTimeout(soonHideTimer);
+    if (soonPill.hidden) return;
+    soonPill.classList.remove("show");
+    soonPill.classList.toggle("fading", !fast);
+    soonPill.classList.toggle("quick", !!fast);
+    soonHideTimer = setTimeout(function(){
+      soonPill.hidden = true;
+      soonPill.classList.remove("fading", "quick");
+      removeSoonListener();
+    }, fast ? 170 : 580);
+  }
+  function soonTapDismiss(){ hideSoon(true); }
   function showSoon(anchor){
     if (!anchor) return;
+    clearTimeout(soonTimer);
+    clearTimeout(soonHideTimer);
+    removeSoonListener();
     var rect = anchor.getBoundingClientRect();
     soonPill.hidden = false;
-    soonPill.classList.remove("show");
+    soonPill.classList.remove("show", "fading", "quick");
     var pw = soonPill.offsetWidth, ph = soonPill.offsetHeight;
     var left = Math.min(Math.max(10, rect.left + rect.width / 2 - pw / 2), window.innerWidth - pw - 10);
     var top = rect.top - ph - 10;
@@ -1107,11 +1129,9 @@
     soonPill.style.left = left + "px";
     soonPill.style.top = top + "px";
     requestAnimationFrame(function(){ soonPill.classList.add("show"); });
-    clearTimeout(soonTimer);
-    soonTimer = setTimeout(function(){
-      soonPill.classList.remove("show");
-      setTimeout(function(){ soonPill.hidden = true; }, 220);
-    }, 2400);
+    document.addEventListener("pointerdown", soonTapDismiss, true);
+    soonListening = true;
+    soonTimer = setTimeout(function(){ hideSoon(false); }, 2000);
   }
   $("#modelBtn").addEventListener("click", function(){ showSoon(this); });
   document.addEventListener("keydown", function(e){
