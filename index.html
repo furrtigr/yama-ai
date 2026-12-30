@@ -194,9 +194,9 @@
     .composer-wrap[hidden]{display:none}
     .composer{
       max-width:760px;margin:0 auto;background:var(--composer);border:1px solid #3d3d3d;
-      border-radius:20px;padding:13px 14px 0;box-shadow:0 12px 34px rgba(0,0,0,.35);
+      border-radius:20px;padding:10px 12px 0;box-shadow:0 12px 34px rgba(0,0,0,.35);
     }
-    .composer-textrow{display:flex;align-items:flex-start;gap:6px}
+    .composer-textrow{display:flex;align-items:center;gap:6px}
     .composer-actions{display:flex;align-items:center;gap:2px;flex:0 0 auto}
     .stop-btn{width:38px;height:38px;display:none;place-items:center;flex:0 0 auto}
     .stop-btn span{width:15px;height:15px;border-radius:4px;background:#ececec;display:block}
@@ -204,20 +204,20 @@
     .composer.processing #micBtn,.composer.processing .send-btn{display:none}
     .composer textarea{
       flex:1 1 auto;min-width:0;resize:none;background:transparent;border:0;outline:none;color:var(--text);
-      font:inherit;font-size:17px;line-height:24px;min-height:26px;max-height:130px;padding:0 2px;
+      font:inherit;font-size:16px;line-height:22px;min-height:22px;max-height:130px;padding:0 2px;
     }
     .composer textarea::placeholder{color:#8f8f8f}
-    .composer-bar{display:flex;align-items:center;gap:4px;border-top:1px solid #3d3d3d;margin:10px -14px 0;padding:7px 8px 9px}
-    .plus-btn{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--text);transition:background .15s ease}
+    .composer-bar{display:flex;align-items:center;gap:4px;border-top:1px solid #3d3d3d;margin:8px -12px 0;padding:6px 6px 8px}
+    .plus-btn{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--text);transition:background .15s ease}
     .plus-btn:hover{background:rgba(255,255,255,.07)}
     .plus-btn svg{width:23px;height:23px}
     .composer-bar .spacer{flex:1}
-    .bar-icon{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--text);transition:background .15s ease}
+    .bar-icon{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--text);transition:background .15s ease}
     .bar-icon:hover{background:rgba(255,255,255,.07)}
     .bar-icon svg{width:21px;height:21px}
     .send-btn{
       width:40px;height:40px;border-radius:50%;background:transparent;color:var(--text);
-      display:grid;place-items:center;transition:transform .15s ease,opacity .2s ease;touch-action:none;
+      display:grid;place-items:center;transition:transform .15s ease,opacity .2s ease;
     }
     .send-btn svg{width:23px;height:23px}
     .send-btn.holding{transform:scale(1.22)}
@@ -229,28 +229,28 @@
     .model-btn svg{width:14px;height:14px}
     .voice-wrap{max-width:760px;margin:0 auto}
     .voice-wrap[hidden]{display:none}
+    .voice-live,.voice-hint{display:none}
     .voice-live{
       min-height:22px;text-align:center;color:var(--muted);font-size:14px;line-height:1.45;
       padding:0 14px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
     }
     .voice-bar{
       display:flex;align-items:center;gap:10px;background:#2b2b2b;border:1px solid #3d3d3d;
-      border-radius:999px;padding:10px 12px;box-shadow:0 12px 34px rgba(0,0,0,.35);
+      border-radius:999px;padding:8px 10px;box-shadow:0 12px 34px rgba(0,0,0,.35);
     }
     .voice-x,.voice-pause{
-      width:44px;height:44px;border-radius:50%;background:#383838;flex:0 0 auto;
+      width:42px;height:42px;border-radius:50%;background:#383838;flex:0 0 auto;
       display:grid;place-items:center;color:#ececec;transition:background .15s ease,transform .12s ease;
     }
     .voice-x:hover,.voice-pause:hover{background:#454545}
     .voice-x svg,.voice-pause svg{width:20px;height:20px}
     .voice-send{
-      width:48px;height:48px;border-radius:50%;background:#ececec;color:#171717;flex:0 0 auto;
+      width:44px;height:44px;border-radius:50%;background:#ececec;color:#171717;flex:0 0 auto;
       display:grid;place-items:center;transition:transform .12s ease;
     }
     .voice-send svg{width:22px;height:22px}
     .wave{flex:1;display:flex;align-items:center;gap:3px;height:38px;overflow:hidden;padding:0 2px}
-    .wave i{flex:1;min-width:2px;height:24%;border-radius:99px;background:#8a8a8a;animation:wv .9s ease-in-out infinite alternate}
-    @keyframes wv{from{height:14%}to{height:92%}}
+    .wave i{flex:1;min-width:2px;height:12%;border-radius:99px;background:#8a8a8a;transition:height .3s ease,opacity .3s ease}
     .voice-wrap.paused .wave i{animation-play-state:paused;opacity:.4}
     .voice-wrap.paused .voice-live{color:var(--muted-2)}
     .voice-hint{text-align:center;color:var(--muted-2);font-size:11px;margin:9px 0 0;line-height:1.5}
@@ -515,7 +515,7 @@
           <button class="bar-icon" id="micBtn" type="button" aria-label="Голосовой ввод">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
           </button>
-          <button class="send-btn" id="sendBtn" type="submit" aria-label="Отправить (удерживай — голосовой ввод)">
+          <button class="send-btn" id="sendBtn" type="submit" aria-label="Отправить">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15"/><path d="m13 5 7 7-7 7"/></svg>
           </button>
         </div>
@@ -815,12 +815,39 @@
   /* ---------- voice input: hold send arrow / mic / plus-menu ---------- */
   var voiceWrap = $("#voiceWrap"), voiceLive = $("#voiceLive"), voiceHint = $("#voiceHint"), wave = $("#wave");
   var voicePauseBtn = $("#voicePause");
+  var waveBars = [], waveLevels = [], waveTimer = null, lastSpeechAt = 0;
   for (var wi = 0; wi < 30; wi++){
     var bar = document.createElement("i");
-    bar.style.animationDuration = (0.65 + Math.random() * 0.7).toFixed(2) + "s";
-    bar.style.animationDelay = (-Math.random() * 1.2).toFixed(2) + "s";
+    waveBars.push(bar);
     wave.appendChild(bar);
+    waveLevels.push(0.05);
   }
+  function renderWave(){
+    waveBars.forEach(function(b, i){
+      var lv = waveLevels[i] || 0.05;
+      b.style.height = (8 + lv * 84).toFixed(1) + "%";
+      b.style.opacity = (0.28 + lv * 0.72).toFixed(2);
+    });
+  }
+  function pushWave(level){
+    waveLevels.push(level);
+    waveLevels.shift();
+    renderWave();
+  }
+  function startWave(){
+    if (waveTimer) return;
+    waveTimer = setInterval(function(){
+      if (!voiceMode || voicePaused) return;
+      var speaking = (Date.now() - lastSpeechAt < 350);
+      var prev = waveLevels[waveLevels.length - 1] || 0.05;
+      var target = speaking ? (0.5 + Math.random() * 0.5) : 0.05;
+      pushWave(prev + (target - prev) * 0.5);
+    }, 90);
+  }
+  function stopWave(){
+    if (waveTimer){ clearInterval(waveTimer); waveTimer = null; }
+  }
+  renderWave();
   var PAUSE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></svg>';
   var PLAY_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2v13.6a1 1 0 0 0 1.52.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2Z"/></svg>';
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -874,6 +901,7 @@
     voicePaused = false;
     voiceStopping = true;
     if (recog){ try { recog.stop(); } catch(e){} }
+    stopWave();
     voiceWrap.hidden = true;
     voiceWrap.classList.remove("paused");
     form.style.display = "";
@@ -904,11 +932,13 @@
     voicePaused = false; voiceStopping = false; voiceMode = true;
     setPauseUI();
     voiceWrap.hidden = false;
+    startWave();
     form.style.display = "none";
     plusMenu.hidden = true;
     updateLive();
     voiceHint.textContent = "Слушаю… ↑ — отправить сразу · пауза — текст в поле ввода, можно подумать и продолжить · ✕ — остановить и вставить текст";
     recog.onresult = function(event){
+      lastSpeechAt = Date.now();
       var interim = "";
       for (var i = event.resultIndex; i < event.results.length; i++){
         var res = event.results[i];
@@ -967,27 +997,7 @@
   var voiceMenuBtn = $("#voiceMenuBtn");
   if (voiceMenuBtn) voiceMenuBtn.addEventListener("click", startVoice);
 
-  /* long-press on send arrow -> voice input */
-  var holdTimer = null, holdFired = false;
-  sendBtn.addEventListener("pointerdown", function(){
-    holdFired = false;
-    sendBtn.classList.add("holding");
-    holdTimer = setTimeout(function(){
-      holdFired = true;
-      sendBtn.classList.remove("holding");
-      startVoice();
-    }, 380);
-  });
-  ["pointerup", "pointerleave", "pointercancel"].forEach(function(ev){
-    sendBtn.addEventListener(ev, function(){
-      if (holdTimer) clearTimeout(holdTimer);
-      holdTimer = null;
-      sendBtn.classList.remove("holding");
-    });
-  });
-  sendBtn.addEventListener("click", function(e){
-    if (holdFired){ e.preventDefault(); e.stopPropagation(); holdFired = false; }
-  }, true);
+  
 
   /* ---------- tuning sliders & presets ---------- */
   var ranges = [
