@@ -449,26 +449,23 @@
     .group-title{letter-spacing:.16em}
 
     /* ===== UI v14: input focus glow + typing orbit dot (mic/plus/model icons kept) ===== */
-    @property --beam{
-      syntax:"<angle>";
-      inherits:true;
-      initial-value:0deg;
-    }
     .composer{position:relative}
+    /* UI v16: single dot, no trail */
     .composer::before{
       content:"";
       position:absolute;
-      inset:0;
-      border-radius:inherit;
-      padding:2px;
-      background:conic-gradient(from var(--beam) at 50% 50%, rgba(255,255,255,.95) 0deg, transparent 20deg, transparent 340deg, rgba(255,255,255,.95) 360deg);
-      -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
-      -webkit-mask-composite:xor;
-      mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
-      mask-composite:exclude;
+      left:var(--dot-x,50%);
+      top:var(--dot-y,100%);
+      width:7px;
+      height:7px;
+      transform:translate(-50%,-50%);
+      border-radius:50%;
+      background:#ffffff;
+      box-shadow:0 0 8px rgba(255,255,255,.9),0 0 16px rgba(255,255,255,.45);
       opacity:0;
       transition:opacity .25s ease;
       pointer-events:none;
+      z-index:3;
     }
     .composer.beam-on::before{opacity:1}
     .composer::after{
@@ -1907,8 +1904,34 @@
   var input = document.getElementById("promptInput");
   if (!box || !input) return;
   if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  var BASE = 112.5; /* deg/sec at x1 (one lap ~3.2s) */
-  var angle = 180, speed = 1, taps = [], raf = null, lastT = 0;
+  var RADIUS = 19;  /* composer corner radius (20px) minus border */
+  var LAP = 3.2;    /* seconds per lap at x1 speed */
+  function perimeter(){
+    var w = box.clientWidth, h = box.clientHeight;
+    if (w < 50 || h < 40) return 0;
+    return 2 * (w - 2 * RADIUS) + 2 * (h - 2 * RADIUS) + 2 * Math.PI * RADIUS;
+  }
+  function placeDot(dist){
+    var w = box.clientWidth, h = box.clientHeight, r = RADIUS;
+    if (w < 50 || h < 40) return;
+    var straightW = w - 2 * r, straightH = h - 2 * r;
+    var P = 2 * straightW + 2 * straightH + 2 * Math.PI * r;
+    var d = ((dist % P) + P) % P;
+    var half = straightW / 2, corner = Math.PI * r / 2;
+    var x, y, a;
+    if (d < half){ x = w / 2 - d; y = h; }
+    else if ((d -= half) < corner){ a = Math.PI / 2 + d / r; x = r + r * Math.cos(a); y = (h - r) + r * Math.sin(a); }
+    else if ((d -= corner) < straightH){ x = 0; y = (h - r) - d; }
+    else if ((d -= straightH) < corner){ a = Math.PI + d / r; x = r + r * Math.cos(a); y = r + r * Math.sin(a); }
+    else if ((d -= corner) < straightW){ x = r + d; y = 0; }
+    else if ((d -= straightW) < corner){ a = 1.5 * Math.PI + d / r; x = (w - r) + r * Math.cos(a); y = r + r * Math.sin(a); }
+    else if ((d -= corner) < straightH){ x = w; y = r + d; }
+    else if ((d -= straightH) < corner){ a = d / r; x = (w - r) + r * Math.cos(a); y = (h - r) + r * Math.sin(a); }
+    else { d -= corner; x = (w - r) - d; y = h; }
+    box.style.setProperty("--dot-x", x.toFixed(1) + "px");
+    box.style.setProperty("--dot-y", y.toFixed(1) + "px");
+  }
+  var dist = 0, speed = 1, taps = [], raf = null, lastT = 0;
   var phase = "idle", morphTimer = null, seq = 0;
   function tick(now){
     var dt = Math.min(0.05, (now - lastT) / 1000 || 0);
@@ -1918,8 +1941,8 @@
     var target = 1 + Math.min(0.85, rate * 0.11);        /* 1 letter ~= x1.06, fast typing caps at ~x1.85 */
     var tau = target > speed ? 0.35 : 1.15;              /* accelerate quickly, ease back slowly (with delay) */
     speed += (target - speed) * (1 - Math.exp(-dt / tau));
-    angle = (angle + BASE * speed * dt) % 360;
-    box.style.setProperty("--beam", angle + "deg");
+    var P = perimeter();
+    if (P > 0){ dist = (dist + (P / LAP) * speed * dt) % P; placeDot(dist); }
     raf = requestAnimationFrame(tick);
   }
   function startLoop(){
@@ -1931,10 +1954,10 @@
     if (raf != null){ cancelAnimationFrame(raf); raf = null; }
   }
   function startOrbit(){
-    phase = "orbit"; angle = 180; speed = 1; taps = [];
+    phase = "orbit"; dist = 0; speed = 1; taps = [];
     box.classList.remove("glow-on", "morphing");
     box.classList.add("beam-on");
-    box.style.setProperty("--beam", "180deg");
+    placeDot(0);
     startLoop();
   }
   function startMorph(){
