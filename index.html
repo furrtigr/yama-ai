@@ -208,7 +208,7 @@
     .composer.processing #micBtn,.composer.processing .send-btn{display:none}
     .composer textarea{
       flex:1 1 auto;min-width:0;resize:none;background:transparent;border:0;outline:none;color:var(--text);
-      font:inherit;font-size:16px;line-height:22px;min-height:22px;max-height:130px;padding:0 2px;
+      font:inherit;font-size:16px;line-height:22px;min-height:22px;max-height:45vh;padding:0 2px;
     }
     .composer textarea::placeholder{color:#a3a3a3}
     .composer-bar{display:flex;align-items:center;gap:4px;border-top:1px solid #3d3d3d;margin:3px -12px 0;padding:1px 6px 5px}
@@ -788,8 +788,11 @@
   var stopBtn = $("#stopBtn"), stopRequested = false, runSeq = 0;
 
   function autosize(){
-    input.style.height = "auto";
-    input.style.height = Math.min(input.scrollHeight, 130) + "px";
+    if (input.offsetHeight){
+      input.style.height = "auto";
+      var cap = Math.round(Math.min(window.innerHeight * 0.42, 420)) || 130;
+      input.style.height = Math.min(input.scrollHeight, Math.max(cap, 130)) + "px";
+    }
     form.classList.toggle("has-text", !!input.value.trim());
     try { localStorage.setItem("yama-draft-v1", input.value); } catch(e){}
     var hasAtt = false;
@@ -797,6 +800,7 @@
     sendBtn.disabled = !input.value.trim() && !hasAtt;
   }
   input.addEventListener("input", autosize);
+  window.addEventListener("resize", autosize);
   input.addEventListener("keydown", function(e){
     if (e.key === "Enter" && !e.shiftKey){ e.preventDefault(); form.requestSubmit(); }
   });
@@ -1332,6 +1336,7 @@
     voiceWrap.hidden = true;
     voiceWrap.classList.remove("paused");
     form.style.display = "";
+    autosize();
     finalParts = []; interimText = ""; liveFinalCount = 0; liveInterimWords = []; sessionText = "";
     if (commit) setTimeout(function(){ input.focus(); }, 60);
     return text;
