@@ -422,10 +422,10 @@
     }
     .composer-bar{border-top-color:rgba(255,255,255,.08)}
     .send-btn{transition:transform .15s ease,opacity .2s ease,background .2s ease,color .2s ease,box-shadow .2s ease}
-    .composer.has-text .send-btn{
-      background:#ececec;color:#171717;opacity:1;
-      box-shadow:0 4px 14px rgba(255,255,255,.20);
-    }
+    .composer.has-text .send-btn{color:#ffffff;opacity:1}
+    /* UI v21: plain white arrow while typing; composer follows the keyboard flush */
+    .composer-wrap{transition:padding-bottom .25s ease}
+    .composer-wrap.kbd-open{padding-bottom:7px}
     .composer.has-text .send-btn:hover{transform:scale(1.07)}
     .sheet-item{
       background:linear-gradient(180deg,#383838,#303030);
@@ -2137,6 +2137,31 @@
   }
   if (input.value.trim()){
     setTimeout(function(){ if (input.value.trim() && phase === "idle") startOrbit(); }, 60);
+  }
+  /* Composer rises flush with the on-screen keyboard (iOS visual-viewport compensation;
+     on Android the layout already resizes, so overlap stays ~0 and nothing double-shifts) */
+  var wrap = document.getElementById("composerWrap");
+  var vv = window.visualViewport;
+  if (wrap && vv){
+    var kbdQueued = false;
+    function applyKbd(){
+      kbdQueued = false;
+      var overlap = window.innerHeight - vv.height - vv.offsetTop;
+      var focused = document.activeElement === input;
+      if (overlap > 120 && (focused || wrap.classList.contains("kbd-open"))){
+        wrap.classList.add("kbd-open");
+        wrap.style.transform = "translateY(" + (-Math.round(overlap)) + "px)";
+      } else if (wrap.classList.contains("kbd-open") && overlap <= 120){
+        wrap.classList.remove("kbd-open");
+        wrap.style.transform = "";
+      }
+    }
+    function queueKbd(){
+      if (!kbdQueued){ kbdQueued = true; requestAnimationFrame(applyKbd); }
+    }
+    vv.addEventListener("resize", queueKbd);
+    vv.addEventListener("scroll", queueKbd);
+    input.addEventListener("blur", function(){ setTimeout(queueKbd, 50); });
   }
 })();
 </script>
