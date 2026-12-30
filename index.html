@@ -272,26 +272,26 @@
     .sheet-scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:44}
     .sheet-scrim[hidden]{display:none}
     .plus-sheet{
-      position:absolute;left:12px;bottom:calc(100% + 8px);width:min(80vw,350px);
+      position:absolute;left:10px;bottom:calc(16px + var(--sab));width:min(72vw,300px);
       z-index:45;background:#2b2b2b;border:1px solid #3d3d3d;border-radius:24px;
-      padding:10px;box-shadow:0 24px 70px rgba(0,0,0,.55);
+      padding:8px;box-shadow:0 24px 70px rgba(0,0,0,.55);
       animation:sheetIn .22s ease both;
     }
     .plus-sheet[hidden]{display:none}
     @keyframes sheetIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
     .sheet-item{
       display:flex;align-items:center;gap:14px;width:100%;text-align:left;
-      padding:7px 8px;border-radius:16px;color:#f2f2f2;
+      padding:6px 8px;border-radius:16px;color:#f2f2f2;
     }
     .sheet-item:active{background:#353535}
     .sheet-ico{
-      width:50px;height:50px;border-radius:50%;background:#3d3d3d;flex:0 0 auto;
+      width:44px;height:44px;border-radius:50%;background:#3d3d3d;flex:0 0 auto;
       display:grid;place-items:center;color:#fff;
     }
-    .sheet-ico svg{width:24px;height:24px}
-    .sheet-label{font-size:20px;font-weight:600;letter-spacing:.002em}
+    .sheet-ico svg{width:21px;height:21px}
+    .sheet-label{font-size:19px;font-weight:600;letter-spacing:.002em}
     .sheet-text{display:flex;align-items:baseline;gap:10px;min-width:0}
-    .sheet-soon{color:rgba(255,255,255,.36);font-size:15px;font-weight:500;white-space:nowrap}
+    .sheet-soon{color:rgba(255,255,255,.36);font-size:14px;font-weight:500;white-space:nowrap}
     .attach-strip{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:9px}
     .attach-strip[hidden]{display:none}
     .chip-attach{
