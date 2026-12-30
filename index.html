@@ -303,13 +303,12 @@
     .chip-attach .att-x{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:var(--muted);flex:0 0 auto}
     .chip-attach .att-x svg{width:13px;height:13px}
 
-    .toast{
-      position:fixed;left:50%;bottom:calc(112px + var(--sab));transform:translate(-50%,14px);
-      background:#ececec;color:#171717;font-size:14px;font-weight:600;line-height:1.4;
-      padding:12px 18px;border-radius:16px;max-width:min(88vw,420px);text-align:center;
-      opacity:0;pointer-events:none;transition:all .25s ease;z-index:60;box-shadow:0 12px 40px rgba(0,0,0,.55);
+    .sys-line{
+      max-width:760px;margin:0 auto;text-align:center;color:#cfcfcf;font-size:13px;line-height:1.45;
+      padding:0 14px;opacity:0;transition:opacity .25s ease;pointer-events:none;
     }
-    .toast.show{opacity:1;transform:translate(-50%,0)}
+    .sys-line.show{opacity:1}
+    .sys-line:not(:empty){padding-bottom:7px}
     .hidden{display:none!important}
 
     @media(prefers-reduced-motion:reduce){
@@ -536,6 +535,7 @@
     </div>
     <div class="sheet-scrim" id="sheetScrim" hidden></div>
 
+    <div class="sys-line" id="sysLine" aria-live="polite"></div>
     <form class="composer" id="composer">
       <div class="attach-strip" id="attachStrip" hidden></div>
       <div class="composer-textrow">
@@ -622,7 +622,6 @@
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
   Coming Soon
 </div>
-<div class="toast" id="toast" role="status"></div>
 
 <script>
 (function(){
@@ -631,13 +630,14 @@
   var $$ = function(s, c){ return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
   var main = $("#mainScroll");
 
-  /* ---------- toast ---------- */
-  var toastEl = $("#toast"), toastTimer = null;
-  function toast(msg){
-    toastEl.textContent = msg;
-    toastEl.classList.add("show");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 3200);
+  /* ---------- inline system line (errors only, no confirmation pills) ---------- */
+  var sysEl = $("#sysLine"), sysTimer = null;
+  function showSys(msg){
+    if (!sysEl) return;
+    sysEl.textContent = msg;
+    sysEl.classList.add("show");
+    clearTimeout(sysTimer);
+    sysTimer = setTimeout(function(){ sysEl.classList.remove("show"); }, 3600);
   }
 
   /* ---------- drawer + navigation (no modes, no tabbar) ---------- */
@@ -822,7 +822,6 @@
     autosize();
     plusMenu.hidden = true; sheetScrim.hidden = true;
     switchView("chat");
-    toast("Новый чат. Напиши задачу своими словами.");
     setTimeout(function(){ input.focus(); }, 80);
   });
 
@@ -956,7 +955,7 @@
   function sendVoice(){
     if (!voiceMode) return;
     var text = exitVoice(true).trim();
-    if (!text){ toast("Ничего не распознано — попробуй сказать ещё раз"); return; }
+    if (!text){ showSys("Ничего не распознано — попробуй сказать ещё раз"); return; }
     input.value = "";
     autosize();
     runPreview(text);
@@ -964,7 +963,7 @@
   function startVoice(){
     if (voiceMode) return;
     if (!SR){
-      toast("Голосовой ввод не поддерживается в этом браузере. Нужен Chrome на Android или Chrome на компьютере.");
+      showSys("Голосовой ввод не поддерживается в этом браузере. Нужен Chrome на Android или Chrome на компьютере.");
       return;
     }
     recog = new SR();
@@ -1002,7 +1001,7 @@
     recog.onerror = function(e){
       if (e.error === "not-allowed" || e.error === "service-not-allowed"){
         voiceStopping = true;
-        toast("Нет доступа к микрофону. Разреши микрофон для сайта в настройках браузера и попробуй ещё раз.");
+        showSys("Нет доступа к микрофону. Разреши микрофон для сайта в настройках браузера и попробуй ещё раз.");
         exitVoice(false);
       }
     };
@@ -1034,7 +1033,6 @@
   $("#voiceCancel").addEventListener("click", function(){
     if (!voiceMode) return;
     exitVoice(true);
-    toast("Голос прерван — текст уже в поле ввода, сообщение не отправлено");
   });
   $("#voiceSend").addEventListener("click", sendVoice);
   $("#micBtn").addEventListener("click", startVoice);
@@ -1093,8 +1091,6 @@
     });
     renderAttach();
     closeSheet();
-    if (added) toast(kind === "image" ? "Фото прикреплено — агент разберёт его на этапе мультимодальности" : "Файл прикреплён — агент прочитает его на следующих этапах");
-    else toast("Максимум 4 вложения за раз");
   }
   function pick(inputId){
     closeSheet();
@@ -1110,7 +1106,6 @@
   $("#fileInput").addEventListener("change", function(){ addFiles(this.files, "file"); this.value = ""; });
   $("#whiteboardBtn").addEventListener("click", function(){
     closeSheet();
-    toast("WhiteBoard — скоро");
   });
 
   /* ---------- tuning sliders & presets ---------- */
@@ -1149,7 +1144,6 @@
         document.getElementById(r.id).value = vals[i];
         paintRange(r);
       });
-      toast("Пресет выбран. В живом агенте эти настройки изменят характер ответов.");
     });
   });
 
@@ -1165,11 +1159,10 @@
   });
   window.addEventListener("appinstalled", function(){
     deferredPrompt = null;
-    toast("Yama Ai установлен. Ищи иконку на экране телефона.");
   });
   $$("[data-install]").forEach(function(btn){
     btn.addEventListener("click", async function(){
-      if (isStandalone()){ toast("Приложение уже открыто с экрана телефона."); return; }
+      if (isStandalone()){ return; }
       if (deferredPrompt){
         closeDrawer();
         deferredPrompt.prompt();
@@ -1179,7 +1172,6 @@
       }
       switchView("tuning");
       iosHint.classList.add("show");
-      toast("Подсказка по установке — внизу экрана «Тюнинг»");
     });
   });
 
@@ -1191,7 +1183,6 @@
       if (!hadController){ hadController = true; return; }
       if (reloadingForUpdate) return;
       reloadingForUpdate = true;
-      try { sessionStorage.setItem("yamaUpdated", "1"); } catch(e){}
       window.location.reload();
     });
     window.addEventListener("load", function(){
@@ -1205,12 +1196,6 @@
           if (document.visibilityState === "visible") check();
         });
       }).catch(function(){});
-      try {
-        if (sessionStorage.getItem("yamaUpdated") === "1"){
-          sessionStorage.removeItem("yamaUpdated");
-          setTimeout(function(){ toast("Yama Ai сам обновился до свежей версии"); }, 700);
-        }
-      } catch(e){}
     });
   }
 })();
