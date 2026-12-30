@@ -521,6 +521,18 @@
     @media (prefers-reduced-motion:reduce){
       .composer::before,.composer::after{display:none}
     }
+    /* UI v26: back button on sub-screens + system-back handling */
+    .back-btn{
+      display:inline-flex;align-items:center;gap:3px;
+      min-height:40px;padding:7px 15px 7px 9px;margin:0 0 16px;
+      border:1px solid var(--line);border-radius:999px;
+      background:var(--panel);color:var(--text);
+      font-size:14px;font-weight:600;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+      transition:transform .15s ease,border-color .15s ease;
+    }
+    .back-btn svg{width:18px;height:18px;flex:0 0 auto}
+    .back-btn:active{transform:scale(.96);border-color:rgba(255,255,255,.25)}
     @media(prefers-reduced-motion:reduce){
       *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
     }
@@ -593,6 +605,7 @@
     <section class="view" id="view-history">
       <div class="screen">
         <div class="screen-head">
+          <button class="back-btn" type="button" data-back aria-label="Назад"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>Назад</button>
           <h2>История</h2>
           <p>Чаты хранятся на этом устройстве. Нажми на чат, чтобы открыть его.</p>
         </div>
@@ -605,6 +618,7 @@
     <section class="view" id="view-models">
       <div class="screen">
         <div class="screen-head">
+          <button class="back-btn" type="button" data-back aria-label="Назад"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>Назад</button>
           <h2>Мозги и лимиты</h2>
           <p>Провайдеры, из которых Яма собирает ответы. Остатки лимитов появятся после подключения ключей.</p>
         </div>
@@ -667,6 +681,7 @@
     <section class="view" id="view-tuning">
       <div class="screen">
         <div class="screen-head">
+          <button class="back-btn" type="button" data-back aria-label="Назад"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>Назад</button>
           <h2>Тюнинг Ямы</h2>
           <p>Ты задаёшь характер, а путь выполнения выбирает агент. Режимов нет — есть твои настройки.</p>
         </div>
@@ -974,8 +989,34 @@
     }
   }
 
+  var viewStack = ["chat"], applyingBack = false;
+  function goBackView(){
+    applyingBack = true;
+    if (viewStack.length > 1){
+      viewStack.pop();
+      switchView(viewStack[viewStack.length - 1]);
+    } else {
+      switchView("chat");
+    }
+    applyingBack = false;
+  }
+  function handleAppBack(){
+    if (soonPill && !soonPill.hidden) hideSoon(true);
+    else if (voiceMode) exitVoice(true);
+    else if (drawer && drawer.classList.contains("open")) closeDrawer();
+    else if (plusMenu && !plusMenu.hidden){ setTiles(false); sheetScrim.hidden = true; }
+    else if (viewStack.length > 1) goBackView();
+    try { history.pushState({yamaRoot:true}, "", location.href); } catch(e){}
+  }
+  window.addEventListener("popstate", handleAppBack);
+  $$("[data-back]").forEach(function(b){ b.addEventListener("click", goBackView); });
+  try { history.pushState({yamaRoot:true}, "", location.href); } catch(e){}
   var chatScrollTop = 0;
   function switchView(name){
+    if (!applyingBack && viewStack[viewStack.length - 1] !== name){
+      var stackIdx = viewStack.indexOf(name);
+      if (stackIdx >= 0) viewStack.length = stackIdx + 1; else viewStack.push(name);
+    }
     if (name !== "chat" && $("#view-chat").classList.contains("active")) chatScrollTop = main.scrollTop;
     if (typeof exitVoice === "function" && voiceMode) exitVoice(true);
     $$(".view").forEach(function(v){ v.classList.toggle("active", v.id === "view-" + name); });
