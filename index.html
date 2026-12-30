@@ -450,7 +450,7 @@
 
     /* ===== UI v14: input focus glow + typing orbit dot (mic/plus/model icons kept) ===== */
     .composer{position:relative}
-    /* UI v16: single dot, no trail */
+    /* UI v17: single dot returns home, then morphs back to the segment */
     .composer::before{
       content:"";
       position:absolute;
@@ -485,6 +485,7 @@
     }
     .composer.glow-on::after{opacity:1;width:38px}
     .composer.morphing::after{opacity:1;width:7px;height:7px;bottom:-3px}
+    .composer.no-trans::after{transition:none!important}
     @media (prefers-reduced-motion:reduce){
       .composer::before,.composer::after{display:none}
     }
@@ -1933,9 +1934,17 @@
   }
   var dist = 0, speed = 1, taps = [], raf = null, lastT = 0;
   var phase = "idle", morphTimer = null, seq = 0;
+  var retFromFrac = 0, retTravelFrac = 0, retDir = -1, retStart = 0, retDur = 600;
   function tick(now){
     var dt = Math.min(0.05, (now - lastT) / 1000 || 0);
     lastT = now;
+    if (phase === "returning"){
+      var Pc = perimeter();
+      if (Pc > 0) placeDot(returnFrac(now) * Pc);
+      if ((now - retStart) / retDur >= 1){ finishReturn(); return; }
+      raf = requestAnimationFrame(tick);
+      return;
+    }
     while (taps.length && now - taps[0] > 1800) taps.shift();
     var rate = taps.length / 1.8;                       /* taps per second in the last 1.8s */
     var target = 1 + Math.min(0.85, rate * 0.11);        /* 1 letter ~= x1.06, fast typing caps at ~x1.85 */
@@ -1954,7 +1963,7 @@
     if (raf != null){ cancelAnimationFrame(raf); raf = null; }
   }
   function startOrbit(){
-    phase = "orbit"; dist = 0; speed = 1; taps = [];
+    seq++; phase = "orbit"; dist = 0; speed = 1; taps = [];
     box.classList.remove("glow-on", "morphing");
     box.classList.add("beam-on");
     placeDot(0);
@@ -1972,18 +1981,64 @@
       startOrbit();
     }, 380);
   }
+  function easeInOut(p){ return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; }
+  function returnFrac(now){
+    var pr = Math.min(1, (now - retStart) / retDur);
+    var f = retFromFrac + retDir * retTravelFrac * easeInOut(pr);
+    return ((f % 1) + 1) % 1;
+  }
+  function beginReturn(){
+    var P = perimeter();
+    if (!P){
+      phase = "idle"; taps = []; speed = 1;
+      box.classList.remove("beam-on", "morphing");
+      stopLoop();
+      box.classList.toggle("glow-on", document.activeElement === input && !input.value.trim());
+      return;
+    }
+    var frac = ((dist / P) % 1 + 1) % 1;
+    retFromFrac = frac;
+    retTravelFrac = frac <= 0.5 ? frac : 1 - frac;
+    retDir = frac <= 0.5 ? -1 : 1;
+    retDur = Math.min(2400, Math.max(600, retTravelFrac * LAP * 1600));
+    retStart = performance.now();
+    phase = "returning"; taps = []; speed = 1;
+    startLoop();
+  }
+  function finishReturn(){
+    phase = "idle"; raf = null; taps = []; speed = 1;
+    box.classList.remove("beam-on");
+    if (document.activeElement === input && !input.value.trim()){
+      box.classList.add("no-trans", "morphing");
+      void box.offsetWidth;
+      requestAnimationFrame(function(){ box.classList.remove("no-trans"); });
+      seq++;
+      var my = seq;
+      morphTimer = setTimeout(function(){
+        if (my !== seq) return;
+        box.classList.remove("morphing");
+        box.classList.add("glow-on");
+      }, 160);
+    } else {
+      box.classList.remove("morphing", "glow-on");
+    }
+  }
   function toIdle(){
-    seq++; phase = "idle"; taps = []; speed = 1;
-    clearTimeout(morphTimer);
-    box.classList.remove("beam-on", "morphing");
-    stopLoop();
-    box.classList.toggle("glow-on", document.activeElement === input && !input.value.trim());
+    if (phase === "returning") return;
+    if (phase === "morph"){
+      seq++; clearTimeout(morphTimer);
+      box.classList.remove("morphing");
+      phase = "idle"; taps = []; speed = 1; stopLoop();
+      box.classList.toggle("glow-on", document.activeElement === input && !input.value.trim());
+      return;
+    }
+    if (phase === "orbit") beginReturn();
   }
   input.addEventListener("focus", function(){
     if (phase === "idle" && !input.value.trim()) box.classList.add("glow-on");
   });
   input.addEventListener("blur", function(){
-    if (!input.value.trim()) box.classList.remove("glow-on");
+    if (!input.value.trim()){ seq++; clearTimeout(morphTimer); box.classList.remove("glow-on", "morphing"); }
   });
   input.addEventListener("input", function(e){
     var has = !!input.value.trim();
@@ -1995,13 +2050,20 @@
       while (taps.length && now - taps[0] > 1800) taps.shift();
     }
     if (phase === "orbit" || phase === "morph") return;
+    if (phase === "returning"){
+      var Pc2 = perimeter();
+      if (Pc2 > 0) dist = returnFrac(performance.now()) * Pc2;
+      seq++; phase = "orbit"; speed = 1;
+      startLoop();
+      return;
+    }
     if (document.activeElement === input && box.classList.contains("glow-on")) startMorph();
     else startOrbit();
   });
   /* main script clears the input programmatically on send/voice: watch the has-text class */
   if (window.MutationObserver){
     new MutationObserver(function(){
-      if (phase !== "idle" && !box.classList.contains("has-text") && !input.value.trim()) toIdle();
+      if ((phase === "orbit" || phase === "morph") && !box.classList.contains("has-text") && !input.value.trim()) toIdle();
     }).observe(box, { attributes: true, attributeFilter: ["class"] });
   }
   if (input.value.trim()){
