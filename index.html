@@ -460,6 +460,53 @@
     .soon-pill{box-shadow:0 16px 40px rgba(0,0,0,.55)}
     .screen-head h2{letter-spacing:-.02em}
     .group-title{letter-spacing:.16em}
+
+    /* ===== UI v14: input focus glow + typing orbit dot (mic/plus/model icons kept) ===== */
+    @property --beam{
+      syntax:"<angle>";
+      inherits:false;
+      initial-value:0deg;
+    }
+    .composer{position:relative}
+    .composer::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      border-radius:inherit;
+      padding:2px;
+      background:conic-gradient(from var(--beam) at 50% 50%, transparent 0deg, rgba(255,255,255,.95) 16deg, transparent 38deg, transparent 360deg);
+      -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+      -webkit-mask-composite:xor;
+      mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+      mask-composite:exclude;
+      opacity:0;
+      transition:opacity .25s ease;
+      pointer-events:none;
+    }
+    .composer.has-text::before{
+      opacity:1;
+      animation:beamSpin 3s linear infinite;
+    }
+    @keyframes beamSpin{to{--beam:360deg}}
+    .composer::after{
+      content:"";
+      position:absolute;
+      left:50%;
+      bottom:-1px;
+      width:28px;
+      height:3px;
+      transform:translateX(-50%);
+      border-radius:99px;
+      background:#ffffff;
+      box-shadow:0 0 10px rgba(255,255,255,.85),0 0 22px rgba(255,255,255,.45);
+      opacity:0;
+      transition:opacity .25s ease,width .3s ease;
+      pointer-events:none;
+    }
+    .composer:focus-within:not(.has-text)::after{opacity:1;width:76px}
+    @media (prefers-reduced-motion:reduce){
+      .composer::before,.composer::after{display:none}
+    }
     @media(prefers-reduced-motion:reduce){
       *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
     }
