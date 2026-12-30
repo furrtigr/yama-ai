@@ -68,7 +68,7 @@
       margin:0;font-family:Georgia,"Times New Roman",Times,serif;font-weight:400;
       font-size:clamp(34px,9vw,47px);line-height:1.14;color:var(--text);letter-spacing:.002em;
     }
-    .messages{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:14px;padding-top:8px}
+    .messages{width:100%;max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:14px;padding-top:8px}
     .msg{max-width:88%;padding:11px 15px;border-radius:20px;font-size:16px;line-height:1.55;animation:viewIn .3s ease both;white-space:pre-wrap;word-break:break-word}
     .msg.user{align-self:flex-end;background:#3a3a3a;color:var(--text);border-bottom-right-radius:8px}
     .msg.agent{align-self:flex-start;background:transparent;padding:4px 2px;max-width:100%}
@@ -76,7 +76,7 @@
     .msg.user .tag{color:var(--muted)}
 
     .agent-card{
-      max-width:760px;margin:16px auto 0;background:var(--panel);border:1px solid var(--line);
+      width:100%;max-width:760px;margin:16px auto 0;background:var(--panel);border:1px solid var(--line);
       border-radius:var(--radius);padding:14px 16px;animation:viewIn .3s ease both;
     }
     .agent-card[hidden]{display:none}
