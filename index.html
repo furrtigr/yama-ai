@@ -500,6 +500,10 @@
           <span class="sw-text"><strong>Голосовые ответы</strong><span>Яма озвучивает ответы вслух</span></span>
           <span class="switch"><input type="checkbox" id="swVoice"><i></i></span>
         </label>
+        <label class="switch-row">
+          <span class="sw-text"><strong>Отправка по Enter</strong><span>На телефоне выключено: Enter ставит новую строку. Включи, если отправляешь с физической клавиатуры</span></span>
+          <span class="switch"><input type="checkbox" id="swEnter"><i></i></span>
+        </label>
 
         <div class="group-title">Что Яма знает обо мне</div>
         <input class="field" id="memName" type="text" placeholder="Имя" autocomplete="off">
@@ -801,8 +805,9 @@
   }
   input.addEventListener("input", autosize);
   window.addEventListener("resize", autosize);
+  var enterToSend = !((window.matchMedia && window.matchMedia("(pointer: coarse)").matches) || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || ""));
   input.addEventListener("keydown", function(e){
-    if (e.key === "Enter" && !e.shiftKey){ e.preventDefault(); form.requestSubmit(); }
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing && enterToSend){ e.preventDefault(); form.requestSubmit(); }
   });
 
   $("#plusBtn").addEventListener("click", function(e){
@@ -1588,12 +1593,13 @@
   function saveSettings(){
     try {
       var act = document.querySelector(".preset.active");
-      var swS = document.getElementById("swSearch"), swV = document.getElementById("swVoice");
+      var swS = document.getElementById("swSearch"), swV = document.getElementById("swVoice"), swE = document.getElementById("swEnter");
       localStorage.setItem("yama-settings-v1", JSON.stringify({
         ranges: ranges.map(function(r){ return parseInt(document.getElementById(r.id).value, 10); }),
         preset: act ? act.getAttribute("data-preset") : null,
         search: swS ? swS.checked : true,
         voice: swV ? swV.checked : false,
+        enter: swE ? swE.checked : enterToSend,
         name: document.getElementById("memName").value,
         topics: document.getElementById("memTopics").value,
         ban: document.getElementById("memBan").value
@@ -1603,7 +1609,11 @@
   function loadSettings(){
     var s = null;
     try { s = JSON.parse(localStorage.getItem("yama-settings-v1") || "null"); } catch(e){}
-    if (!s) return;
+    if (!s){
+      var swE0 = document.getElementById("swEnter");
+      if (swE0) swE0.checked = enterToSend;
+      return;
+    }
     if (s.ranges) ranges.forEach(function(r, i){
       if (typeof s.ranges[i] === "number") document.getElementById(r.id).value = s.ranges[i];
     });
@@ -1612,6 +1622,11 @@
     });
     var swS = document.getElementById("swSearch"); if (swS && typeof s.search === "boolean") swS.checked = s.search;
     var swV = document.getElementById("swVoice"); if (swV && typeof s.voice === "boolean") swV.checked = s.voice;
+    var swE = document.getElementById("swEnter");
+    if (swE){
+      if (typeof s.enter === "boolean"){ swE.checked = s.enter; enterToSend = s.enter; }
+      else swE.checked = enterToSend;
+    }
     if (typeof s.name === "string") document.getElementById("memName").value = s.name;
     if (typeof s.topics === "string") document.getElementById("memTopics").value = s.topics;
     if (typeof s.ban === "string") document.getElementById("memBan").value = s.ban;
@@ -1644,10 +1659,12 @@
       saveSettings();
     });
   });
-  ["swSearch", "swVoice"].forEach(function(id){
+  ["swSearch", "swVoice", "swEnter"].forEach(function(id){
     var el = document.getElementById(id);
     if (el) el.addEventListener("change", saveSettings);
   });
+  var swEnterEl = document.getElementById("swEnter");
+  if (swEnterEl) swEnterEl.addEventListener("change", function(){ enterToSend = swEnterEl.checked; });
   ["memName", "memTopics", "memBan"].forEach(function(id){
     var el = document.getElementById(id);
     if (el) el.addEventListener("input", saveSettings);
