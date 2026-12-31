@@ -43,7 +43,7 @@
     .switch input:focus-visible + i{outline:2px solid #ececec;outline-offset:3px}
     .composer textarea:focus,.composer textarea:focus-visible{outline:none}
     .top-icon:active,.plus-btn:active,.bar-icon:active,.send-btn:active,.stop-btn:active,.voice-x:active,.voice-pause:active,.voice-send:active,.drawer-close:active{transform:scale(.94)}
-    .app{max-width:820px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column;position:relative;overflow:hidden}
+    .app{max-width:820px;margin:0 auto;height:100vh;height:100svh;display:flex;flex-direction:column;position:relative;overflow:hidden}
     @media(min-width:900px){.app{border-left:1px solid var(--line-soft);border-right:1px solid var(--line-soft)}}
 
     /* ---------- top row (like reference) ---------- */
@@ -110,7 +110,7 @@
     .scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:30;opacity:0;pointer-events:none;transition:opacity .25s ease}
     .scrim.show{opacity:1;pointer-events:auto}
     .drawer{
-      position:fixed;top:0;left:0;height:100vh;height:100dvh;width:min(84vw,330px);z-index:40;
+      position:fixed;top:0;left:0;height:100vh;height:100svh;width:min(84vw,330px);z-index:40;
       background:#262626;border-right:1px solid var(--line);
       transform:translateX(-105%);transition:transform .28s cubic-bezier(.32,.72,.24,1);
       padding:calc(14px + var(--sat)) 14px calc(16px + var(--sab));
@@ -3595,7 +3595,7 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v34";
+  var YAMA_BUILD_SW = "yama-pwa-v35";
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
     var reloadingForUpdate = false;
@@ -3842,22 +3842,25 @@
   if (input.value.trim()){
     setTimeout(function(){ if (input.value.trim() && phase === "idle") startOrbit(); }, 60);
   }
-  /* Composer rises flush with the on-screen keyboard (iOS visual-viewport compensation;
-     on Android the layout already resizes, so overlap stays ~0 and nothing double-shifts) */
+  /* Приложение занимает ровно видимую область (visualViewport): композер не уходит
+     ни под панели браузера, ни под клавиатуру */
+  var appEl = document.querySelector(".app");
   var wrap = document.getElementById("composerWrap");
   var vv = window.visualViewport;
   if (wrap && vv){
     var kbdQueued = false;
     function applyKbd(){
       kbdQueued = false;
+      if (appEl){
+        appEl.style.height = Math.round(vv.height) + "px";
+        appEl.style.marginTop = Math.round(vv.offsetTop) + "px";
+      }
       var overlap = window.innerHeight - vv.height - vv.offsetTop;
       var focused = document.activeElement === input;
       if (overlap > 120 && (focused || wrap.classList.contains("kbd-open"))){
         wrap.classList.add("kbd-open");
-        wrap.style.transform = "translateY(" + (-Math.round(overlap)) + "px)";
       } else if (wrap.classList.contains("kbd-open") && overlap <= 120){
         wrap.classList.remove("kbd-open");
-        wrap.style.transform = "";
       }
     }
     function queueKbd(){
@@ -3866,6 +3869,7 @@
     vv.addEventListener("resize", queueKbd);
     vv.addEventListener("scroll", queueKbd);
     input.addEventListener("blur", function(){ setTimeout(queueKbd, 50); });
+    applyKbd();
   }
 })();
 </script>
