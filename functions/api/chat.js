@@ -215,7 +215,7 @@ export async function onRequestPost(context) {
     };
   };
   const googleAttempt = async function (key) {
-    const models = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite"];
+    const models = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-3.5-flash"];
     for (let i = 0; i < models.length; i++) {
       const r = await geminiChat(key, models[i], system, messages, temperature);
       r.model = models[i];
