@@ -699,6 +699,91 @@
     .chat-status.done .cs-check{opacity:1;transform:none}
     .chat-status.error .cs-dot{background:#ef6b5c;animation:none;width:10px;height:10px}
     @keyframes dotPulse{0%,100%{transform:scale(.62);opacity:.4}50%{transform:scale(1);opacity:1}}
+
+    /* английский интерфейс — другой шрифт */
+    body.lang-en, body.lang-en button, body.lang-en input, body.lang-en textarea{font-family:Georgia,"Times New Roman",Times,serif}
+    body.lang-en .side-open, body.lang-en .sheet-tab{letter-spacing:.1px}
+
+    /* ---------- карточка профиля внизу сайдбара ---------- */
+    .profile-card{
+      flex:0 0 auto;display:flex;align-items:center;gap:11px;width:100%;margin:8px 0 2px;
+      padding:9px 10px;border:1px solid rgba(255,255,255,.14);border-radius:16px;
+      background:rgba(255,255,255,.03);color:var(--text);font:inherit;text-align:left;cursor:pointer;
+    }
+    .profile-card:active{transform:scale(.995)}
+    .profile-ava{
+      flex:0 0 auto;width:38px;height:38px;border-radius:50%;overflow:hidden;display:grid;place-items:center;
+      background:#3a3a3a;color:#d8d8d8;font-weight:600;font-size:15px;background-size:cover;background-position:center;
+    }
+    .profile-ava img{width:100%;height:100%;object-fit:cover;display:block}
+    .profile-meta{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+    .profile-meta strong{font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .profile-meta em{font-style:normal;font-size:12px;color:var(--muted-2)}
+    .profile-chev{flex:0 0 auto;width:18px;height:18px;color:var(--muted-2);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+    /* ---------- нижний лист настроек ---------- */
+    .sheet-back{position:fixed;inset:0;z-index:95;display:flex;align-items:flex-end;background:rgba(0,0,0,.5)}
+    .sheet-back[hidden]{display:none}
+    .sheet{
+      width:100%;max-height:calc(100dvh - 40px);display:flex;flex-direction:column;
+      background:#232323;border-radius:22px 22px 0 0;border-top:1px solid rgba(255,255,255,.09);
+      box-shadow:0 -22px 60px rgba(0,0,0,.6);
+      animation:sheetUp .26s cubic-bezier(.22,.9,.28,1);
+      padding-bottom:env(safe-area-inset-bottom,0px);
+    }
+    .sheet.dragging{animation:none;transition:none}
+    .sheet.settling{transition:transform .24s cubic-bezier(.22,.9,.28,1)}
+    @keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
+    .sheet-grab{flex:0 0 auto;padding:10px 0 6px;display:grid;place-items:center;touch-action:none;cursor:grab}
+    .sheet-grab i{width:44px;height:4px;border-radius:99px;background:#4d4d4d;display:block}
+    .sheet-top{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 18px 12px;touch-action:none}
+    .sheet-top h2{margin:0;font-family:Georgia,"Times New Roman",Times,serif;font-weight:400;font-size:27px;line-height:1.1;color:var(--text)}
+    .sheet-x{
+      flex:0 0 auto;width:40px;height:40px;margin-right:-8px;display:grid;place-items:center;
+      border:0;border-radius:50%;background:none;color:var(--muted);cursor:pointer;
+    }
+    .sheet-x svg{width:19px;height:19px}
+    .sheet-tabs{
+      flex:0 0 auto;display:flex;gap:8px;padding:0 14px 12px;overflow-x:auto;
+      scrollbar-width:none;-ms-overflow-style:none;
+    }
+    .sheet-tabs::-webkit-scrollbar{display:none}
+    .sheet-tab{
+      flex:0 0 auto;height:44px;padding:0 16px;border:0;border-radius:13px;background:none;
+      color:var(--muted);font:inherit;font-size:15px;font-weight:500;cursor:pointer;white-space:nowrap;
+      transition:background .15s ease,color .15s ease;
+    }
+    .sheet-tab.active{background:#2f2f2f;color:var(--text)}
+    .sheet-body{flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;padding:2px 18px 26px;border-top:1px solid rgba(255,255,255,.07)}
+    .sheet-panel{display:none}
+    .sheet-panel.active{display:block;animation:panelIn .18s ease}
+    @keyframes panelIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+    .sheet-panel .screen{padding:0;max-width:none}
+    .sheet-panel .screen-head{display:none}
+    .sheet-sec{
+      margin:22px 0 8px;font-size:11.5px;font-weight:600;letter-spacing:.7px;
+      text-transform:uppercase;color:var(--muted-2);
+    }
+    .sheet-card{
+      display:flex;align-items:center;gap:13px;padding:13px;border-radius:16px;
+      background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);
+    }
+    .sheet-card .profile-ava{width:46px;height:46px;font-size:17px}
+    .sheet-card-meta{flex:1 1 auto;min-width:0}
+    .sheet-card-meta strong{display:block;font-size:15px;font-weight:500;margin-bottom:2px}
+    .sheet-card-meta span{display:block;font-size:12.5px;color:var(--muted-2);line-height:1.4}
+    .sheet-btn{
+      flex:0 0 auto;height:38px;padding:0 14px;border-radius:11px;border:1px solid rgba(255,255,255,.18);
+      background:none;color:var(--text);font:inherit;font-size:13.5px;font-weight:500;cursor:pointer;
+    }
+    .sheet-btn.solid{background:#ececec;color:#1b1b1b;border-color:transparent;font-weight:600}
+    .seg{display:flex;gap:6px;padding:4px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+    .seg button{
+      flex:1 1 0;height:42px;border:0;border-radius:10px;background:none;color:var(--muted);
+      font:inherit;font-size:14.5px;cursor:pointer;transition:background .15s ease,color .15s ease;
+    }
+    .seg button.active{background:#3a3a3a;color:var(--text);font-weight:600}
+    .sheet-hint{margin:10px 2px 0;font-size:12.5px;line-height:1.5;color:var(--muted-2)}
   </style>
 </head>
 <body>
@@ -709,10 +794,6 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/><path d="m6.2 10.2 1.6 1.8-1.6 1.8"/></svg>
     </button>
     <div class="chat-head">
-      <span class="chat-status" id="chatStatus" hidden aria-hidden="true">
-        <span class="cs-dot"></span>
-        <svg class="cs-check" viewBox="0 0 16 16"><path d="M3.4 8.4 6.4 11.4 12.6 4.8"/></svg>
-      </span>
       <span class="chat-head-title" id="chatHeadTitle"></span>
     </div>
     <button class="top-icon" id="newChatBtn" type="button" aria-label="Новый чат" title="Новый чат">
@@ -907,7 +988,7 @@
     <form class="composer" id="composer">
       <div class="attach-strip" id="attachStrip" hidden></div>
       <div class="composer-textrow">
-        <textarea id="promptInput" rows="1" placeholder="Опиши задачу…" aria-label="Опиши задачу"></textarea>
+        <textarea id="promptInput" rows="1" placeholder="Опиши задачу…" data-i18n-ph="composer.placeholder" aria-label="Опиши задачу"></textarea>
         <div class="composer-actions">
           <button class="stop-btn" id="stopBtn" type="button" aria-label="Остановить генерацию"><span></span></button>
           <button class="bar-icon" id="micBtn" type="button" aria-label="Голосовой ввод">
@@ -983,7 +1064,7 @@
     <div class="side-actions">
       <button class="side-act" id="sideSearchBtn" type="button" aria-expanded="false" aria-controls="sideFind">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.7-3.7"/></svg>
-        <span>Поиск</span>
+        <span data-i18n="nav.search">Поиск</span>
       </button>
       <div class="side-find" id="sideFind" hidden>
         <input class="side-search" id="sideSearch" type="search" placeholder="Название или текст чата" aria-label="Поиск по чатам">
@@ -994,17 +1075,26 @@
     <nav class="side-foot">
       <button class="nav-item" type="button" data-nav="models">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>
-        Мозги и лимиты
+        <span data-i18n="nav.models">Мозги и лимиты</span>
       </button>
       <button class="nav-item" type="button" data-nav="tuning">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>
-        Тюнинг Ямы
+        <span data-i18n="nav.tuning">Тюнинг Ямы</span>
       </button>
       <button class="nav-item" type="button" data-install>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg>
-        Установить приложение
+        <span data-i18n="nav.install">Установить приложение</span>
       </button>
     </nav>
+
+    <button class="profile-card" id="profileCard" type="button" aria-haspopup="dialog">
+      <span class="profile-ava" id="profileAva">Y</span>
+      <span class="profile-meta">
+        <strong id="profileName">Мой Yama Ai</strong>
+        <em data-i18n="profile.settings">Настройки</em>
+      </span>
+      <svg class="profile-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg>
+    </button>
   </aside>
 
 </div>
@@ -1014,15 +1104,57 @@
   Coming Soon
 </div>
 
+<!-- настройки: нижний лист -->
+<div class="sheet-back" id="settingsSheet" hidden>
+  <div class="sheet" id="sheetPanel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-grab" id="sheetGrab" aria-hidden="true"><i></i></div>
+    <div class="sheet-top" id="sheetTop">
+      <h2 id="sheetTitle" data-i18n="sheet.title">Настройки</h2>
+      <button class="sheet-x" id="sheetClose" type="button" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="sheet-tabs" role="tablist">
+      <button class="sheet-tab active" type="button" role="tab" data-tab="general" data-i18n="tab.general">Общие</button>
+      <button class="sheet-tab" type="button" role="tab" data-tab="usage" data-i18n="tab.usage">Использование и лимиты</button>
+      <button class="sheet-tab" type="button" role="tab" data-tab="tune" data-i18n="tab.tune">Настроить Yama</button>
+    </div>
+    <div class="sheet-body" id="sheetBody">
+      <div class="sheet-panel active" id="tab-general" role="tabpanel">
+        <div class="sheet-sec" data-i18n="sec.profile">Профиль</div>
+        <div class="sheet-card">
+          <span class="profile-ava" id="profileAvaBig">Y</span>
+          <div class="sheet-card-meta">
+            <strong id="profileNameBig">Мой Yama Ai</strong>
+            <span id="profileNote" data-i18n="profile.note">Локальная фотография. Аккаунта нет — данные живут только на этом устройстве.</span>
+          </div>
+          <button class="sheet-btn" id="avatarClear" type="button" hidden data-i18n="btn.clear">Убрать</button>
+          <button class="sheet-btn solid" id="avatarPick" type="button" data-i18n="btn.photo">Фото</button>
+        </div>
+        <input type="file" id="avatarInput" accept="image/*" hidden>
+
+        <div class="sheet-sec" data-i18n="sec.lang">Язык интерфейса</div>
+        <div class="seg" id="langSeg">
+          <button type="button" data-lang="ru" class="active">Русский</button>
+          <button type="button" data-lang="en">English</button>
+        </div>
+        <p class="sheet-hint" id="langHint" data-i18n="lang.hint">Яма отвечает на языке, на котором ты пишешь. Этот выбор меняет только интерфейс.</p>
+      </div>
+      <div class="sheet-panel" id="tab-usage" role="tabpanel"></div>
+      <div class="sheet-panel" id="tab-tune" role="tabpanel"></div>
+    </div>
+  </div>
+</div>
+
 <!-- меню строки чата: переименовать / удалить -->
 <div class="row-menu" id="rowMenu" hidden role="menu">
   <button type="button" id="rowRename" role="menuitem">
     <svg viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Z"/><path d="M13.5 6.5l3 3"/></svg>
-    Переименовать
+    <span data-i18n="menu.rename">Переименовать</span>
   </button>
   <button type="button" id="rowDelete" class="danger" role="menuitem">
     <svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M6 7l1 12h10l1-12"/><path d="M10 11v5M14 11v5"/></svg>
-    Удалить
+    <span data-i18n="menu.delete">Удалить</span>
   </button>
 </div>
 
@@ -1039,8 +1171,8 @@
     <label class="modal-label" id="modalLabel" for="modalInput">Название чата</label>
     <input id="modalInput" type="text" maxlength="100" autocomplete="off" enterkeyhint="done">
     <p class="modal-err" id="modalErr" hidden></p>
-    <button class="modal-btn" id="modalOk" type="button">Переименовать</button>
-    <button class="modal-btn ghost" id="modalCancel" type="button">Отмена</button>
+    <button class="modal-btn" id="modalOk" type="button" data-i18n="modal.rename.btn">Переименовать</button>
+    <button class="modal-btn ghost" id="modalCancel" type="button" data-i18n="modal.cancel">Отмена</button>
   </div>
 </div>
 
@@ -1211,7 +1343,14 @@
     else main.scrollTop = 0;
   }
   $$(".nav-item[data-nav]").forEach(function(b){
-    b.addEventListener("click", function(){ switchView(b.getAttribute("data-nav")); });
+    b.addEventListener("click", function(){
+      var nav = b.getAttribute("data-nav");
+      if (nav === "models" || nav === "tuning"){
+        openSettings(nav === "models" ? "usage" : "tune");
+        return;
+      }
+      switchView(nav);
+    });
   });
   main.addEventListener("scroll", function(){
     if ($("#view-chat").classList.contains("active")) chatScrollTop = main.scrollTop;
@@ -1588,6 +1727,7 @@
     chatHeadTitle.style.display = c ? "" : "none";
   }
   function setChatStatus(state){
+    if (!chatStatus) return;   /* индикатор живёт только в списке чатов */
     if (!state){ chatStatus.hidden = true; chatStatus.className = "chat-status"; return; }
     chatStatus.hidden = false;
     chatStatus.className = "chat-status " + state;
@@ -1630,6 +1770,221 @@
     if (!rowMenu.hidden && !e.target.closest("#rowMenu") && !e.target.closest(".side-more")) closeRowMenu();
   });
   sideList.addEventListener("scroll", closeRowMenu, { passive: true });
+
+  /* ---------- настройки: нижний лист ---------- */
+  var settingsSheet = $("#settingsSheet"), sheetPanel = $("#sheetPanel"), sheetBody = $("#sheetBody");
+  var sheetTabs = $$(".sheet-tab"), mountedTabs = {};
+
+  /* содержимое полноэкранных «Мозги и лимиты» и «Тюнинг Ямы» переезжает внутрь листа */
+  function mountTab(name){
+    if (mountedTabs[name]) return;
+    mountedTabs[name] = true;
+    var target = name === "usage" ? $("#tab-usage") : (name === "tune" ? $("#tab-tune") : null);
+    var src = name === "usage" ? document.querySelector("#view-models .screen")
+            : (name === "tune" ? document.querySelector("#view-tuning .screen") : null);
+    if (target && src) target.appendChild(src);
+  }
+  function showTab(name){
+    sheetTabs.forEach(function(b){
+      var on = b.getAttribute("data-tab") === name;
+      b.classList.toggle("active", on);
+      if (on) { try { b.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" }); } catch(e){} }
+    });
+    $$(".sheet-panel").forEach(function(pnl){ pnl.classList.toggle("active", pnl.id === "tab-" + name); });
+    mountTab(name);
+    sheetBody.scrollTop = 0;
+  }
+  var sheetFromDrawer = false;
+  function openSettings(tab){
+    var name = tab || "general";
+    sheetFromDrawer = drawer.classList.contains("open");
+    mountTab(name);
+    showTab(name);
+    closeDrawer();
+    settingsSheet.hidden = false;
+    sheetPanel.style.transform = "";
+  }
+  function closeSettings(){
+    settingsSheet.hidden = true;
+    sheetPanel.style.transform = "";
+    sheetPanel.classList.remove("dragging", "settling");
+    if (sheetFromDrawer){ sheetFromDrawer = false; openDrawer(); }
+  }
+  sheetTabs.forEach(function(b){ b.addEventListener("click", function(){ showTab(b.getAttribute("data-tab")); }); });
+  $("#sheetClose").addEventListener("click", closeSettings);
+  settingsSheet.addEventListener("click", function(e){ if (e.target === settingsSheet) closeSettings(); });
+  $("#profileCard").addEventListener("click", function(){ openSettings("general"); });
+
+  /* свайп вниз за полоску — лист закрывается */
+  var dragStartY = 0, dragY = 0, dragging = false;
+  function dragStart(e){
+    /* тап по кнопке в шапке — это не перетаскивание */
+    if (e.target && e.target.closest && e.target.closest("button")) return;
+    dragging = true; dragStartY = e.clientY; dragY = 0;
+    sheetPanel.classList.add("dragging");
+    sheetPanel.classList.remove("settling");
+  }
+  function dragMove(e){
+    if (!dragging) return;
+    dragY = Math.max(0, e.clientY - dragStartY);
+    sheetPanel.style.transform = "translateY(" + dragY + "px)";
+  }
+  function dragEnd(){
+    if (!dragging) return;
+    dragging = false;
+    sheetPanel.classList.remove("dragging");
+    var limit = Math.min(170, sheetPanel.offsetHeight * 0.3);
+    if (dragY > limit){
+      sheetPanel.classList.add("settling");
+      sheetPanel.style.transform = "translateY(100%)";
+      setTimeout(closeSettings, 220);
+    } else {
+      sheetPanel.classList.add("settling");
+      sheetPanel.style.transform = "";
+      setTimeout(function(){ sheetPanel.classList.remove("settling"); }, 250);
+    }
+    dragY = 0;
+  }
+  $("#sheetGrab").addEventListener("pointerdown", dragStart);
+  $("#sheetTop").addEventListener("pointerdown", dragStart);
+  window.addEventListener("pointermove", dragMove, { passive: true });
+  window.addEventListener("pointerup", dragEnd);
+  window.addEventListener("pointercancel", dragEnd);
+
+  /* ---------- профиль: локальная фотография, без аккаунта ---------- */
+  var LS_PROFILE = "yama-profile-v1", profile = {};
+  try { profile = JSON.parse(localStorage.getItem(LS_PROFILE) || "{}") || {}; } catch(e){ profile = {}; }
+
+  function paintAvatar(el, ava){
+    if (!el) return;
+    el.innerHTML = "";
+    if (ava){
+      var im = document.createElement("img");
+      im.alt = ""; im.src = ava;
+      el.appendChild(im);
+    } else {
+      el.textContent = "Y";
+      el.style.background = "#3a3a3a";
+    }
+  }
+  function paintProfile(){
+    var ava = profile.avatar || "";
+    paintAvatar($("#profileAva"), ava);
+    paintAvatar($("#profileAvaBig"), ava);
+    var nameEl = document.getElementById("memName");
+    var nm = (nameEl && nameEl.value.trim()) || (lang === "en" ? "My Yama Ai" : "Мой Yama Ai");
+    if ($("#profileName")) $("#profileName").textContent = nm;
+    if ($("#profileNameBig")) $("#profileNameBig").textContent = nm;
+    var clr = $("#avatarClear");
+    if (clr) clr.hidden = !ava;
+  }
+  $("#avatarPick").addEventListener("click", function(){ $("#avatarInput").click(); });
+  $("#avatarClear").addEventListener("click", function(){
+    profile.avatar = "";
+    try { localStorage.setItem(LS_PROFILE, JSON.stringify(profile)); } catch(e){}
+    paintProfile();
+  });
+  $("#avatarInput").addEventListener("change", function(){
+    var file = this.files && this.files[0];
+    this.value = "";
+    if (!file) return;
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function(){
+      var size = 256, c = document.createElement("canvas");
+      c.width = size; c.height = size;
+      var ctx = c.getContext("2d");
+      var side = Math.min(img.width, img.height);
+      ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
+      profile.avatar = c.toDataURL("image/jpeg", 0.86);
+      try { localStorage.setItem(LS_PROFILE, JSON.stringify(profile)); } catch(e){}
+      URL.revokeObjectURL(url);
+      paintProfile();
+    };
+    img.onerror = function(){ URL.revokeObjectURL(url); };
+    img.src = url;
+  });
+
+  /* ---------- язык интерфейса ---------- */
+  var LANG_KEY = "yama-lang-v1", lang = "ru";
+  try { lang = localStorage.getItem(LANG_KEY) === "en" ? "en" : "ru"; } catch(e){}
+  var I18N = {
+    ru: {
+      "sheet.title": "Настройки",
+      "tab.general": "Общие",
+      "tab.usage": "Использование и лимиты",
+      "tab.tune": "Настроить Yama",
+      "sec.profile": "Профиль",
+      "sec.lang": "Язык интерфейса",
+      "btn.photo": "Фото",
+      "btn.clear": "Убрать",
+      "btn.close": "Закрыть",
+      "profile.note": "Локальная фотография. Аккаунта нет — данные живут только на этом устройстве.",
+      "profile.settings": "Настройки",
+      "lang.hint": "Яма отвечает на языке, на котором ты пишешь. Этот выбор меняет только интерфейс.",
+      "nav.search": "Поиск",
+      "nav.models": "Мозги и лимиты",
+      "nav.tuning": "Тюнинг Ямы",
+      "nav.install": "Установить приложение",
+      "composer.placeholder": "Опиши задачу…",
+      "modal.rename.title": "Переименовать чат",
+      "modal.rename.btn": "Переименовать",
+      "modal.cancel": "Отмена",
+      "modal.delete.title": "Удалить чат?",
+      "modal.delete.btn": "Удалить",
+      "menu.rename": "Переименовать",
+      "menu.delete": "Удалить"
+    },
+    en: {
+      "sheet.title": "Settings",
+      "tab.general": "General",
+      "tab.usage": "Usage & limits",
+      "tab.tune": "Customize Yama",
+      "sec.profile": "Profile",
+      "sec.lang": "Interface language",
+      "btn.photo": "Photo",
+      "btn.clear": "Remove",
+      "btn.close": "Close",
+      "profile.note": "A local photo. There is no account — everything stays on this device.",
+      "profile.settings": "Settings",
+      "lang.hint": "Yama replies in the language you write in. This choice only changes the interface.",
+      "nav.search": "Search",
+      "nav.models": "Brains & limits",
+      "nav.tuning": "Tune Yama",
+      "nav.install": "Install app",
+      "composer.placeholder": "Describe a task…",
+      "modal.rename.title": "Rename chat",
+      "modal.rename.btn": "Rename",
+      "modal.cancel": "Cancel",
+      "modal.delete.title": "Delete chat?",
+      "modal.delete.btn": "Delete",
+      "menu.rename": "Rename",
+      "menu.delete": "Delete"
+    }
+  };
+  function t(key){ var d = I18N[lang] || I18N.ru; return d[key] || (I18N.ru[key] || key); }
+  function translate(){
+    $$("[data-i18n]").forEach(function(el){ el.textContent = t(el.getAttribute("data-i18n")); });
+    $$("[data-i18n-ph]").forEach(function(el){ el.placeholder = t(el.getAttribute("data-i18n-ph")); });
+    /* динамические подписи */
+    if ($("#profileCard")) {
+      var em = $("#profileCard").querySelector("em");
+      if (em) em.textContent = t("profile.settings");
+    }
+  }
+  function setLang(next){
+    lang = next === "en" ? "en" : "ru";
+    try { localStorage.setItem(LANG_KEY, lang); } catch(e){}
+    document.documentElement.lang = lang;
+    document.body.classList.toggle("lang-en", lang === "en");
+    $$("#langSeg button").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-lang") === lang); });
+    translate();
+    paintProfile();
+    renderSide();
+  }
+  $$("#langSeg button").forEach(function(b){ b.addEventListener("click", function(){ setLang(b.getAttribute("data-lang")); }); });
+  setLang(lang);
+
   window.addEventListener("resize", closeRowMenu);
 
   /* ---- модальное окно ---- */
@@ -1723,7 +2078,7 @@
         ? '<i class="st-dot"></i>'
         : (st === "done"
             ? '<svg class="st-check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.4 8.4 6.4 11.4 12.6 4.8"/></svg>'
-            : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4 13.8 9.1 19.5 10.9 13.8 12.7 12 18.4 10.2 12.7 4.5 10.9 10.2 9.1Z"/></svg>');
+            : '');
 
       var open = document.createElement("button");
       open.type = "button"; open.className = "side-open"; open.textContent = chatTitleOf(c);
