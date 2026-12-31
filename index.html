@@ -50,7 +50,7 @@
       padding:calc(8px + var(--sat)) 10px 2px;z-index:5;
     }
     .top-icon{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--text);transition:background .2s ease}
-    .top-icon:hover{background:var(--panel-2)}
+    @media (hover:hover) and (pointer:fine){.top-icon:hover{background:var(--panel-2)}}
     .top-icon svg{width:24px;height:24px}
     .logo-mark{background-image:url("assets/logo-mark.png");background-repeat:no-repeat;background-position:center;background-size:contain}
 
@@ -113,14 +113,14 @@
     .logo-sm{width:44px;height:25px;flex:0 0 auto}
     .drawer-head strong{font-size:17px;margin-right:auto}
     .drawer-close{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
-    .drawer-close:hover{background:var(--panel-2);color:var(--text)}
+    @media (hover:hover) and (pointer:fine){.drawer-close:hover{background:var(--panel-2);color:var(--text)}}
     .drawer-close svg{width:20px;height:20px}
     .nav-item{
       width:100%;display:flex;align-items:center;gap:12px;text-align:left;
       padding:12px 13px;border-radius:12px;color:#dcdcdc;font-size:15px;margin-bottom:2px;transition:background .15s ease;
     }
     .nav-item svg{width:21px;height:21px;flex:0 0 auto;color:var(--muted)}
-    .nav-item:hover{background:var(--panel-2)}
+    @media (hover:hover) and (pointer:fine){.nav-item:hover{background:var(--panel-2)}}
     .nav-item.active{background:#383838;color:#fff}
     .nav-item.active svg{color:#fff}
     .drawer-divider{height:1px;background:var(--line-soft);margin:14px 4px}
@@ -135,7 +135,7 @@
       width:100%;text-align:left;display:block;background:transparent;border:0;border-radius:14px;
       padding:13px 12px;margin-bottom:2px;transition:background .15s ease;
     }
-    .history-item:hover{background:var(--panel-2)}
+    @media (hover:hover) and (pointer:fine){.history-item:hover{background:var(--panel-2)}}
     .history-item strong{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;margin-bottom:3px;gap:12px}
     .history-item strong time{font-size:11px;color:var(--muted-2);font-weight:500;flex:0 0 auto}
     .history-item span{display:block;color:var(--muted);font-size:13px;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -213,11 +213,11 @@
     .composer textarea::placeholder{color:#a3a3a3}
     .composer-bar{display:flex;align-items:center;gap:4px;border-top:1px solid #3d3d3d;margin:3px -12px 0;padding:1px 6px 5px}
     .plus-btn{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--text);transition:background .15s ease}
-    .plus-btn:hover{background:rgba(255,255,255,.07)}
+    @media (hover:hover) and (pointer:fine){.plus-btn:hover{background:rgba(255,255,255,.07)}}
     .plus-btn svg{width:23px;height:23px}
     .composer-bar .spacer{flex:1}
     .bar-icon{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--text);transition:background .15s ease}
-    .bar-icon:hover{background:rgba(255,255,255,.07)}
+    @media (hover:hover) and (pointer:fine){.bar-icon:hover{background:rgba(255,255,255,.07)}}
     .bar-icon svg{width:21px;height:21px}
     .send-btn{
       width:34px;height:34px;border-radius:50%;background:transparent;color:var(--text);
@@ -252,7 +252,7 @@
       width:36px;height:36px;border-radius:50%;background:#383838;flex:0 0 auto;
       display:grid;place-items:center;color:#ececec;transition:background .15s ease,transform .12s ease;
     }
-    .voice-x:hover,.voice-pause:hover{background:#454545}
+    @media (hover:hover) and (pointer:fine){.voice-x:hover,.voice-pause:hover{background:#454545}}
     .voice-x svg,.voice-pause svg{width:20px;height:20px}
     .voice-send{
       width:36px;height:36px;border-radius:50%;background:#ececec;color:#171717;flex:0 0 auto;
@@ -343,7 +343,7 @@
     ::selection{background:#ececec;color:#171717}
     @media(min-width:900px){.app{box-shadow:0 0 90px rgba(0,0,0,.38)}}
     .top-icon{transition:background .2s ease,transform .15s ease}
-    .top-icon:hover{background:rgba(255,255,255,.07)}
+    @media (hover:hover) and (pointer:fine){.top-icon:hover{background:rgba(255,255,255,.07)}}
     /* UI v13: composer buttons clear; top icons restored except pencil */
     /* UI v15: no chip backgrounds on plus/mic/model; icons kept */
     .model-btn svg{width:16px;height:16px}
@@ -474,7 +474,7 @@
       border-color:rgba(255,255,255,.10);
       box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 18px 44px rgba(0,0,0,.45);
     }
-    .history-item:hover{background:rgba(255,255,255,.05)}
+    @media (hover:hover) and (pointer:fine){.history-item:hover{background:rgba(255,255,255,.05)}}
     .chip-attach{box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
     .soon-pill{box-shadow:0 16px 40px rgba(0,0,0,.55)}
     .screen-head h2{letter-spacing:-.02em}
@@ -542,7 +542,7 @@
     .msg .tag{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
     .msg-actions{display:flex;gap:4px;margin:6px 0 0 -9px}
     .msg-actions button{width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:10px;background:none;color:var(--muted);cursor:pointer}
-    .msg-actions button:active,.msg-actions button[aria-pressed="true"]{background:rgba(255,255,255,.09);color:var(--text)}
+    .msg-actions button[aria-pressed="true"]{background:rgba(255,255,255,.09);color:var(--text)}
     .msg-actions svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
     /* сайдбар: новый чат, поиск, чаты по дням, разделы внизу */
@@ -571,7 +571,7 @@
       font:inherit;font-size:16px;text-align:left;cursor:pointer;
       transition:background .15s ease;
     }
-    .side-act:hover{background:rgba(255,255,255,.06)}
+    @media (hover:hover) and (pointer:fine){.side-act:hover{background:rgba(255,255,255,.06)}}
     .side-act:active{transform:scale(.99)}
     .side-act svg{
       width:21px;height:21px;flex:0 0 auto;color:var(--muted);
@@ -587,7 +587,7 @@
       margin:16px 12px 6px;color:var(--muted-2);
     }
     .side-row{display:flex;align-items:center;border-radius:12px;transition:background .15s ease}
-    .side-row:hover{background:rgba(255,255,255,.05)}
+    @media (hover:hover) and (pointer:fine){.side-row:hover{background:rgba(255,255,255,.05)}}
     .side-row.current{background:rgba(255,255,255,.10)}
     .side-ico{flex:0 0 auto;width:20px;height:20px;margin-left:11px;display:grid;place-items:center;color:var(--muted-2)}
     .side-row.current .side-ico{color:var(--text)}
@@ -602,7 +602,7 @@
       border:0;border-radius:50%;background:none;color:var(--muted-2);cursor:pointer;
       transition:background .15s ease,color .15s ease;
     }
-    .side-more:hover{background:rgba(255,255,255,.09);color:var(--text)}
+    @media (hover:hover) and (pointer:fine){.side-more:hover{background:rgba(255,255,255,.09);color:var(--text)}}
     .side-more svg{width:19px;height:19px;fill:currentColor;stroke:none}
 
     /* поповер строки чата */
@@ -618,7 +618,7 @@
       border:0;border-radius:11px;background:none;color:var(--text);
       font:inherit;font-size:15.5px;text-align:left;cursor:pointer;
     }
-    .row-menu button:hover{background:rgba(255,255,255,.07)}
+    @media (hover:hover) and (pointer:fine){.row-menu button:hover{background:rgba(255,255,255,.07)}}
     .row-menu button svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
     .row-menu button.danger{color:#ef6b5c}
     @keyframes popIn{from{opacity:0;transform:translateY(-5px) scale(.96)}to{opacity:1;transform:none}}
@@ -645,7 +645,7 @@
       flex:0 0 auto;width:36px;height:36px;margin:-6px -8px 0 0;display:grid;place-items:center;
       border:0;border-radius:50%;background:none;color:var(--muted);cursor:pointer;
     }
-    .modal-x:hover{background:rgba(255,255,255,.08);color:var(--text)}
+    @media (hover:hover) and (pointer:fine){.modal-x:hover{background:rgba(255,255,255,.08);color:var(--text)}}
     .modal-x svg{width:18px;height:18px}
     .modal-sub{margin:0 0 18px;color:var(--muted);font-size:14px;line-height:1.45}
     .modal-label{display:block;margin:0 0 9px;font-size:14px;font-weight:600;color:var(--text)}
@@ -972,10 +972,6 @@
     </div>
 
     <div class="side-actions">
-      <button class="side-act" id="sideNew" type="button">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8.3v7.4M8.3 12h7.4"/></svg>
-        <span>Новый чат</span>
-      </button>
       <button class="side-act" id="sideSearchBtn" type="button" aria-expanded="false" aria-controls="sideFind">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.7-3.7"/></svg>
         <span>Поиск</span>
@@ -1723,10 +1719,6 @@
   sideSearchBtn.addEventListener("click", function(){ setSearchOpen(sideFind.hidden); });
   $("#sidebarBtn").addEventListener("click", function(){ setSearchOpen(false); });
 
-  $("#sideNew").addEventListener("click", function(){
-    closeRowMenu();
-    if (!currentChatId) switchView("chat"); else $("#newChatBtn").click();
-  });
 
   $("#newChatBtn").addEventListener("click", function(){
     stopRequested = true;
