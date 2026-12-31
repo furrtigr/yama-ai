@@ -1768,26 +1768,48 @@
     }, fast ? 170 : 580);
   }
   function soonTapDismiss(){ hideSoon(true); }
+  var soonTrack = null;
+  function positionSoon(anchor){
+    var rect = anchor.getBoundingClientRect();
+    var pw = soonPill.offsetWidth, ph = soonPill.offsetHeight;
+    var left = Math.min(Math.max(10, rect.left + rect.width / 2 - pw / 2), window.innerWidth - pw - 10);
+    var top = rect.top - ph - 10;
+    if (top < 8) top = rect.bottom + 10;
+    soonPill.style.left = Math.round(left) + "px";
+    soonPill.style.top = Math.round(top) + "px";
+  }
+  /* Блок ввода уезжает/приезжает по анимации — держим пилюлю приклеенной к кнопке,
+     пока композер не встанет на место. */
+  function trackSoon(anchor){
+    if (soonTrack) cancelAnimationFrame(soonTrack);
+    var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
+    (function step(){
+      positionSoon(anchor);
+      var now = (window.performance && performance.now) ? performance.now() : Date.now();
+      if (now - t0 < 420) soonTrack = requestAnimationFrame(step);
+      else soonTrack = null;
+    })();
+  }
   function showSoon(anchor){
     if (!anchor) return;
     clearTimeout(soonTimer);
     clearTimeout(soonHideTimer);
     removeSoonListener();
-    var rect = anchor.getBoundingClientRect();
     soonPill.hidden = false;
     soonPill.classList.remove("show", "fading", "quick");
-    var pw = soonPill.offsetWidth, ph = soonPill.offsetHeight;
-    var left = Math.min(Math.max(10, rect.left + rect.width / 2 - pw / 2), window.innerWidth - pw - 10);
-    var top = rect.top - ph - 10;
-    if (top < 8) top = rect.bottom + 10;
-    soonPill.style.left = left + "px";
-    soonPill.style.top = top + "px";
+    positionSoon(anchor);
+    trackSoon(anchor);
     requestAnimationFrame(function(){ soonPill.classList.add("show"); });
     document.addEventListener("pointerdown", soonTapDismiss, true);
     soonListening = true;
     soonTimer = setTimeout(function(){ hideSoon(false); }, 2000);
   }
-  $("#modelBtn").addEventListener("click", function(){ showSoon(this); });
+  $("#modelBtn").addEventListener("click", function(){
+    var btn = this;
+    /* сначала закрываем меню «плюс», иначе пилюля посчитается по сдвинутому композеру */
+    if (!plusMenu.hidden) { setTiles(false); sheetScrim.hidden = true; }
+    showSoon(btn);
+  });
   document.addEventListener("keydown", function(e){
     if (e.key !== "Escape") return;
     if (voiceMode){ exitVoice(true); return; }
