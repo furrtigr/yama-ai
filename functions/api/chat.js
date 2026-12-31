@@ -135,6 +135,130 @@ async function geminiChat(key, model, system, messages, temperature) {
   }
 }
 
+  // --- Автоматический веб-поиск: без ручного тумблера. Прокси сам решает по тексту
+  // запроса, нужна ли свежая информация; если да — ищет (Bing → DDG Lite → DDG HTML →
+  // Brave), подмешивает до 5 сниппетов с URL в системный контекст. Работает для любой
+  // модели — это способность Агента, а не нативное browsing конкретной модели.
+  const SEARCH_TRIGGERS = [
+    "сегодня", "сегодняшн", "новост", "свежий", "свежие", "свежая", "актуальн",
+    "курс", "доллар", "евро", "рубл", "цена", "цены", "стоимость", "сколько стоит", "почём", "почем",
+    "погода", "прогноз", "завтра", "вчера", "последн", "недавно", "только что",
+    "вышел", "релиз", "матч", "счёт", "счет", "выиграл", "победил", "выборы",
+    "индекс", "бирж", "нефть", "золот", "биткоин", "криптовалют", "расписание",
+    "когда будет", "во сколько", "где будет", "на данный момент", "в настоящее время",
+    "today", "news", "latest", "price of", "cost of", "weather", "forecast",
+    "exchange rate", "recently", "breaking", "just released", "new version",
+    "when is", "schedule", "score", "election", "stock", "bitcoin"
+  ];
+  function needsSearch(text) {
+    const t = String(text || "").toLowerCase();
+    return SEARCH_TRIGGERS.some(function (w) { return t.indexOf(w) >= 0; });
+  }
+  function stripTags(html) {
+    return String(html || "")
+      .replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+      .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
+      .replace(/&#(\d+);/g, function (_, n) { try { return String.fromCharCode(parseInt(n, 10)); } catch (e) { return " "; } })
+      .replace(/\s+/g, " ").trim();
+  }
+  function bingCleanUrl(href) {
+    // Bing редирект ck/a: в параметре u=a1<base64url> часто лежит настоящий URL
+    try {
+      const m = String(href).match(/[?&]u=a1([A-Za-z0-9\-_]+)/);
+      if (m) {
+        let b64 = m[1].replace(/-/g, "+").replace(/_/g, "/");
+        while (b64.length % 4) b64 += "=";
+        const decoded = atob(b64);
+        if (decoded.indexOf("http") === 0) return decoded;
+      }
+    } catch (e) { /* оставляем как есть */ }
+    return href;
+  }
+  function parseBing(html) {
+    const out = [];
+    const chunks = String(html).split(/<li class="b_algo"/).slice(1);
+    for (let ci = 0; ci < chunks.length && out.length < 8; ci++) {
+      const ch = chunks[ci];
+      const m = ch.match(/<h2[^>]*>\s*<a[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
+      if (!m) continue;
+      const title = stripTags(m[2]);
+      const url = bingCleanUrl(m[1].replace(/&amp;/g, "&"));
+      const after = ch.slice(ch.indexOf("</h2>") + 5);
+      const pm = after.match(/<p[^>]*>([\s\S]*?)<\/p>/i);
+      const snippet = pm ? stripTags(pm[1]).slice(0, 300) : "";
+      if (title && url) out.push({ title: title, url: url, snippet: snippet });
+    }
+    return out;
+  }
+  function ddgCleanUrl(href) {
+    try {
+      const u = new URL(href, "https://duckduckgo.com");
+      const uddg = u.searchParams.get("uddg");
+      if (uddg) return decodeURIComponent(uddg);
+    } catch (e) { /* как есть */ }
+    return href;
+  }
+  function parseDDGLite(html) {
+    const links = [], snips = [];
+    let m;
+    const re = /<a[^>]*href="([^"]+)"[^>]*class='result-link'[^>]*>([\s\S]*?)<\/a>|<a[^>]*class='result-link'[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+    while ((m = re.exec(html)) && links.length < 8) links.push({ url: ddgCleanUrl(m[1] || m[3]), title: stripTags(m[2] || m[4]) });
+    const sre = /class='result-snippet'[^>]*>([\s\S]*?)<\/td>/gi;
+    while ((m = sre.exec(html))) snips.push(stripTags(m[1]).slice(0, 300));
+    const out = [];
+    links.forEach(function (l, i) { if (l.title && l.url) out.push({ title: l.title, url: l.url, snippet: snips[i] || "" }); });
+    return out;
+  }
+  function parseDDGHtml(html) {
+    const links = [], snips = [];
+    let m;
+    const re = /<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+    while ((m = re.exec(html)) && links.length < 8) links.push({ url: ddgCleanUrl(m[1]), title: stripTags(m[2]) });
+    const sre = /class="result__snippet"[^>]*>([\s\S]*?)<\/a>/gi;
+    while ((m = sre.exec(html))) snips.push(stripTags(m[1]).slice(0, 300));
+    const out = [];
+    links.forEach(function (l, i) { if (l.title && l.url) out.push({ title: l.title, url: l.url, snippet: snips[i] || "" }); });
+    return out;
+  }
+  function parseBrave(html) {
+    const links = [], snips = [];
+    let m;
+    const re = /<a[^>]*href="(https?:\/\/[^"]+)"[^>]*class="[^"]*result-header[^"]*"[^>]*>([\s\S]*?)<\/a>/gi;
+    while ((m = re.exec(html)) && links.length < 8) links.push({ url: m[1], title: stripTags(m[2]) });
+    const sre = /<div class="snippet[^"]*"[^>]*>([\s\S]*?)<\/div>/gi;
+    while ((m = sre.exec(html))) snips.push(stripTags(m[1]).slice(0, 300));
+    const out = [];
+    links.forEach(function (l, i) { if (l.title && l.url) out.push({ title: l.title, url: l.url, snippet: snips[i] || "" }); });
+    return out;
+  }
+  async function webSearch(query) {
+    const q = encodeURIComponent(String(query || "").slice(0, 200));
+    const engines = [
+      { url: "https://www.bing.com/search?q=" + q, parse: parseBing },
+      { url: "https://lite.duckduckgo.com/lite/?q=" + q, parse: parseDDGLite },
+      { url: "https://html.duckduckgo.com/html/?q=" + q, parse: parseDDGHtml },
+      { url: "https://search.brave.com/search?q=" + q, parse: parseBrave },
+    ];
+    for (let i = 0; i < engines.length; i++) {
+      const t = withTimeout(12000);
+      try {
+        const r = await fetch(engines[i].url, {
+          headers: { "User-Agent": UA, "Accept-Language": "ru,en;q=0.8" },
+          signal: t.signal,
+        });
+        if (!r.ok) { t.done(); continue; }
+        const html = await r.text();
+        t.done();
+        const results = engines[i].parse(html).slice(0, 5);
+        if (results.length) return results;
+      } catch (e) { t.done(); /* следующий движок */ }
+    }
+    return [];
+  }
+
 async function tryPool(tried, provideName, keys, attempt) {
   for (let i = 0; i < keys.length; i++) {
     const res = await attempt(keys[i]);
@@ -188,12 +312,32 @@ export async function onRequestPost(context) {
       m.images = [];
     }
   });
-  const system = req.system ? String(req.system).slice(0, 4000) : "";
+  let system = req.system ? String(req.system).slice(0, 4000) : "";
   let temperature = parseFloat(req.temperature);
   if (isNaN(temperature)) temperature = 0.7;
   temperature = Math.min(1.2, Math.max(0, temperature));
   // выбранная пользователем модель ("provider:modelId") или пусто — тогда автоцепочка
   const modelRef = typeof req.modelRef === "string" ? req.modelRef.slice(0, 120) : "";
+  // дата — всегда в контексте; поиск — только когда запрос про свежее (см. needsSearch)
+  let searchCount = 0;
+  system += "\nТекущая дата: " + new Date().toISOString().slice(0, 10) + ".";
+  {
+    let lastUser = null;
+    for (let mi = messages.length - 1; mi >= 0; mi--) {
+      if (messages[mi].role !== "assistant") { lastUser = messages[mi]; break; }
+    }
+    if (lastUser && needsSearch(lastUser.content)) {
+      const found = await webSearch(lastUser.content);
+      if (found.length) {
+        searchCount = found.length;
+        const block = found.map(function (r, i) {
+          return (i + 1) + ". " + r.title + " — " + r.url + "\n" + r.snippet;
+        }).join("\n");
+        system += "\n\nАвтоматический веб-поиск по запросу пользователя дал результаты:\n" + block
+          + "\nЕсли результаты относятся к вопросу — используй их и укажи источники ссылками. Если не относятся — игнорируй поиск и отвечай как обычно.";
+      }
+    }
+  }
 
   const tried = [];
   const groqKeys = pool(env, "GROQ_API_KEYS");
@@ -385,5 +529,5 @@ export async function onRequestPost(context) {
   if (!result) {
     return json({ error: "all providers failed", tried: tried.slice(0, 20) }, 502);
   }
-  return json({ reply: result.reply, provider: result.provider, model: result.model });
+  return json({ reply: result.reply, provider: result.provider, model: result.model, search: searchCount });
 }

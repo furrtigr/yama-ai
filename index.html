@@ -1926,6 +1926,16 @@
           <span class="model-row-name">Max</span>
           <span class="model-agent" data-i18n="model.agent">Агент</span>
         </button>
+        <button type="button" class="model-row" id="modelArenaAutoRow">
+          <span class="pchip" data-prov="arena">A</span>
+          <span class="model-row-name">arena-auto</span>
+          <span class="model-agent" data-i18n="model.auto.tag">Авто</span>
+        </button>
+        <button type="button" class="model-row" id="modelOrFreeRow">
+          <span class="pchip" data-prov="openrouter">R</span>
+          <span class="model-row-name">openrouter/free</span>
+          <span class="model-agent" data-i18n="model.auto.tag">Авто</span>
+        </button>
         <div id="modelRows"></div>
         <p class="model-empty" id="modelEmpty" hidden data-i18n="model.empty">Ничего не нашлось</p>
       </div>
@@ -2006,7 +2016,7 @@
   <aside class="drawer" id="drawer" aria-label="Меню">
     <div class="drawer-head">
       <span class="logo-mark logo-sm" aria-hidden="true"></span>
-      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.3.0 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
+      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.4.0 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
       <button class="drawer-close" id="drawerClose" type="button" aria-label="Закрыть меню">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/><path d="m6.2 10.2 1.6 1.8-1.6 1.8"/></svg>
       </button>
@@ -2150,11 +2160,10 @@
         <div class="sheet-sec" data-i18n="sec.features">Что умеет Яма</div>
         <div class="acc">
           <div class="acc-inner">
-            <label class="switch-row">
-              <span class="sw-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.7-3.7"/></svg></span>
-              <span class="sw-text"><strong data-i18n="sw.search">Искать в интернете</strong><span class="soon-tag" data-i18n="st.soon">Скоро</span><span data-i18n="sw.search.h">Свежие факты с источниками</span></span>
-              <span class="switch"><input type="checkbox" id="swSearch" disabled><i></i></span>
-            </label>
+            <div class="switch-row">
+              <span class="sw-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.7-3.7"/></svg></span>
+              <span class="sw-text"><strong data-i18n="sw.search.auto">Веб-поиск</strong><span data-i18n="sw.search.auto.h">Автоматически, когда нужна свежая информация из интернета</span></span>
+            </div>
             
             
           </div>
@@ -2277,7 +2286,7 @@
 <div class="upd-back" id="updBack" hidden>
   <div class="upd" role="dialog" aria-modal="true" aria-labelledby="updTitle">
     <div class="upd-top">
-      <span class="drawer-ver" id="updVer">v1.3.0 Beta</span>
+      <span class="drawer-ver" id="updVer">v1.4.0 Beta</span>
       <button class="ss-close" id="updClose" type="button" aria-label="Закрыть">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
@@ -2868,93 +2877,90 @@
      сначала пробуется она (пул её ключей), при исчерпании — автоцепочка. */
   var YAMA_MODELS = {
     text: [
-      { name: "gemini-2.5-flash", ref: "google:gemini-2.5-flash", prov: "google", ico: "google", caps: ["vision", "files"] },
-      { name: "openai/gpt-oss-120b", ref: "groq:openai/gpt-oss-120b", prov: "groq", ico: "openai", caps: ["files"] },
-      { name: "qwen/qwen3.8-27b", ref: "groq:qwen/qwen3.8-27b", prov: "groq", ico: "qwen", caps: ["files"] },
-      { name: "arena-auto", ref: "arena:arena-auto", prov: "arena", caps: ["files"] },
-      { name: "claude-fable-5-2", ref: "arena:claude-fable-5-2", prov: "anthropic", ico: "anthropic", caps: ["vision", "files"] },
-      { name: "claude-opus-5-6", ref: "arena:claude-opus-5-6", prov: "anthropic", ico: "anthropic", caps: ["vision", "files"] },
-      { name: "gpt-6.3-astra", ref: "arena:gpt-6.3-astra", prov: "openai", ico: "openai", caps: ["vision", "files"] },
-      { name: "gemini-4-neon", ref: "arena:gemini-4-neon", prov: "google", ico: "google", caps: ["vision", "files"] },
-      { name: "claude-sonnet-5-6", ref: "arena:claude-sonnet-5-6", prov: "anthropic", ico: "anthropic", caps: ["vision", "files"] },
-      { name: "gpt-6.1-terra", ref: "arena:gpt-6.1-terra", prov: "openai", ico: "openai", caps: ["vision", "files"] },
-      { name: "muse-spark-1.3", ref: "arena:muse-spark-1.3", prov: "meta", ico: "meta", caps: ["vision", "files"] },
-      { name: "kimi-k3p1-pro", ref: "arena:kimi-k3p1-pro", prov: "moonshot", ico: "kimi", caps: ["vision", "files"] },
-      { name: "qwen4-max", ref: "arena:qwen4-max", prov: "qwen", ico: "qwen", caps: ["vision", "files"] },
-      { name: "glm-5p4", ref: "arena:glm-5p4", prov: "zhipu", caps: ["vision", "files"] },
-      { name: "minimax-m4", ref: "arena:minimax-m4", prov: "minimax", ico: "minimax", caps: ["vision", "files"] },
-      { name: "deepseek-v4p1-flash-1214", ref: "arena:deepseek-v4p1-flash-1214", prov: "deepseek", ico: "deepseek", caps: ["files"] },
-      { name: "claude-opus-5-5", ref: "arena:claude-opus-5-5", prov: "anthropic", ico: "anthropic", caps: ["vision", "files"] },
-      { name: "gpt-6.2-astra", ref: "arena:gpt-6.2-astra", prov: "openai", ico: "openai", caps: ["vision", "files"] },
-      { name: "gemini-4-carbon", ref: "arena:gemini-4-carbon", prov: "google", ico: "google", caps: ["vision", "files"] },
-      { name: "gemini-4-hydrogen", ref: "arena:gemini-4-hydrogen", prov: "google", ico: "google", caps: ["vision", "files"] },
-      { name: "claude-sonnet-5-5", ref: "arena:claude-sonnet-5-5", prov: "anthropic", ico: "anthropic", caps: ["vision", "files"] },
-      { name: "gpt-6.2-sol", ref: "arena:gpt-6.2-sol", prov: "openai", ico: "openai", caps: ["vision", "files"] },
-      { name: "gpt-6.1-sol", ref: "arena:gpt-6.1-sol", prov: "openai", ico: "openai", caps: ["vision", "files"] },
-      { name: "muse-ember-1.1", ref: "arena:muse-ember-1.1", prov: "meta", ico: "meta", caps: ["vision", "files"] },
-      { name: "glm-5p3", ref: "arena:glm-5p3", prov: "zhipu", caps: ["files"] },
-      { name: "minimax-m3p1-flash", ref: "arena:minimax-m3p1-flash", prov: "minimax", ico: "minimax", caps: ["vision", "files"] },
-      { name: "deepseek-v4p1-flash-1017", ref: "arena:deepseek-v4p1-flash-1017", prov: "deepseek", ico: "deepseek", caps: ["files"] },
-      { name: "claude-fable-5-1", ref: "arena:claude-fable-5-1", prov: "anthropic", ico: "anthropic", caps: ["vision", "files"] },
-      { name: "claude-opus-5", ref: "arena:claude-opus-5", prov: "anthropic", ico: "anthropic", caps: ["vision", "files"] },
-      { name: "gpt-6-sol", ref: "arena:gpt-6-sol", prov: "openai", ico: "openai", caps: ["vision", "files"] },
-      { name: "muse-ember-1.0", ref: "arena:muse-ember-1.0", prov: "meta", ico: "meta", caps: ["vision", "files"] },
-      { name: "gemini-helium", ref: "arena:gemini-helium", prov: "google", ico: "google", caps: ["vision", "files"] },
-      { name: "claude-sonnet-5", ref: "arena:claude-sonnet-5", prov: "anthropic", ico: "anthropic", caps: ["vision", "files"] },
-      { name: "minimax-m3", ref: "arena:minimax-m3", prov: "minimax", ico: "minimax", caps: ["vision", "files"] },
-      { name: "glm-5p3-flash", ref: "arena:glm-5p3-flash", prov: "zhipu", caps: ["files"] },
-      { name: "kimi-k3", ref: "arena:kimi-k3", prov: "moonshot", ico: "kimi", caps: ["vision", "files"] },
-      { name: "qwen3p8-max", ref: "arena:qwen3p8-max", prov: "qwen", ico: "qwen", caps: ["vision", "files"] },
-      { name: "claude-haiku-5-5", ref: "arena:claude-haiku-5-5", prov: "anthropic", ico: "anthropic", caps: ["vision", "files"] },
-      { name: "gpt-6-luna", ref: "arena:gpt-6-luna", prov: "openai", ico: "openai", caps: ["vision", "files"] },
-      { name: "muse-wonder-1.0", ref: "arena:muse-wonder-1.0", prov: "meta", ico: "meta", caps: ["vision", "files"] },
-      { name: "mistral-5-flash", ref: "arena:mistral-5-flash", prov: "mistral", ico: "mistralai", caps: ["vision", "files"] },
-      { name: "hy4-flash", ref: "arena:hy4-flash", prov: "tencent", caps: ["files"] },
-      { name: "inkling-2-small", ref: "arena:inkling-2-small", prov: "thinkingmachines", caps: ["files"] },
-      { name: "claude-haiku-4-5-20251001", ref: "arena:claude-haiku-4-5-20251001", prov: "anthropic", ico: "anthropic", caps: ["vision", "files"] },
-      { name: "gpt-6-astra", ref: "arena:gpt-6-astra", prov: "openai", ico: "openai", caps: ["vision", "files"] },
-      { name: "gemini-3.5-flash", ref: "google:gemini-3.5-flash", prov: "google", ico: "google", caps: ["vision", "files"] },
-      { name: "openai/gpt-oss-20b", ref: "groq:openai/gpt-oss-20b", prov: "groq", ico: "openai", caps: ["files"] },
-      { name: "openrouter/free", ref: "openrouter:openrouter/free", prov: "openrouter", caps: ["files"] },
-      { name: "nvidia/nemotron-3-ultra-550b-a55b:free", ref: "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free", prov: "openrouter", ico: "nvidia", caps: ["files"] },
-      { name: "nvidia/nemotron-3.5-super-vl:free", ref: "openrouter:nvidia/nemotron-3.5-super-vl:free", prov: "openrouter", ico: "nvidia", caps: ["vision", "files"] },
-      { name: "openai/gpt-5.4", ref: "pollinations:openai/gpt-5.4", prov: "pollinations", ico: "openai", caps: ["files"] },
-      { name: "moonshotai/kimi-k3.1-pro", ref: "pollinations:moonshotai/kimi-k3.1-pro", prov: "pollinations", ico: "kimi", caps: ["files"] },
-      { name: "gemma-4-31b-it", ref: "google:gemma-4-31b-it", prov: "google", ico: "google", caps: ["files"] },
-      { name: "allam-2-7b", ref: "groq:allam-2-7b", prov: "groq", caps: ["files"] },
-      { name: "openai", ref: "pollinations:openai", prov: "pollinations", ico: "openai", caps: ["files"] }
+      { name: "claude-fable-5-2", ref: "arena:claude-fable-5-2", prov: "anthropic", ico: "anthropic", caps: ["vision", "files", "web"] },
+      { name: "claude-opus-5-6", ref: "arena:claude-opus-5-6", prov: "anthropic", ico: "anthropic", caps: ["vision", "files", "web"] },
+      { name: "gpt-6.3-astra", ref: "arena:gpt-6.3-astra", prov: "openai", ico: "openai", caps: ["vision", "files", "web"] },
+      { name: "gemini-4-neon", ref: "arena:gemini-4-neon", prov: "google", ico: "google", caps: ["vision", "files", "web"] },
+      { name: "claude-sonnet-5-6", ref: "arena:claude-sonnet-5-6", prov: "anthropic", ico: "anthropic", caps: ["vision", "files", "web"] },
+      { name: "gpt-6.1-terra", ref: "arena:gpt-6.1-terra", prov: "openai", ico: "openai", caps: ["vision", "files", "web"] },
+      { name: "muse-spark-1.3", ref: "arena:muse-spark-1.3", prov: "meta", ico: "meta", caps: ["vision", "files", "web"] },
+      { name: "gemini-2.5-flash", ref: "google:gemini-2.5-flash", prov: "google", ico: "google", caps: ["vision", "files", "web"] },
+      { name: "kimi-k3p1-pro", ref: "arena:kimi-k3p1-pro", prov: "moonshot", ico: "kimi", caps: ["vision", "files", "web"] },
+      { name: "qwen4-max", ref: "arena:qwen4-max", prov: "qwen", ico: "qwen", caps: ["vision", "files", "web"] },
+      { name: "glm-5p4", ref: "arena:glm-5p4", prov: "zhipu", caps: ["vision", "files", "web"] },
+      { name: "minimax-m4", ref: "arena:minimax-m4", prov: "minimax", ico: "minimax", caps: ["vision", "files", "web"] },
+      { name: "openai/gpt-oss-120b", ref: "groq:openai/gpt-oss-120b", prov: "groq", ico: "openai", caps: ["files", "web"] },
+      { name: "deepseek-v4p1-flash-1214", ref: "arena:deepseek-v4p1-flash-1214", prov: "deepseek", ico: "deepseek", caps: ["files", "web"] },
+      { name: "claude-opus-5-5", ref: "arena:claude-opus-5-5", prov: "anthropic", ico: "anthropic", caps: ["vision", "files", "web"] },
+      { name: "gpt-6.2-astra", ref: "arena:gpt-6.2-astra", prov: "openai", ico: "openai", caps: ["vision", "files", "web"] },
+      { name: "gemini-4-carbon", ref: "arena:gemini-4-carbon", prov: "google", ico: "google", caps: ["vision", "files", "web"] },
+      { name: "qwen/qwen3.8-27b", ref: "groq:qwen/qwen3.8-27b", prov: "groq", ico: "qwen", caps: ["files", "web"] },
+      { name: "gemini-4-hydrogen", ref: "arena:gemini-4-hydrogen", prov: "google", ico: "google", caps: ["vision", "files", "web"] },
+      { name: "claude-sonnet-5-5", ref: "arena:claude-sonnet-5-5", prov: "anthropic", ico: "anthropic", caps: ["vision", "files", "web"] },
+      { name: "gemini-3.5-flash", ref: "google:gemini-3.5-flash", prov: "google", ico: "google", caps: ["vision", "files", "web"] },
+      { name: "gpt-6.2-sol", ref: "arena:gpt-6.2-sol", prov: "openai", ico: "openai", caps: ["vision", "files", "web"] },
+      { name: "gpt-6.1-sol", ref: "arena:gpt-6.1-sol", prov: "openai", ico: "openai", caps: ["vision", "files", "web"] },
+      { name: "muse-ember-1.1", ref: "arena:muse-ember-1.1", prov: "meta", ico: "meta", caps: ["vision", "files", "web"] },
+      { name: "openai/gpt-5.4", ref: "pollinations:openai/gpt-5.4", prov: "pollinations", ico: "openai", caps: ["files", "web"] },
+      { name: "claude-fable-5-1", ref: "arena:claude-fable-5-1", prov: "anthropic", ico: "anthropic", caps: ["vision", "files", "web"] },
+      { name: "claude-opus-5", ref: "arena:claude-opus-5", prov: "anthropic", ico: "anthropic", caps: ["vision", "files", "web"] },
+      { name: "gpt-6-sol", ref: "arena:gpt-6-sol", prov: "openai", ico: "openai", caps: ["vision", "files", "web"] },
+      { name: "muse-ember-1.0", ref: "arena:muse-ember-1.0", prov: "meta", ico: "meta", caps: ["vision", "files", "web"] },
+      { name: "gemini-helium", ref: "arena:gemini-helium", prov: "google", ico: "google", caps: ["vision", "files", "web"] },
+      { name: "claude-sonnet-5", ref: "arena:claude-sonnet-5", prov: "anthropic", ico: "anthropic", caps: ["vision", "files", "web"] },
+      { name: "openai/gpt-oss-20b", ref: "groq:openai/gpt-oss-20b", prov: "groq", ico: "openai", caps: ["files", "web"] },
+      { name: "minimax-m3p1-flash", ref: "arena:minimax-m3p1-flash", prov: "minimax", ico: "minimax", caps: ["vision", "files", "web"] },
+      { name: "deepseek-v4p1-flash-1017", ref: "arena:deepseek-v4p1-flash-1017", prov: "deepseek", ico: "deepseek", caps: ["files", "web"] },
+      { name: "glm-5p3", ref: "arena:glm-5p3", prov: "zhipu", caps: ["files", "web"] },
+      { name: "moonshotai/kimi-k3.1-pro", ref: "pollinations:moonshotai/kimi-k3.1-pro", prov: "pollinations", ico: "kimi", caps: ["files", "web"] },
+      { name: "minimax-m3", ref: "arena:minimax-m3", prov: "minimax", ico: "minimax", caps: ["vision", "files", "web"] },
+      { name: "glm-5p3-flash", ref: "arena:glm-5p3-flash", prov: "zhipu", caps: ["files", "web"] },
+      { name: "nvidia/nemotron-3-ultra-550b-a55b:free", ref: "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free", prov: "openrouter", ico: "nvidia", caps: ["files", "web"] },
+      { name: "kimi-k3", ref: "arena:kimi-k3", prov: "moonshot", ico: "kimi", caps: ["vision", "files", "web"] },
+      { name: "qwen3p8-max", ref: "arena:qwen3p8-max", prov: "qwen", ico: "qwen", caps: ["vision", "files", "web"] },
+      { name: "gemma-4-31b-it", ref: "google:gemma-4-31b-it", prov: "google", ico: "google", caps: ["files", "web"] },
+      { name: "claude-haiku-5-5", ref: "arena:claude-haiku-5-5", prov: "anthropic", ico: "anthropic", caps: ["vision", "files", "web"] },
+      { name: "nvidia/nemotron-3.5-super-vl:free", ref: "openrouter:nvidia/nemotron-3.5-super-vl:free", prov: "openrouter", ico: "nvidia", caps: ["vision", "files", "web"] },
+      { name: "gpt-6-luna", ref: "arena:gpt-6-luna", prov: "openai", ico: "openai", caps: ["vision", "files", "web"] },
+      { name: "muse-wonder-1.0", ref: "arena:muse-wonder-1.0", prov: "meta", ico: "meta", caps: ["vision", "files", "web"] },
+      { name: "mistral-5-flash", ref: "arena:mistral-5-flash", prov: "mistral", ico: "mistralai", caps: ["vision", "files", "web"] },
+      { name: "hy4-flash", ref: "arena:hy4-flash", prov: "tencent", caps: ["files", "web"] },
+      { name: "inkling-2-small", ref: "arena:inkling-2-small", prov: "thinkingmachines", caps: ["files", "web"] },
+      { name: "claude-haiku-4-5-20251001", ref: "arena:claude-haiku-4-5-20251001", prov: "anthropic", ico: "anthropic", caps: ["vision", "files", "web"] },
+      { name: "gpt-6-astra", ref: "arena:gpt-6-astra", prov: "openai", ico: "openai", caps: ["vision", "files", "web"] },
+      { name: "allam-2-7b", ref: "groq:allam-2-7b", prov: "groq", caps: ["files", "web"] },
+      { name: "openai", ref: "pollinations:openai", prov: "pollinations", ico: "openai", caps: ["files", "web"] }
     ],
     code: [
-      { name: "qwen/qwen3.8-27b", ref: "groq:qwen/qwen3.8-27b", prov: "groq", ico: "qwen", caps: ["files"] },
-      { name: "openai/gpt-5.3-codex", ref: "pollinations:openai/gpt-5.3-codex", prov: "pollinations", ico: "openai", caps: ["files"] },
-      { name: "openai/gpt-oss-120b", ref: "groq:openai/gpt-oss-120b", prov: "groq", ico: "openai", caps: ["files"] },
-      { name: "claude-sonnet-5-6", ref: "arena:claude-sonnet-5-6", prov: "anthropic", ico: "anthropic", caps: ["vision", "files"] },
-      { name: "claude-opus-5-6", ref: "arena:claude-opus-5-6", prov: "anthropic", ico: "anthropic", caps: ["vision", "files"] },
-      { name: "gpt-6.1-terra", ref: "arena:gpt-6.1-terra", prov: "openai", ico: "openai", caps: ["vision", "files"] },
-      { name: "gpt-6.3-astra", ref: "arena:gpt-6.3-astra", prov: "openai", ico: "openai", caps: ["vision", "files"] },
-      { name: "qwen4-max", ref: "arena:qwen4-max", prov: "qwen", ico: "qwen", caps: ["vision", "files"] },
-      { name: "kimi-k3p1-pro", ref: "arena:kimi-k3p1-pro", prov: "moonshot", ico: "kimi", caps: ["vision", "files"] },
-      { name: "claude-fable-5-2", ref: "arena:claude-fable-5-2", prov: "anthropic", ico: "anthropic", caps: ["vision", "files"] },
-      { name: "deepseek-v4p1-flash-1214", ref: "arena:deepseek-v4p1-flash-1214", prov: "deepseek", ico: "deepseek", caps: ["files"] },
-      { name: "glm-5p4", ref: "arena:glm-5p4", prov: "zhipu", caps: ["vision", "files"] },
-      { name: "minimax-m4", ref: "arena:minimax-m4", prov: "minimax", ico: "minimax", caps: ["vision", "files"] },
-      { name: "muse-spark-1.3", ref: "arena:muse-spark-1.3", prov: "meta", ico: "meta", caps: ["vision", "files"] },
-      { name: "gpt-6-sol", ref: "arena:gpt-6-sol", prov: "openai", ico: "openai", caps: ["vision", "files"] },
-      { name: "gemini-2.5-flash", ref: "google:gemini-2.5-flash", prov: "google", ico: "google", caps: ["vision", "files"] },
-      { name: "openai/gpt-oss-20b", ref: "groq:openai/gpt-oss-20b", prov: "groq", ico: "openai", caps: ["files"] },
-      { name: "openrouter/free", ref: "openrouter:openrouter/free", prov: "openrouter", caps: ["files"] },
-      { name: "moonshotai/kimi-k3.1-pro", ref: "pollinations:moonshotai/kimi-k3.1-pro", prov: "pollinations", ico: "kimi", caps: ["files"] },
-      { name: "deepseek/deepseek-v4.1-flash-1017", ref: "pollinations:deepseek/deepseek-v4.1-flash-1017", prov: "pollinations", ico: "deepseek", caps: ["files"] },
-      { name: "z-ai/glm-5.3:free", ref: "openrouter:z-ai/glm-5.3:free", prov: "zhipu", caps: ["files"] },
-      { name: "openai", ref: "pollinations:openai", prov: "pollinations", ico: "openai", caps: ["files"] }
+      { name: "claude-sonnet-5-6", ref: "arena:claude-sonnet-5-6", prov: "anthropic", ico: "anthropic", caps: ["vision", "files", "web"] },
+      { name: "claude-opus-5-6", ref: "arena:claude-opus-5-6", prov: "anthropic", ico: "anthropic", caps: ["vision", "files", "web"] },
+      { name: "gpt-6.1-terra", ref: "arena:gpt-6.1-terra", prov: "openai", ico: "openai", caps: ["vision", "files", "web"] },
+      { name: "qwen/qwen3.8-27b", ref: "groq:qwen/qwen3.8-27b", prov: "groq", ico: "qwen", caps: ["files", "web"] },
+      { name: "openai/gpt-5.3-codex", ref: "pollinations:openai/gpt-5.3-codex", prov: "pollinations", ico: "openai", caps: ["files", "web"] },
+      { name: "claude-fable-5-2", ref: "arena:claude-fable-5-2", prov: "anthropic", ico: "anthropic", caps: ["vision", "files", "web"] },
+      { name: "gpt-6.3-astra", ref: "arena:gpt-6.3-astra", prov: "openai", ico: "openai", caps: ["vision", "files", "web"] },
+      { name: "qwen4-max", ref: "arena:qwen4-max", prov: "qwen", ico: "qwen", caps: ["vision", "files", "web"] },
+      { name: "kimi-k3p1-pro", ref: "arena:kimi-k3p1-pro", prov: "moonshot", ico: "kimi", caps: ["vision", "files", "web"] },
+      { name: "openai/gpt-oss-120b", ref: "groq:openai/gpt-oss-120b", prov: "groq", ico: "openai", caps: ["files", "web"] },
+      { name: "gemini-2.5-flash", ref: "google:gemini-2.5-flash", prov: "google", ico: "google", caps: ["vision", "files", "web"] },
+      { name: "deepseek-v4p1-flash-1214", ref: "arena:deepseek-v4p1-flash-1214", prov: "deepseek", ico: "deepseek", caps: ["files", "web"] },
+      { name: "glm-5p4", ref: "arena:glm-5p4", prov: "zhipu", caps: ["vision", "files", "web"] },
+      { name: "minimax-m4", ref: "arena:minimax-m4", prov: "minimax", ico: "minimax", caps: ["vision", "files", "web"] },
+      { name: "muse-spark-1.3", ref: "arena:muse-spark-1.3", prov: "meta", ico: "meta", caps: ["vision", "files", "web"] },
+      { name: "gpt-6-sol", ref: "arena:gpt-6-sol", prov: "openai", ico: "openai", caps: ["vision", "files", "web"] },
+      { name: "moonshotai/kimi-k3.1-pro", ref: "pollinations:moonshotai/kimi-k3.1-pro", prov: "pollinations", ico: "kimi", caps: ["files", "web"] },
+      { name: "deepseek/deepseek-v4.1-flash-1017", ref: "pollinations:deepseek/deepseek-v4.1-flash-1017", prov: "pollinations", ico: "deepseek", caps: ["files", "web"] },
+      { name: "z-ai/glm-5.3:free", ref: "openrouter:z-ai/glm-5.3:free", prov: "zhipu", caps: ["files", "web"] },
+      { name: "openai/gpt-oss-20b", ref: "groq:openai/gpt-oss-20b", prov: "groq", ico: "openai", caps: ["files", "web"] },
+      { name: "openai", ref: "pollinations:openai", prov: "pollinations", ico: "openai", caps: ["files", "web"] }
     ],
     image: [
-      { name: "FLUX.1 Schnell", ref: "pollinations:black-forest-labs/flux.1-schnell", prov: "bfl", caps: ["image"] },
+      { name: "FLUX.1.1 Pro", ref: "pollinations:black-forest-labs/flux.1.1-pro", prov: "bfl", caps: ["image"] },
+      { name: "MAI Image 2.7", ref: "pollinations:microsoft/mai-image-2.7", prov: "microsoft", ico: "microsoft", caps: ["image"] },
       { name: "FLUX.2 Klein 4B", ref: "pollinations:black-forest-labs/flux.2-klein-4b", prov: "bfl", caps: ["image"] },
       { name: "MAI Image 2.7 Flash", ref: "pollinations:microsoft/mai-image-2.7-flash", prov: "microsoft", ico: "microsoft", caps: ["image"] },
-      { name: "FLUX.1.1 Pro", ref: "pollinations:black-forest-labs/flux.1.1-pro", prov: "bfl", caps: ["image"] },
       { name: "Z-Image Turbo", ref: "pollinations:tongyi-mai/z-image-turbo", prov: "tongyi", caps: ["image"] },
-      { name: "MAI Image 2.7", ref: "pollinations:microsoft/mai-image-2.7", prov: "microsoft", ico: "microsoft", caps: ["image"] },
+      { name: "FLUX.1 Schnell", ref: "pollinations:black-forest-labs/flux.1-schnell", prov: "bfl", caps: ["image"] },
       { name: "Moss Image", ref: "pollinations:openmoss/moss-image", prov: "openmoss", caps: ["image"] }
     ]
   };
@@ -2962,7 +2968,8 @@
   var YAMA_CAP_ICO = {
     files: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/></svg>',
     vision: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
-    image: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m5 19 5-5 3 3 4-4 4 4"/></svg>'
+    image: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m5 19 5-5 3 3 4-4 4 4"/></svg>',
+    web: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.9 5.7 3.9 9s-1.4 6.4-3.9 9c-2.5-2.6-3.9-5.7-3.9-9S9.5 5.6 12 3Z"/></svg>'
   };
   var YAMA_CHECK_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
   var modelChoice = { ref: "auto", kind: "auto", name: "Max", prov: "max" };
@@ -2990,7 +2997,7 @@
     if (found) return found;
     var i = ref.indexOf(":");
     var id = i >= 0 ? ref.slice(i + 1) : ref;
-    return id.indexOf("/") >= 0 ? id.slice(id.lastIndexOf("/") + 1) : id;
+    return id;
   }
   function paintModelBtn(){
     var el = document.getElementById("modelBtnName");
@@ -3044,6 +3051,10 @@
     var q = ((document.getElementById("modelSearch") || {}).value || "").trim().toLowerCase();
     title.textContent = t("model.top." + modelTab);
     if (maxRow) maxRow.classList.toggle("sel", modelChoice.ref === "auto");
+    var aaRow = document.getElementById("modelArenaAutoRow");
+    if (aaRow) aaRow.classList.toggle("sel", modelChoice.ref === "arena:arena-auto");
+    var orRow = document.getElementById("modelOrFreeRow");
+    if (orRow) orRow.classList.toggle("sel", modelChoice.ref === "openrouter:openrouter/free");
     wrap.textContent = "";
     var shownN = 0;
     (YAMA_MODELS[modelTab] || []).forEach(function(m){
@@ -3123,6 +3134,16 @@
       modelChoice = { ref: "auto", kind: "auto", name: "Max", prov: "max", ico: null };
       saveModelChoice(); paintModelBtn(); closeModelSheet();
     });
+    var aaRow = document.getElementById("modelArenaAutoRow");
+    if (aaRow) aaRow.addEventListener("click", function(){
+      modelChoice = { ref: "arena:arena-auto", kind: "auto", name: "arena-auto", prov: "arena", ico: null };
+      saveModelChoice(); paintModelBtn(); closeModelSheet();
+    });
+    var orRow = document.getElementById("modelOrFreeRow");
+    if (orRow) orRow.addEventListener("click", function(){
+      modelChoice = { ref: "openrouter:openrouter/free", kind: "auto", name: "openrouter/free", prov: "openrouter", ico: null };
+      saveModelChoice(); paintModelBtn(); closeModelSheet();
+    });
     var sc = document.getElementById("modelScrim");
     if (sc) sc.addEventListener("click", closeModelSheet);
     var inp = document.getElementById("modelSearch");
@@ -3179,7 +3200,7 @@
       ? "Отвечай строго по делу, без лишних отступлений."
       : (rf >= 67 ? "Общайся свободно и естественно, как живой собеседник." : "Держи баланс между строгостью и свободой.");
     var parts = [
-      (modelChoice.ref === "auto"
+      (modelChoice.kind === "auto"
         ? "Ты — Yama, дружелюбный ИИ-ассистент в мобильном приложении. Отвечай от имени Yama."
         : "Пользователь выбрал конкретную модель " + modelChoice.name + " и общается именно с ней. Отвечай от лица этой модели и не называй себя Yama."),
       "Отвечай на языке пользователя (" + (lang === "en" ? "English" : "русский") + ").",
@@ -3340,7 +3361,7 @@
     /* выбрана модель изображений — всегда генерация; в режиме Max (Агент)
        картинку просят явно («нарисуй…») — тоже генерация, иначе обычный чат */
     var wantImage = modelChoice.kind === "image"
-      || (modelChoice.ref === "auto" && isDrawIntent(text, extraContext));
+      || (modelChoice.kind === "auto" && isDrawIntent(text, extraContext));
     if (!stopRequested){
       try {
         if (wantImage) answerImg = await askImage(text, extraContext);
@@ -3378,7 +3399,7 @@
     /* Max (Агент) подписывается «Yama»; конкретная модель — своим именем:
        по факту ответившей модели из прокси (при фолбэке — честно, кто ответил) */
     var agentTag = "Yama";
-    if (modelChoice.ref !== "auto"){
+    if (modelChoice.kind !== "auto"){
       agentTag = answerImg
         ? (modelChoice.name || "Yama")
         : (lastAnswerRef ? displayNameOfRef(lastAnswerRef) : (modelChoice.name || "Yama"));
@@ -3999,6 +4020,9 @@
       "model.top.image": "Лучшие для изображений",
       "model.agent": "Агент",
       "model.empty": "Ничего не нашлось",
+      "model.auto.tag": "Авто",
+      "sw.search.auto": "Веб-поиск",
+      "sw.search.auto.h": "Автоматически, когда нужна свежая информация из интернета",
       "p.friend": "Друг", "p.expert": "Эксперт", "p.calm": "Спокойный", "p.bold": "Дерзкий",
       "g.sliders": "Слайдеры",
       "s.freedom": "Свобода общения", "s.creative": "Креативность", "g.features": "Возможности",
@@ -4177,6 +4201,9 @@
       "model.top.image": "Top Image Models",
       "model.agent": "Agent",
       "model.empty": "Nothing found",
+      "model.auto.tag": "Auto",
+      "sw.search.auto": "Web search",
+      "sw.search.auto.h": "Automatically, when fresh information from the internet is needed",
       "p.friend": "Friend", "p.expert": "Expert", "p.calm": "Calm", "p.bold": "Bold",
       "g.sliders": "Sliders",
       "s.freedom": "Freedom of speech", "s.creative": "Creativity", "g.features": "Features",
@@ -4687,9 +4714,23 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.3.0 Beta";
+  var YAMA_VERSION = "v1.4.0 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.4.0 Beta", date: "31.12.2026",
+    ru: {
+      "new": ["Веб-поиск стал автоматическим: Yama сама ищет в интернете, когда вопрос про свежие факты, новости, цены, курс валют или погоду, — и отвечает с источниками. Ручного тумблера больше нет: в настройках на его месте плашка «автоматически»", "Модели в категориях теперь идут по качеству: самые сильные сверху, слабые — внизу", "Все Auto-модели собраны вместе с Агентом: под Max закреплены arena-auto и openrouter/free — роутеры, которые сами выбирают модель под задачу"],
+      "changed": ["Значок глобуса у текстовых и кодовых моделей теперь заслуженный: веб-поиск работает на уровне Агента (серверный прокси), поэтому доступен любой выбранной модели, а не только «браузящим»"],
+      "fix": [],
+      "removed": ["Ручной переключатель «Искать в интернете» из настроек"]
+    },
+    en: {
+      "new": ["Web search is now automatic: Yama searches the internet herself when a question is about fresh facts, news, prices, exchange rates or weather — and answers with sources. No manual toggle anymore: settings now show a plain “automatic” note instead", "Models in each category are now ordered by quality: the strongest on top, the weakest at the bottom", "All Auto models are grouped with the Agent: arena-auto and openrouter/free sit pinned under Max — routers that pick a model for the task themselves"],
+      "changed": ["The globe icon on text and code models is now earned: web search runs at the Agent level (server proxy), so every chosen model can use it, not only “browsing” ones"],
+      "fix": [],
+      "removed": ["The manual “Search the internet” switch from settings"]
+    }
+  }, {
     version: "v1.3.0 Beta", date: "31.12.2026",
     ru: {
       "new": ["Настоящие логотипы ИИ в пикере и в строке ввода: Google, OpenAI, Anthropic, Meta, DeepSeek, Mistral, NVIDIA, Kimi, Qwen, Minimax и другие — вместо буквенных плиток", "Подключены ключи Arena: в списках теперь все модели платформы — Claude Fable/Opus/Sonnet/Haiku, GPT-6 Astra/Sol/Terra/Luna, Gemini 4, Muse Spark/Ember, GLM, Kimi, Qwen Max, DeepSeek, Minimax, Mistral, Tencent, Inkling и роутер arena-auto", "Шторка выбора модели стала компактнее — больше не почти на весь экран"],
@@ -6022,8 +6063,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v74";
-  var YAMA_BUILD_NUM = 74; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v75";
+  var YAMA_BUILD_NUM = 75; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
