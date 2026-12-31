@@ -885,6 +885,7 @@
       font:inherit;font-size:14px;cursor:pointer;transition:background .15s ease,color .15s ease;
     }
     .seg button.active{background:var(--seg-on);color:var(--text);font-weight:600}
+    #genderSeg button{flex:1 1 0;min-width:0;padding-left:6px;padding-right:6px;white-space:nowrap;overflow:hidden;text-overflow:clip}
     .sheet-hint{margin:10px 2px 0;font-size:12px;line-height:1.5;color:var(--muted-2)}
     .profile-name{
       display:block;width:100%;box-sizing:border-box;margin:0 0 3px;padding:0 0 2px;
@@ -1515,6 +1516,7 @@
         <div class="seg" id="genderSeg">
           <button type="button" data-gender="m" data-i18n="gender.m">Мужской</button>
           <button type="button" data-gender="f" data-i18n="gender.f">Женский</button>
+          <button type="button" data-gender="a" data-i18n="gender.a">Автоматически</button>
         </div>
         <p class="sheet-hint" data-i18n="gender.hint">Яма говорит о себе в выбранном роде, а как обращаться к вам — поймёт сама по ходу беседы.</p>
 
@@ -3067,7 +3069,7 @@
       "a11y.scroll.h": "Сразу показывать новое сообщение",
       "sec.gender": "Род Агента",
       "gender.m": "Мужской",
-      "gender.f": "Женский",
+      "gender.f": "Женский", "gender.a": "Автоматически",
       "gender.hint": "Яма говорит о себе в выбранном роде, а как обращаться к вам — поймёт сама по ходу беседы.",
       "crop.title": "Фото профиля",
       "crop.sub": "Двигай фото пальцем и подгони масштаб — в круге видно, как будет выглядеть аватар.",
@@ -3235,7 +3237,7 @@
       "a11y.scroll.h": "Jump to your new message",
       "sec.gender": "Agent gender",
       "gender.m": "Male",
-      "gender.f": "Female",
+      "gender.f": "Female", "gender.a": "Automatic",
       "gender.hint": "Yama speaks in the chosen gender and will figure out how to address you along the way.",
       "crop.title": "Profile photo",
       "crop.sub": "Drag the photo and adjust the zoom — the circle shows how your avatar will look.",
@@ -3792,9 +3794,23 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.0.1 Beta";
+  var YAMA_VERSION = "v1.0.2 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.0.2 Beta", date: "31.12.2026",
+    ru: {
+      "new": ["Род Агента: вариант «Автоматически» — Яма обращается к вам без привязки к полу"],
+      "changed": ["По умолчанию род Агента — «Автоматически», как было до появления выбора"],
+      "fix": [],
+      "removed": []
+    },
+    en: {
+      "new": ["Agent gender: “Automatic” option — Yama addresses you without tying it to gender"],
+      "changed": ["Agent gender now defaults to “Automatic”, as before the choice existed"],
+      "fix": [],
+      "removed": []
+    }
+  }, {
     version: "v1.0.1 Beta", date: "31.12.2026",
     ru: {
       "new": ["Версия в боковом меню открывает окно «Что нового» в любой момент", "Кнопка «Обновить» и зелёная версия, когда выходит новая сборка"],
@@ -4599,7 +4615,7 @@
         fontSize: typeof (appState || {}).fs === "number" ? appState.fs : 2,
         sticky: !!(appState || {}).sticky,
         scroll: (appState || {}).scroll !== false,
-        agentGender: (appState || {}).gender || "f"
+        agentGender: (appState || {}).gender || "a"
       }));
     } catch(e){}
   }
@@ -4645,7 +4661,7 @@
     if (typeof s.fontSize === "number" && s.fontSize >= 0 && s.fontSize <= 4) appState.fs = Math.round(s.fontSize);
     if (typeof s.sticky === "boolean") appState.sticky = s.sticky;
     if (typeof s.scroll === "boolean") appState.scroll = s.scroll;
-    if (typeof s.agentGender === "string" && (s.agentGender === "m" || s.agentGender === "f")) appState.gender = s.agentGender;
+    if (typeof s.agentGender === "string" && (s.agentGender === "m" || s.agentGender === "f" || s.agentGender === "a")) appState.gender = s.agentGender;
     if (typeof applyAppearance === "function") applyAppearance();
     /* старые поля из прошлой версии: подтягиваем в «О себе», чтобы ничего не потерялось */
     if (!s.about && (s.topics || s.ban) && document.getElementById("memAbout")){
@@ -4655,7 +4671,7 @@
   /* ---------- «Внешний вид»: размер текста, шрифт, тема, акцент, спец. возможности, род Агента ---------- */
   var FS_STEPS = [0.9, 0.95, 1, 1.1, 1.2];
   var FS_LABELS = ["90%", "95%", "100%", "110%", "120%"];
-  var appState = { theme: "dark", font: "serif", fs: 2, sticky: false, scroll: true, gender: "f" };
+  var appState = { theme: "dark", font: "serif", fs: 2, sticky: false, scroll: true, gender: "a" };
   function applyAppearance(){
     var root = document.documentElement;
     var t = appState.theme;
@@ -4693,7 +4709,7 @@
     b.addEventListener("click", function(){ appState.theme = b.getAttribute("data-theme") || "dark"; applyAppearance(); saveSettings(); });
   });
   $$("#genderSeg button").forEach(function(b){
-    b.addEventListener("click", function(){ appState.gender = b.getAttribute("data-gender") === "m" ? "m" : "f"; applyAppearance(); saveSettings(); });
+    b.addEventListener("click", function(){ appState.gender = ["m","f","a"].indexOf(b.getAttribute("data-gender")) >= 0 ? b.getAttribute("data-gender") : "a"; applyAppearance(); saveSettings(); });
   });
   var swStEl = document.getElementById("swSticky");
   if (swStEl) swStEl.addEventListener("change", function(){ appState.sticky = !!swStEl.checked; applyAppearance(); saveSettings(); });
@@ -4843,7 +4859,7 @@
     var n = document.getElementById("memName"), a = document.getElementById("memAbout");
     if (n) n.value = "";
     if (a) a.value = "";
-    appState.gender = "f";
+    appState.gender = "a";
     if (typeof applyAppearance === "function") applyAppearance();
     if (typeof paintProfile === "function") paintProfile();
     saveSettings();
@@ -4902,7 +4918,7 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v58";
+  var YAMA_BUILD_SW = "yama-pwa-v59";
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
     var reloadingForUpdate = false;
