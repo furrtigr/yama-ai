@@ -622,20 +622,16 @@
 
     /* поповер строки чата */
     .row-menu{
-      position:fixed;z-index:70;min-width:214px;padding:6px;border-radius:15px;
-      background:#2c2c2c;border:1px solid rgba(255,255,255,.12);
-      box-shadow:0 20px 48px rgba(0,0,0,.6);
+      position:fixed;z-index:70;min-width:196px;padding:5px;border-radius:14px;
+      background:#1f1f1f;border:1px solid rgba(255,255,255,.14);
+      box-shadow:0 18px 44px rgba(0,0,0,.55);
       animation:popIn .16s cubic-bezier(.2,.9,.3,1);
     }
     .row-menu[hidden]{display:none}
-    .row-menu-head{
-      padding:9px 12px 8px;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-      border-bottom:1px solid rgba(255,255,255,.07);margin-bottom:4px;
-    }
     .row-menu button{
-      display:flex;align-items:center;gap:12px;width:100%;height:46px;padding:0 12px;
-      border:0;border-radius:11px;background:none;color:var(--text);
-      font:inherit;font-size:15.5px;text-align:left;cursor:pointer;
+      display:flex;align-items:center;gap:12px;width:100%;height:44px;padding:0 12px;
+      border:0;border-radius:10px;background:none;color:var(--text);
+      font:inherit;font-size:15px;text-align:left;cursor:pointer;
     }
     @media (hover:hover) and (pointer:fine){.row-menu button:hover{background:rgba(255,255,255,.07)}}
     .row-menu button svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -699,7 +695,8 @@
       -webkit-tap-highlight-color:transparent;transition:background .15s ease,transform .15s ease;
     }
     .chat-head-arrow[hidden]{display:none}
-    .chat-head-arrow svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+    .chat-head-arrow svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s ease}
+    .chat-head-arrow.open svg{transform:rotate(180deg)}
     .chat-head-arrow:active{transform:scale(.92);background:rgba(255,255,255,.07)}
     .chat-status{flex:0 0 auto;width:16px;height:16px;position:relative;display:grid;place-items:center}
     .chat-status[hidden]{display:none}
@@ -1393,7 +1390,6 @@
 
 <!-- меню строки чата: переименовать / удалить -->
 <div class="row-menu" id="rowMenu" hidden role="menu">
-  <div class="row-menu-head" id="rowMenuHead"></div>
   <button type="button" id="rowRename" role="menuitem">
     <svg viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Z"/><path d="M13.5 6.5l3 3"/></svg>
     <span data-i18n="menu.rename">Переименовать</span>
@@ -2022,11 +2018,9 @@
   }
 
   /* ---- меню строки чата ---- */
-  function closeRowMenu(){ rowMenu.hidden = true; menuChat = null; }
+  function closeRowMenu(){ rowMenu.hidden = true; menuChat = null; if (chatHeadArrow) chatHeadArrow.classList.remove("open"); }
   function openRowMenu(btn, chat){
     menuChat = chat;
-    var head = $("#rowMenuHead");
-    if (head) head.textContent = chatTitleOf(chat);
     rowMenu.hidden = false;
     var r = btn.getBoundingClientRect();
     var mw = rowMenu.offsetWidth, mh = rowMenu.offsetHeight;
@@ -2045,6 +2039,7 @@
       if (!c) return;
       if (menuChat === c && !rowMenu.hidden){ closeRowMenu(); return; }
       openRowMenu(chatHeadArrow, c);
+      chatHeadArrow.classList.add("open");
     });
   }
   document.addEventListener("click", function(e){
