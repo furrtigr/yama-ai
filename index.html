@@ -736,7 +736,8 @@
       animation:sheetUp .26s cubic-bezier(.22,.9,.28,1);
       padding-bottom:env(safe-area-inset-bottom,0px);
     }
-    .sheet.dragging{animation:none;transition:none}
+    .sheet.dragging{animation:none;transition:none;box-shadow:none;will-change:transform}
+    .sheet.dragging .sheet-body{overflow:hidden}
     .sheet.settling{transition:transform .24s cubic-bezier(.22,.9,.28,1)}
     @keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
     .sheet-grab{flex:0 0 auto;padding:10px 0 6px;display:grid;place-items:center;touch-action:none;cursor:grab}
@@ -760,9 +761,10 @@
     }
     .sheet-tab.active{background:#2f2f2f;color:var(--text)}
     .sheet-body{flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;padding:2px 18px 26px;border-top:1px solid rgba(255,255,255,.07)}
-    .sheet-panel{display:none;contain:layout style paint}
-    .sheet-panel.active{display:block;opacity:0;will-change:opacity}
-    .sheet-panel.active.shown{opacity:1;transition:opacity .16s ease-out;will-change:auto}
+    .sheet-panel{display:none;contain:layout paint}
+    .sheet-panel.active{display:block}
+    .sheet-panel.active.enter{animation:panelIn .26s cubic-bezier(.22,.9,.28,1) both;will-change:transform,opacity}
+    @keyframes panelIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
     .sheet-panel .screen{padding:0;max-width:none}
     .sheet-panel .screen-head{display:none}
     .sheet-panel .group-title{margin:20px 0 8px;font-size:11px;letter-spacing:.7px}
@@ -807,6 +809,59 @@
     }
     .profile-name::placeholder{color:var(--muted-2);font-weight:500}
     .profile-name:focus{border-bottom-color:rgba(255,255,255,.24)}
+
+    /* карточка «Стиль и тон» как в ChatGPT */
+    .tone-card{
+      border:1px solid rgba(255,255,255,.08);border-radius:16px;background:rgba(255,255,255,.03);
+      overflow:hidden;margin:0 0 12px;
+    }
+    .tone-head{
+      width:100%;display:flex;align-items:center;gap:10px;min-height:56px;padding:0 15px;
+      background:none;border:0;color:var(--text);font:inherit;cursor:pointer;text-align:left;
+      -webkit-tap-highlight-color:transparent;
+    }
+    .tone-head:active{background:rgba(255,255,255,.04)}
+    .tone-title{font-size:14.5px;font-weight:600}
+    .tone-val{margin-left:auto;font-size:13.5px;color:var(--muted-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:54%}
+    .tone-head .chev{width:17px;height:17px;flex:0 0 auto;color:var(--muted-2);transition:transform .24s cubic-bezier(.32,.72,.24,1)}
+    .tone-card.open .tone-head .chev{transform:rotate(180deg)}
+    .tone-drop{display:grid;grid-template-rows:0fr;transition:grid-template-rows .26s cubic-bezier(.32,.72,.24,1)}
+    .tone-card.open .tone-drop{grid-template-rows:1fr}
+    .tone-drop-in{overflow:hidden;min-height:0}
+
+    .tone-row{
+      display:flex;align-items:center;justify-content:space-between;gap:14px;
+      min-height:56px;padding:0 15px;border-top:1px solid rgba(255,255,255,.07);
+      font-size:14.5px;color:var(--text);
+    }
+    .tri{
+      --kw:24px;--kp:4px;
+      position:relative;flex:0 0 auto;width:106px;height:32px;padding:0;cursor:pointer;
+      border-radius:99px;background:#3b3b3b;border:1px solid rgba(255,255,255,.1);
+      -webkit-tap-highlight-color:transparent;touch-action:manipulation;box-sizing:border-box;
+    }
+    .tri-fill{
+      position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:#ededed;
+      transition:width .26s cubic-bezier(.32,.72,.24,1);
+    }
+    .tri-dots{position:absolute;inset:0;pointer-events:none}
+    .tri-dots b{
+      position:absolute;top:50%;width:4px;height:4px;margin-top:-2px;border-radius:50%;
+      background:rgba(0,0,0,.45);
+    }
+    .tri-dots b:nth-child(1){left:calc(var(--kp) + var(--kw) / 2 - 2px)}
+    .tri-dots b:nth-child(2){left:calc(50% - 2px)}
+    .tri-dots b:nth-child(3){left:calc(100% - var(--kp) - var(--kw) / 2 - 2px)}
+    .tri-knob{
+      position:absolute;top:50%;left:var(--kp);width:var(--kw);height:var(--kw);margin-top:calc(var(--kw) / -2);
+      border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.26);
+      transition:left .26s cubic-bezier(.32,.72,.24,1);
+    }
+    .tri[data-val="1"] .tri-knob{left:calc(50% - var(--kw) / 2)}
+    .tri[data-val="2"] .tri-knob{left:calc(100% - var(--kp) - var(--kw))}
+    .tri[data-val="0"] .tri-fill{width:0}
+    .tri[data-val="1"] .tri-fill{width:50%}
+    .tri[data-val="2"] .tri-fill{width:100%}
 
     /* компактные сворачивающиеся строки настроек */
     .acc{border:1px solid rgba(255,255,255,.08);border-radius:16px;background:rgba(255,255,255,.03);overflow:hidden;margin:0 0 10px}
@@ -1021,14 +1076,14 @@
 
         <div class="sheet-sec" data-i18n="g.tone">Характер</div>
 
-        <div class="acc" id="accTone">
-          <button class="acc-head" type="button" aria-expanded="false">
-            <span class="acc-title" data-i18n="tone.title">Стиль и тон</span>
-            <span class="acc-val" id="toneVal" data-i18n="t.def">По умолчанию</span>
+        <div class="tone-card">
+          <button class="tone-head" id="toneHead" type="button" aria-expanded="false">
+            <span class="tone-title" data-i18n="tone.title">Стиль и тон</span>
+            <span class="tone-val" id="toneVal" data-i18n="t.def">По умолчанию</span>
             <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
           </button>
-          <div class="acc-body">
-            <div class="acc-inner" id="toneList">
+          <div class="tone-drop" id="toneDrop">
+            <div class="tone-drop-in" id="toneList">
               <button class="acc-opt on" type="button" data-tone="default"><span data-i18n="t.def">По умолчанию</span><svg class="tick" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg></button>
               <button class="acc-opt" type="button" data-tone="pro"><span data-i18n="t.pro">Профессиональный</span><svg class="tick" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg></button>
               <button class="acc-opt" type="button" data-tone="friendly"><span data-i18n="t.friendly">Дружелюбный</span><svg class="tick" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg></button>
@@ -1037,6 +1092,23 @@
               <button class="acc-opt" type="button" data-tone="efficient"><span data-i18n="t.efficient">Эффективный</span><svg class="tick" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg></button>
               <button class="acc-opt" type="button" data-tone="cynical"><span data-i18n="t.cynical">Циничный</span><svg class="tick" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg></button>
             </div>
+          </div>
+
+          <div class="tone-row">
+            <span data-i18n="tri.warm">Дружелюбие</span>
+            <button class="tri" type="button" data-tri="warm" data-val="1" role="slider" aria-valuemin="0" aria-valuemax="2" aria-valuenow="1" aria-label="Дружелюбие"><i class="tri-fill"></i><i class="tri-dots"><b></b><b></b><b></b></i><i class="tri-knob"></i></button>
+          </div>
+          <div class="tone-row">
+            <span data-i18n="tri.excite">Энтузиазм</span>
+            <button class="tri" type="button" data-tri="excite" data-val="1" role="slider" aria-valuemin="0" aria-valuemax="2" aria-valuenow="1" aria-label="Энтузиазм"><i class="tri-fill"></i><i class="tri-dots"><b></b><b></b><b></b></i><i class="tri-knob"></i></button>
+          </div>
+          <div class="tone-row">
+            <span data-i18n="tri.lists">Заголовки и списки</span>
+            <button class="tri" type="button" data-tri="lists" data-val="2" role="slider" aria-valuemin="0" aria-valuemax="2" aria-valuenow="2" aria-label="Заголовки и списки"><i class="tri-fill"></i><i class="tri-dots"><b></b><b></b><b></b></i><i class="tri-knob"></i></button>
+          </div>
+          <div class="tone-row">
+            <span data-i18n="tri.emoji">Эмодзи</span>
+            <button class="tri" type="button" data-tri="emoji" data-val="1" role="slider" aria-valuemin="0" aria-valuemax="2" aria-valuenow="1" aria-label="Эмодзи"><i class="tri-fill"></i><i class="tri-dots"><b></b><b></b><b></b></i><i class="tri-knob"></i></button>
           </div>
         </div>
 
@@ -1064,33 +1136,6 @@
           <div class="control-row"><label for="rLength" data-i18n="s.length">Длина ответов</label><output id="oLength"></output></div>
           <input type="range" id="rLength" min="0" max="100" value="45">
           <small data-i18n="s.length.h">Коротко и по делу — или развёрнуто, с деталями.</small>
-        </div>
-
-        <div class="sheet-sec" data-i18n="g.features">Возможности</div>
-
-        <div class="acc" id="accFeat">
-          <button class="acc-head" type="button" aria-expanded="false">
-            <span class="acc-title" data-i18n="feat.title">Поиск, голос и Enter</span>
-            <span class="pill-soon" data-i18n="st.soon">Скоро</span>
-            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-          </button>
-          <div class="acc-body">
-            <div class="acc-inner">
-              <label class="switch-row">
-                <span class="sw-text"><strong data-i18n="sw.search">Искать в интернете</strong><span data-i18n="sw.search.h">Свежие факты с источниками, когда это нужно задаче</span></span>
-                <span class="switch"><input type="checkbox" id="swSearch" checked><i></i></span>
-              </label>
-              <label class="switch-row">
-                <span class="sw-text"><strong data-i18n="sw.voice">Голосовые ответы</strong><span data-i18n="sw.voice.h">Яма озвучивает ответы вслух</span></span>
-                <span class="switch"><input type="checkbox" id="swVoice"><i></i></span>
-              </label>
-              <label class="switch-row">
-                <span class="sw-text"><strong data-i18n="sw.enter">Отправка по Enter</strong><span data-i18n="sw.enter.h">На телефоне выключено: Enter ставит новую строку. Включи, если отправляешь с физической клавиатуры</span></span>
-                <span class="switch"><input type="checkbox" id="swEnter"><i></i></span>
-              </label>
-              <p class="acc-note" data-i18n="feat.note">Переключатели запоминаются сразу, а поиск и голос заработают, когда подключим модели.</p>
-            </div>
-          </div>
         </div>
 
         <div class="group-title" data-i18n="g.app">Приложение</div>
@@ -1241,6 +1286,10 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h7M15 7h5M4 12h3M11 12h9M4 17h9M17 17h3"/><circle cx="13" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="15" cy="17" r="2"/></svg>
         <span data-i18n="tab.tune">Настроить Yama</span>
       </button>
+      <button class="sheet-tab" type="button" role="tab" data-tab="features">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z"/></svg>
+        <span data-i18n="tab.features">Возможности</span>
+      </button>
     </div>
     <div class="sheet-body" id="sheetBody">
       <div class="sheet-panel active" id="tab-general" role="tabpanel">
@@ -1276,6 +1325,29 @@
       </div>
       <div class="sheet-panel" id="tab-usage" role="tabpanel"></div>
       <div class="sheet-panel" id="tab-tune" role="tabpanel"></div>
+      <div class="sheet-panel" id="tab-features" role="tabpanel">
+        <div class="sheet-sec" data-i18n="sec.features">Что умеет Яма</div>
+        <div class="acc">
+          <div class="acc-inner">
+            <label class="switch-row">
+              <span class="sw-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.7-3.7"/></svg></span>
+              <span class="sw-text"><strong data-i18n="sw.search">Искать в интернете</strong><span data-i18n="sw.search.h">Свежие факты с источниками, когда это нужно задаче</span></span>
+              <span class="switch"><input type="checkbox" id="swSearch" checked><i></i></span>
+            </label>
+            <label class="switch-row">
+              <span class="sw-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></span>
+              <span class="sw-text"><strong data-i18n="sw.voice">Голосовые ответы</strong><span data-i18n="sw.voice.h">Яма озвучивает ответы вслух</span></span>
+              <span class="switch"><input type="checkbox" id="swVoice"><i></i></span>
+            </label>
+            <label class="switch-row">
+              <span class="sw-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 5v7a4 4 0 0 1-4 4H6"/><path d="m10 12-4 4 4 4"/></svg></span>
+              <span class="sw-text"><strong data-i18n="sw.enter">Отправка по Enter</strong><span data-i18n="sw.enter.h">На телефоне выключено: Enter ставит новую строку. Включи, если отправляешь с физической клавиатуры</span></span>
+              <span class="switch"><input type="checkbox" id="swEnter"><i></i></span>
+            </label>
+          </div>
+        </div>
+        <p class="sheet-hint" data-i18n="feat.note">Переключатели запоминаются сразу, а поиск и голос заработают, когда подключим модели.</p>
+      </div>
     </div>
   </div>
 </div>
@@ -1958,7 +2030,11 @@
             : (name === "tune" ? document.querySelector("#view-tuning .screen") : null);
     if (target && src) target.appendChild(src);
   }
-  function showTab(name){
+  var currentTab = null;
+  function showTab(name, force){
+    /* повторное нажатие на уже открытую вкладку ничего не перерисовывает */
+    if (!force && name === currentTab) return;
+    currentTab = name;
     sheetTabs.forEach(function(b){
       var on = b.getAttribute("data-tab") === name;
       b.classList.toggle("active", on);
@@ -1966,26 +2042,30 @@
     });
     var next = document.getElementById("tab-" + name);
     $$(".sheet-panel").forEach(function(pnl){
-      var on = pnl === next;
-      pnl.classList.remove("shown");
-      pnl.classList.toggle("active", on);
+      pnl.classList.remove("enter");
+      pnl.classList.toggle("active", pnl === next);
     });
     mountTab(name);
     sheetBody.scrollTop = 0;
-    /* отдельным кадром включаем прозрачность — без рывка layout */
-    if (next) requestAnimationFrame(function(){ requestAnimationFrame(function(){ next.classList.add("shown"); }); });
+    if (next){
+      next.classList.add("enter");
+      next.addEventListener("animationend", function once(){
+        next.classList.remove("enter");
+        next.removeEventListener("animationend", once);
+      });
+    }
   }
   var sheetFromDrawer = false;
   function openSettings(tab){
     var name = tab || "general";
     sheetFromDrawer = drawer.classList.contains("open");
     mountTab(name);
-    showTab(name);
+    showTab(name, true);
     closeDrawer();
     settingsSheet.hidden = false;
     sheetPanel.style.transform = "";
     /* тяжёлые вкладки монтируем заранее, чтобы первое переключение не дёргалось */
-    setTimeout(function(){ mountTab("usage"); mountTab("tune"); }, 140);
+    setTimeout(function(){ mountTab("usage"); mountTab("tune"); }, 160);
   }
   function closeSettings(){
     if (typeof saveSettings === "function") saveSettings();
@@ -2008,10 +2088,16 @@
     sheetPanel.classList.add("dragging");
     sheetPanel.classList.remove("settling");
   }
+  var dragQueued = false;
   function dragMove(e){
     if (!dragging) return;
     dragY = Math.max(0, e.clientY - dragStartY);
-    sheetPanel.style.transform = "translateY(" + dragY + "px)";
+    if (dragQueued) return;
+    dragQueued = true;
+    requestAnimationFrame(function(){
+      dragQueued = false;
+      sheetPanel.style.transform = "translate3d(0," + dragY + "px,0)";
+    });
   }
   function dragEnd(){
     if (!dragging) return;
@@ -2176,6 +2262,12 @@
       "tab.general": "Общие",
       "tab.usage": "Использование и лимиты",
       "tab.tune": "Настроить Yama",
+      "tab.features": "Возможности",
+      "sec.features": "Что умеет Яма",
+      "tri.warm": "Дружелюбие",
+      "tri.excite": "Энтузиазм",
+      "tri.lists": "Заголовки и списки",
+      "tri.emoji": "Эмодзи",
       "sec.profile": "Профиль",
       "sec.lang": "Язык интерфейса",
       "btn.photo": "Фото",
@@ -2248,6 +2340,12 @@
       "tab.general": "General",
       "tab.usage": "Usage & limits",
       "tab.tune": "Customize Yama",
+      "tab.features": "Features",
+      "sec.features": "What Yama can do",
+      "tri.warm": "Friendliness",
+      "tri.excite": "Enthusiasm",
+      "tri.lists": "Headings and lists",
+      "tri.emoji": "Emoji",
       "sec.profile": "Profile",
       "sec.lang": "Interface language",
       "btn.photo": "Photo",
@@ -3081,6 +3179,11 @@
         ranges: ranges.map(function(r){ return parseInt(document.getElementById(r.id).value, 10); }),
         preset: act ? act.getAttribute("data-preset") : null,
         tone: (typeof toneOf === "function" ? toneOf() : "default"),
+        tri: (function(){
+          var o = {};
+          $$(".tri").forEach(function(el){ o[el.getAttribute("data-tri")] = parseInt(el.getAttribute("data-val"), 10); });
+          return o;
+        })(),
         search: swS ? swS.checked : true,
         voice: swV ? swV.checked : false,
         enter: swE ? swE.checked : enterToSend,
@@ -3102,6 +3205,10 @@
     });
     if (s.preset) $$(".preset").forEach(function(p){
       p.classList.toggle("active", p.getAttribute("data-preset") === s.preset);
+    });
+    if (s.tri) $$(".tri").forEach(function(el){
+      var v = s.tri[el.getAttribute("data-tri")];
+      if (typeof v === "number") el.setAttribute("data-val", v);
     });
     if (s.tone){
       var to = document.querySelector('#toneList .acc-opt[data-tone="' + s.tone + '"]');
@@ -3153,6 +3260,34 @@
       saveSettings();
     });
   });
+  /* «Стиль и тон»: шапка раскрывает список пресетов вниз */
+  var toneCard = document.querySelector(".tone-card"), toneHead = $("#toneHead");
+  if (toneHead && toneCard){
+    toneHead.addEventListener("click", function(){
+      var open = toneCard.classList.toggle("open");
+      toneHead.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  }
+  /* трёхпозиционные переключатели */
+  function paintTri(el){
+    el.setAttribute("aria-valuenow", el.getAttribute("data-val"));
+  }
+  $$(".tri").forEach(function(el){
+    paintTri(el);
+    el.addEventListener("click", function(ev){
+      var r = el.getBoundingClientRect();
+      var x = (ev.clientX || (r.left + r.width / 2)) - r.left;
+      var v = Math.round((x / r.width) * 2);
+      v = Math.max(0, Math.min(2, v));
+      if (v === parseInt(el.getAttribute("data-val"), 10)){
+        v = (v + 1) % 3;   /* тап по текущей позиции — к следующей */
+      }
+      el.setAttribute("data-val", v);
+      paintTri(el);
+      saveSettings();
+    });
+  });
+
   /* свёрнутые строки настроек */
   $$(".acc").forEach(function(acc){
     var head = acc.querySelector(".acc-head");
@@ -3182,10 +3317,10 @@
       saveSettings();
       /* как в ChatGPT: выбрал — список закрылся */
       setTimeout(function(){
-        var acc = opt.closest(".acc");
+        var acc = opt.closest(".acc") || opt.closest(".tone-card");
         if (acc){
           acc.classList.remove("open");
-          var h = acc.querySelector(".acc-head");
+          var h = acc.querySelector(".acc-head") || acc.querySelector(".tone-head");
           if (h) h.setAttribute("aria-expanded", "false");
         }
       }, 170);
