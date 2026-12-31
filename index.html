@@ -1499,7 +1499,10 @@
     /* снимок ДО отмены анимации: прерывание на полпути продолжается с текущей высоты */
     var cur = tilesSnapshot();
     if (tileAnim){ try { tileAnim.cancel(); } catch(e){} tileAnim = null; }
-    if (instant || motionReduced() || !plusMenu.animate){
+    /* панель «+» разворачивается плавно всегда: при «уменьшении движения» — короче и без каскада,
+       но без мгновенного прыжка композера */
+    var rm = motionReduced();
+    if (instant || !plusMenu.animate){
       cancelTileItems(); clearTilesInline(); plusMenu.hidden = !open; return;
     }
     if (open){
@@ -1513,7 +1516,7 @@
       var openAnim = plusMenu.animate([
         { height: cur.h + "px", marginTop: cur.m + "px", opacity: cur.o },
         { height: targetH + "px", marginTop: targetM + "px", opacity: 1 }
-      ], { duration: 200 + Math.min(180, dh * 1.5), easing: "cubic-bezier(.32,.72,.24,1)", fill: "forwards" });
+      ], { duration: rm ? 170 : 200 + Math.min(180, dh * 1.5), easing: "cubic-bezier(.32,.72,.24,1)", fill: "forwards" });
       tileAnim = openAnim;
       openAnim.onfinish = function(){
         try { openAnim.cancel(); } catch(e){}
@@ -1521,7 +1524,7 @@
       };
       /* плитки въезжают каскадом, когда панель разворачивается из закрытого состояния */
       cancelTileItems();
-      if (wasHidden || cur.h < 8){
+      if (!rm && (wasHidden || cur.h < 8)){
         $$("#plusMenu > .sheet-item").forEach(function(el, i){
           el._tileAnim = el.animate([
             { opacity: 0, transform: "translateY(10px) scale(.96)" },
@@ -1537,7 +1540,7 @@
       var closeAnim = plusMenu.animate([
         { height: cur.h + "px", marginTop: cur.m + "px", opacity: cur.o },
         { height: "0px", marginTop: "0px", opacity: 0 }
-      ], { duration: 140 + Math.min(120, cur.h * 1.1), easing: "cubic-bezier(.4,.1,.6,1)", fill: "forwards" });
+      ], { duration: rm ? 140 : 140 + Math.min(120, cur.h * 1.1), easing: "cubic-bezier(.4,.1,.6,1)", fill: "forwards" });
       tileAnim = closeAnim;
       closeAnim.onfinish = function(){
         try { closeAnim.cancel(); } catch(e){}
@@ -3687,7 +3690,7 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v46";
+  var YAMA_BUILD_SW = "yama-pwa-v47";
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
     var reloadingForUpdate = false;
