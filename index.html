@@ -2019,12 +2019,14 @@
 
   /* ---- меню строки чата ---- */
   function closeRowMenu(){ rowMenu.hidden = true; menuChat = null; if (chatHeadArrow) chatHeadArrow.classList.remove("open"); }
-  function openRowMenu(btn, chat){
+  function openRowMenu(btn, chat, centered){
     menuChat = chat;
     rowMenu.hidden = false;
     var r = btn.getBoundingClientRect();
     var mw = rowMenu.offsetWidth, mh = rowMenu.offsetHeight;
-    var left = Math.min(Math.max(8, r.right - mw), window.innerWidth - mw - 8);
+    var left = centered
+      ? Math.round((window.innerWidth - mw) / 2)
+      : Math.min(Math.max(8, r.right - mw), window.innerWidth - mw - 8);
     var top = r.bottom + 6;
     if (top + mh > window.innerHeight - 8) top = r.top - mh - 6;
     rowMenu.style.left = Math.round(left) + "px";
@@ -2038,7 +2040,7 @@
       var c = currentChatId ? chatById(currentChatId) : null;
       if (!c) return;
       if (menuChat === c && !rowMenu.hidden){ closeRowMenu(); return; }
-      openRowMenu(chatHeadArrow, c);
+      openRowMenu(chatHeadArrow, c, true);
       chatHeadArrow.classList.add("open");
     });
   }
