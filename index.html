@@ -52,6 +52,12 @@
     .top-icon{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--text);transition:background .2s ease}
     @media (hover:hover) and (pointer:fine){.top-icon:hover{background:var(--panel-2)}}
     .top-icon svg{width:24px;height:24px}
+    .top-icon{position:relative}
+    .top-icon.has-dot::after{
+      content:"";position:absolute;top:9px;right:9px;width:8px;height:8px;border-radius:50%;
+      background:#4f9dff;box-shadow:0 0 0 2px var(--bg);
+      animation:dotPulse 1.4s ease-in-out infinite;
+    }
     .logo-mark{background-image:url("assets/logo-mark.png");background-repeat:no-repeat;background-position:center;background-size:contain}
 
     /* ---------- main ---------- */
@@ -592,6 +598,9 @@
     .side-ico{flex:0 0 auto;width:20px;height:20px;margin-left:11px;display:grid;place-items:center;color:var(--muted-2)}
     .side-row.current .side-ico{color:var(--text)}
     .side-ico svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+    .side-ico .st-dot{width:9px;height:9px;border-radius:50%;background:#fff;animation:dotPulse 1.05s ease-in-out infinite}
+    .side-ico .st-check{width:16px;height:16px;color:#4f9dff;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+    .side-ico.is-done{color:#4f9dff}
     .side-open{
       flex:1 1 auto;min-width:0;text-align:left;padding:12px 6px 12px 11px;
       border:0;background:none;font:inherit;font-size:15.5px;color:var(--text);
@@ -700,11 +709,11 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/><path d="m6.2 10.2 1.6 1.8-1.6 1.8"/></svg>
     </button>
     <div class="chat-head">
-      <span class="chat-head-title" id="chatHeadTitle"></span>
       <span class="chat-status" id="chatStatus" hidden aria-hidden="true">
         <span class="cs-dot"></span>
         <svg class="cs-check" viewBox="0 0 16 16"><path d="M3.4 8.4 6.4 11.4 12.6 4.8"/></svg>
       </span>
+      <span class="chat-head-title" id="chatHeadTitle"></span>
     </div>
     <button class="top-icon" id="newChatBtn" type="button" aria-label="Новый чат" title="Новый чат">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
@@ -1055,7 +1064,7 @@
   /* ---------- drawer + navigation (no modes, no tabbar) ---------- */
   var drawer = $("#drawer"), scrim = $("#scrim");
   var composerWrap = $("#composerWrap");
-  function openDrawer(){ drawer.classList.add("open"); scrim.classList.add("show"); $("#sidebarBtn").setAttribute("aria-expanded","true"); if (typeof renderSide === "function") renderSide(); }
+  function openDrawer(){ drawer.classList.add("open"); scrim.classList.add("show"); $("#sidebarBtn").setAttribute("aria-expanded","true"); if (typeof setUnseenDot === "function") setUnseenDot(false); if (typeof renderSide === "function") renderSide(); }
   function closeDrawer(){ drawer.classList.remove("open"); scrim.classList.remove("show"); $("#sidebarBtn").setAttribute("aria-expanded","false"); }
   $("#sidebarBtn").addEventListener("click", openDrawer);
   $("#drawerClose").addEventListener("click", closeDrawer);
@@ -1421,6 +1430,9 @@
     revokeMsgImages();
     messages.innerHTML = "";
     currentChatId = id; chatScrollTop = 0;
+    clearWorkingStates();
+    markChatState(id, null);
+    renderSide();
     updateChatHead(); setChatStatus(null);
     attachments = []; renderAttach();
     c.messages.forEach(function(m){
@@ -1450,7 +1462,10 @@
     sending = true;
     hero.classList.add("hidden");
     ensureChat(text);
-    updateChatHead(); setChatStatus("working");
+    var runChatId = currentChatId;
+    clearWorkingStates();
+    markChatState(runChatId, "working");
+    updateChatHead(); setChatStatus("working"); renderSide();
     addMsg("user", text, "Ты", sentAtt || null);
     appendStored("user", text, sentAtt || null);
 
@@ -1484,6 +1499,7 @@
     form.classList.remove("processing");
     if (stopRequested){
       setChatStatus(null);
+      markChatState(runChatId, null);
       addMsg("agent", "Остановлено по запросу.", "Yama");
       appendStored("agent", "Остановлено по запросу.", null);
       sending = false;
@@ -1505,7 +1521,12 @@
     }
     addMsg("agent", answer, "Yama");
     appendStored("agent", answer, null);
+    markChatState(runChatId, "done");
     setChatStatus("done");
+    /* пользователь не видел этот чат в момент готовности — метим точкой иконку меню */
+    if (document.hidden || !$("#view-chat").classList.contains("active") || currentChatId !== runChatId){
+      setUnseenDot(true);
+    }
     renderSide();
     var voiceEl = document.getElementById("swVoice");
     if (voiceEl && voiceEl.checked && "speechSynthesis" in window){
@@ -1570,6 +1591,24 @@
     if (!state){ chatStatus.hidden = true; chatStatus.className = "chat-status"; return; }
     chatStatus.hidden = false;
     chatStatus.className = "chat-status " + state;
+  }
+
+  /* статус каждого чата: working — белая точка, done — синяя галочка */
+  var chatState = {};
+  function markChatState(id, state){
+    if (!id) return;
+    if (state) chatState[id] = state; else delete chatState[id];
+  }
+  function clearWorkingStates(){
+    Object.keys(chatState).forEach(function(k){ if (chatState[k] === "working") delete chatState[k]; });
+  }
+
+  /* синяя точка на иконке меню: работа закончилась, пока пользователь не смотрел */
+  var unseenDot = false;
+  function setUnseenDot(on){
+    unseenDot = !!on;
+    var b = $("#sidebarBtn");
+    if (b) b.classList.toggle("has-dot", unseenDot);
   }
 
   /* ---- меню строки чата ---- */
@@ -1677,9 +1716,14 @@
       var row = document.createElement("div");
       row.className = "side-row" + (c.id === currentChatId ? " current" : "");
 
+      var st = chatState[c.id];
       var ico = document.createElement("span");
-      ico.className = "side-ico";
-      ico.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4 13.8 9.1 19.5 10.9 13.8 12.7 12 18.4 10.2 12.7 4.5 10.9 10.2 9.1Z"/></svg>';
+      ico.className = "side-ico" + (st === "done" ? " is-done" : "");
+      ico.innerHTML = st === "working"
+        ? '<i class="st-dot"></i>'
+        : (st === "done"
+            ? '<svg class="st-check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.4 8.4 6.4 11.4 12.6 4.8"/></svg>'
+            : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4 13.8 9.1 19.5 10.9 13.8 12.7 12 18.4 10.2 12.7 4.5 10.9 10.2 9.1Z"/></svg>');
 
       var open = document.createElement("button");
       open.type = "button"; open.className = "side-open"; open.textContent = chatTitleOf(c);
@@ -1730,6 +1774,7 @@
     revokeMsgImages();
     messages.innerHTML = "";
     currentChatId = null; chatScrollTop = 0;
+    clearWorkingStates();
     updateChatHead(); setChatStatus(null);
     agentCard.hidden = true;
     hero.classList.remove("hidden");
