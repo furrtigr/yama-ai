@@ -683,9 +683,9 @@
     .modal-btn.danger{background:#ef6b5c;color:#1b1b1b}
 
     /* название чата и индикатор в верхней панели */
-    .chat-head{flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:center;gap:9px;height:44px;padding:0 4px}
+    .chat-head{flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:flex-start;gap:9px;height:44px;padding:0 6px 0 8px}
     .chat-head-title{
-      min-width:0;max-width:72%;font-size:15px;font-weight:500;color:var(--text);
+      min-width:0;max-width:100%;font-size:15px;font-weight:500;color:var(--text);
       white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
     }
     .chat-status{flex:0 0 auto;width:16px;height:16px;position:relative;display:grid;place-items:center}
@@ -835,7 +835,7 @@
       font-size:14.5px;color:var(--text);
     }
     .tri{
-      --kw:40px;--th:24px;
+      --kw:32px;--th:24px;
       position:relative;flex:0 0 auto;width:128px;height:44px;padding:0;cursor:pointer;
       border-radius:99px;background:none;border:0;
       -webkit-tap-highlight-color:transparent;touch-action:manipulation;box-sizing:border-box;
@@ -2061,10 +2061,8 @@
       });
     }
   }
-  var sheetFromDrawer = false;
   function openSettings(tab){
     var name = tab || "general";
-    sheetFromDrawer = drawer.classList.contains("open");
     mountTab(name);
     showTab(name, true);
     closeDrawer();
@@ -2084,7 +2082,6 @@
     settingsSheet.hidden = true;
     sheetPanel.style.transform = "";
     sheetPanel.classList.remove("dragging", "settling");
-    if (sheetFromDrawer){ sheetFromDrawer = false; openDrawer(); }
   }
   sheetTabs.forEach(function(b){ b.addEventListener("click", function(){ showTab(b.getAttribute("data-tab")); }); });
   $("#sheetClose").addEventListener("click", closeSettings);
