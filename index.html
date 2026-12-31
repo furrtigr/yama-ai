@@ -652,8 +652,6 @@
       box-shadow:0 34px 80px rgba(0,0,0,.66);
       animation:modalIn .2s cubic-bezier(.2,.9,.3,1);
     }
-    /* окно удаления компактнее базового на 15%: ширина 358->304px, паддинги 22/20/18->19/17/15 */
-    .modal.is-delete{max-width:304px;padding:19px 17px 15px}
     @keyframes modalIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
     .modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:0 0 8px}
     .modal h3{
@@ -719,8 +717,8 @@
     .chat-status.error .cs-dot{background:#ef6b5c;animation:none;width:10px;height:10px}
     @keyframes dotPulse{0%,100%{transform:scale(.62);opacity:.4}50%{transform:scale(1);opacity:1}}
 
-    /* английский интерфейс — другой шрифт */
-    body.lang-en, body.lang-en button, body.lang-en input, body.lang-en textarea{font-family:Georgia,"Times New Roman",Times,serif}
+    /* единый шрифт для русского и английского: серифный стек, как раньше только в EN-режиме */
+    body,body button,body input,body textarea{font-family:Georgia,"Times New Roman",Times,serif}
     body.lang-en .side-open, body.lang-en .sheet-tab{letter-spacing:.1px}
 
     /* ---------- карточка профиля внизу сайдбара ---------- */
@@ -2056,7 +2054,7 @@
   /* ---------- сайдбар: список чатов, меню строки, модалки ---------- */
   var sideFind = $("#sideFind"), sideSearchBtn = $("#sideSearchBtn");
   var rowMenu = $("#rowMenu"), menuChat = null;
-  var modalBack = $("#modalBack"), modalBox = $("#modalBack .modal"), modalTitle = $("#modalTitle"), modalSub = $("#modalSub"),
+  var modalBack = $("#modalBack"), modalTitle = $("#modalTitle"), modalSub = $("#modalSub"),
       modalLabel = $("#modalLabel"), modalInput = $("#modalInput"), modalErr = $("#modalErr"),
       modalOk = $("#modalOk"), modalCancel = $("#modalCancel");
   var modalMode = "rename", modalChat = null;
@@ -2112,7 +2110,7 @@
     rowMenu.style.top = Math.round(Math.max(8, top)) + "px";
   }
   $("#rowRename").addEventListener("click", function(){ var c = menuChat; closeRowMenu(); if (c) openModal("rename", c); });
-  $("#rowDelete").addEventListener("click", function(){ var c = menuChat; closeRowMenu(); if (c) openModal("delete", c); });
+  $("#rowDelete").addEventListener("click", function(){ var c = menuChat; closeRowMenu(); if (c) deleteChat(c); });
   if (chatHeadArrow){
     chatHeadArrow.closest(".chat-head").addEventListener("click", function(e){
       e.stopPropagation();
@@ -2585,15 +2583,7 @@
       modalOk.textContent = "Переименовать";
       modalOk.className = "modal-btn";
       modalOk.disabled = !validName(chatTitleOf(chat));
-    } else {
-      modalTitle.textContent = "Удалить чат?";
-      modalSub.textContent = "«" + chatTitleOf(chat) + "» исчезнет с этого устройства. Вернуть его будет нельзя.";
-      modalLabel.hidden = true; modalInput.hidden = true;
-      modalOk.textContent = "Удалить";
-      modalOk.className = "modal-btn danger";
-      modalOk.disabled = false;
     }
-    if (modalBox) modalBox.classList.toggle("is-delete", mode !== "rename");
     modalBack.hidden = false;
     if (mode === "rename") setTimeout(function(){ try { modalInput.focus(); modalInput.select(); } catch(e){} }, 60);
   }
@@ -2617,8 +2607,6 @@
       if (!validName(modalInput.value)) return;
       modalChat.title = modalInput.value.replace(/[\r\n\t]/g, " ").trim().slice(0, 100);
       saveChats(); renderHistory(); renderSide(); updateChatHead(); closeModal();
-    } else {
-      var c = modalChat; closeModal(); deleteChat(c);
     }
   });
 
@@ -3581,7 +3569,7 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v36";
+  var YAMA_BUILD_SW = "yama-pwa-v37";
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
     var reloadingForUpdate = false;
