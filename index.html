@@ -1233,6 +1233,109 @@
 #settingsSheet .switch-row.is-soon .sw-text>span:not(.soon-tag){opacity:.58}
 #settingsSheet .switch-row.is-soon .switch{opacity:.34;pointer-events:none}
 #settingsSheet .switch input:disabled{cursor:default}
+    /* ---------- полноэкранный «Поиск» ---------- */
+    .search-screen{
+      position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;
+      background:var(--bg);color:var(--text);
+      opacity:0;transform:translateY(16px);pointer-events:none;
+      transition:opacity .26s ease,transform .34s cubic-bezier(.32,.72,.24,1);
+    }
+    .search-screen.open{opacity:1;transform:none;pointer-events:auto}
+    .search-screen[hidden]{display:none !important}
+    .search-screen [hidden]{display:none !important}
+    .ss-head{
+      flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;
+      padding:calc(16px + var(--sat)) 14px 4px 22px;
+    }
+    .ss-title{margin:0;font-family:Georgia,"Times New Roman",Times,serif;font-weight:400;font-size:30px;line-height:1.1;letter-spacing:.2px}
+    .ss-close{
+      width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:50%;
+      background:rgba(var(--wh),.07);color:var(--text);cursor:pointer;
+      -webkit-tap-highlight-color:transparent;transition:transform .12s ease;
+    }
+    .ss-close:active{transform:scale(.94)}
+    .ss-close svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
+    .ss-scroll{
+      flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+      -webkit-overflow-scrolling:touch;padding:6px 16px calc(44px + var(--sab));
+    }
+    .ss-field{
+      display:flex;align-items:center;gap:10px;height:52px;padding:0 16px;box-sizing:border-box;
+      border-radius:18px;background:var(--panel);border:1px solid var(--line-soft);
+      transition:border-color .2s ease,background-color .2s ease;
+    }
+    .ss-field:focus-within{border-color:rgba(var(--wh),.24)}
+    .ss-field svg{width:19px;height:19px;flex:0 0 auto;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .ss-field input{flex:1 1 auto;min-width:0;height:100%;border:0;background:none;color:var(--text);font:inherit;font-size:16px;outline:0;padding:0}
+    .ss-field input::placeholder{color:var(--muted-2)}
+    .ss-chips{display:flex;gap:8px;margin:14px -16px 0;padding:2px 16px 4px;overflow-x:auto;scrollbar-width:none}
+    .ss-chips::-webkit-scrollbar{display:none}
+    .ss-chip{
+      flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 15px 0 13px;border-radius:999px;
+      border:1px solid var(--line);background:none;color:var(--muted);font:inherit;font-size:14px;cursor:pointer;
+      -webkit-tap-highlight-color:transparent;transition:background-color .2s ease,color .2s ease,border-color .2s ease;
+    }
+    .ss-chip svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .ss-chip.on{background:var(--seg-on);color:var(--text);border-color:transparent}
+    .ss-chip:active{transform:scale(.97)}
+    .ss-chats h2,.ss-results h2{
+      margin:26px 6px 8px;font-size:12.5px;font-weight:600;letter-spacing:.35px;color:var(--muted-2);
+    }
+    .ss-row{
+      position:relative;display:flex;align-items:center;gap:6px;min-height:62px;border-radius:16px;
+      transition:background-color .15s ease;
+    }
+    @media (hover:hover) and (pointer:fine){.ss-row:hover{background:rgba(var(--wh),.05)}}
+    .ss-row:active{background:rgba(var(--wh),.06)}
+    .ss-open{
+      flex:1 1 auto;min-width:0;display:block;padding:12px 10px 12px 12px;border:0;background:none;
+      color:var(--text);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;
+    }
+    .ss-open strong{display:block;font-size:16px;font-weight:500;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ss-open > span{display:block;margin-top:3px;font-size:13.5px;line-height:1.4;color:var(--muted-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ss-open > span mark{background:rgba(79,157,255,.28);color:var(--text);border-radius:4px;padding:0 2px}
+    .ss-date{flex:0 0 auto;padding-right:10px;font-size:12px;color:var(--muted-2);font-variant-numeric:tabular-nums}
+    .ss-row .side-more{margin-right:2px}
+    .ss-tag{
+      display:inline-block;margin-left:8px;padding:2px 8px 1px;border-radius:999px;vertical-align:2px;
+      font-size:11px;font-style:normal;font-weight:500;color:var(--muted);background:rgba(var(--wh),.08);
+    }
+    .ss-lib{margin-top:34px}
+    .ss-lib-row{display:flex;align-items:baseline;gap:10px;margin:0 6px 14px}
+    .ss-lib-h{margin:0 6px 14px;font-family:Georgia,"Times New Roman",Times,serif;font-weight:400;font-size:23px;line-height:1.2;letter-spacing:.2px}
+    .ss-lib-row .ss-lib-h{margin:0}
+    .ss-count{font-size:13px;color:var(--muted-2);font-variant-numeric:tabular-nums}
+    .ss-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+    .ss-tile{
+      position:relative;aspect-ratio:1/1;padding:0;border:0;border-radius:16px;overflow:hidden;
+      background:var(--panel);cursor:pointer;-webkit-tap-highlight-color:transparent;
+    }
+    .ss-tile img{display:block;width:100%;height:100%;object-fit:cover}
+    .ss-tile:active{transform:scale(.97)}
+    .ss-empty{
+      margin:0 2px;padding:24px 20px;border-radius:20px;border:1px dashed rgba(var(--wh),.15);
+      background:rgba(var(--wh),.02);color:var(--muted);font-size:14px;line-height:1.55;text-align:center;
+    }
+    .ss-empty b{display:block;margin-bottom:6px;font-family:Georgia,"Times New Roman",Times,serif;font-weight:400;font-size:17px;color:var(--text)}
+
+    /* плашка «В архиве» с отменой */
+    .undo-toast{
+      position:fixed;left:50%;bottom:calc(18px + var(--sab));z-index:85;box-sizing:border-box;
+      width:calc(100% - 28px);max-width:420px;display:flex;align-items:center;gap:12px;
+      padding:10px 10px 10px 16px;border-radius:20px;background:var(--modal);border:1px solid rgba(var(--wh),.1);
+      box-shadow:0 14px 40px rgba(0,0,0,.38);opacity:0;pointer-events:none;
+      transform:translate(-50%,18px);transition:opacity .25s ease,transform .32s cubic-bezier(.32,.72,.24,1);
+    }
+    .undo-toast.show{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+    .undo-toast[hidden]{display:none}
+    .undo-toast > svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:#ef6b5c;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .undo-toast > span{flex:1 1 auto;min-width:0;font-size:15px;line-height:1.35;color:var(--text)}
+    .undo-toast > button{
+      flex:0 0 auto;height:38px;padding:0 18px;border:0;border-radius:12px;cursor:pointer;
+      background:var(--solid);color:var(--solid-text);font:inherit;font-size:14.5px;font-weight:600;
+    }
+    .undo-toast > button:active{transform:scale(.97)}
+    .row-menu button[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -1535,13 +1638,10 @@
     </div>
 
     <div class="side-actions">
-      <button class="side-act" id="sideSearchBtn" type="button" aria-expanded="false" aria-controls="sideFind">
+      <button class="side-act" id="sideSearchBtn" type="button" aria-haspopup="dialog">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.7-3.7"/></svg>
         <span data-i18n="nav.search">Поиск</span>
       </button>
-      <div class="side-find" id="sideFind" hidden>
-        <input class="side-search" id="sideSearch" type="search" placeholder="Название или текст чата" data-i18n-ph="side.search.ph" aria-label="Поиск по чатам">
-      </div>
       <button class="side-act" id="sideTuneBtn" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h6.5M14.5 8H21"/><circle cx="12" cy="8" r="2.2"/><path d="M3 16h3.5M12 16H21"/><circle cx="8.7" cy="16" r="2.2"/></svg>
         <span data-i18n="nav.tune">Настроить</span>
@@ -1762,6 +1862,10 @@
     <svg viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Z"/><path d="M13.5 6.5l3 3"/></svg>
     <span data-i18n="menu.rename">Переименовать</span>
   </button>
+  <button type="button" id="rowRestore" role="menuitem" hidden>
+    <svg viewBox="0 0 24 24"><path d="M4 9v9.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V9"/><path d="M3 4.5h18V9H3z"/><path d="M12 16.5v-6m-2.7 2.7L12 10.5l2.7 2.7"/></svg>
+    <span data-i18n="menu.restore">Вернуть в список</span>
+  </button>
   <button type="button" id="rowDelete" class="danger" role="menuitem">
     <svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M6 7l1 12h10l1-12"/><path d="M10 11v5M14 11v5"/></svg>
     <span data-i18n="menu.delete">Удалить</span>
@@ -1784,6 +1888,56 @@
     <button class="modal-btn" id="modalOk" type="button" data-i18n="modal.rename.btn">Переименовать</button>
     <button class="modal-btn ghost" id="modalCancel" type="button" data-i18n="modal.cancel">Отмена</button>
   </div>
+</div>
+
+<!-- полноэкранный «Поиск»: поиск слов, чаты по датам, библиотеки (фото и архив) -->
+<section class="search-screen" id="searchScreen" hidden role="dialog" aria-modal="true" aria-labelledby="ssTitle">
+  <header class="ss-head">
+    <h2 class="ss-title" id="ssTitle" data-i18n="ss.title">Поиск</h2>
+    <button class="ss-close" id="ssClose" type="button" aria-label="Закрыть поиск" data-i18n-aria="ss.close">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </header>
+  <div class="ss-scroll" id="ssScroll">
+    <label class="ss-field">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.8"/><path d="m20 20-3.9-3.9"/></svg>
+      <input id="ssInput" type="search" placeholder="Поиск слов в чатах…" data-i18n-ph="ss.ph" autocomplete="off" enterkeyhint="search" aria-label="Поиск слов в чатах">
+    </label>
+    <nav class="ss-chips" id="ssChips" aria-label="Разделы">
+      <button class="ss-chip on" type="button" data-jump="top">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17H6.5A2.5 2.5 0 0 1 4 14.5z"/></svg>
+        <span data-i18n="ss.chats">Чаты</span>
+      </button>
+      <button class="ss-chip" type="button" data-jump="photos">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-4.5 3.5 3 2.5-2 5 4.5"/></svg>
+        <span data-i18n="ss.photos">Фото</span>
+      </button>
+      <button class="ss-chip" type="button" data-jump="archive">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="4.5" rx="1.2"/><path d="M5 8.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19V8.5"/><path d="M10 12.5h4"/></svg>
+        <span data-i18n="ss.archive">Архив</span>
+      </button>
+    </nav>
+    <div class="ss-results" id="ssResults" hidden></div>
+    <div class="ss-chats" id="ssChats"></div>
+    <section class="ss-lib" id="ssPhotos">
+      <h3 class="ss-lib-h" data-i18n="ss.photos.title">Сгенерированные фото</h3>
+      <div id="ssPhotoBox"></div>
+    </section>
+    <section class="ss-lib" id="ssArchive">
+      <div class="ss-lib-row">
+        <h3 class="ss-lib-h" data-i18n="ss.archive.title">Архив чатов</h3>
+        <span class="ss-count" id="ssArchCount"></span>
+      </div>
+      <div id="ssArchList"></div>
+    </section>
+  </div>
+</section>
+
+<!-- подтверждение «в архив» с кнопкой «Отменить» -->
+<div class="undo-toast" id="undoToast" hidden role="status" aria-live="polite">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="4.5" rx="1.2"/><path d="M5 8.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19V8.5"/><path d="M10 12.5h4"/></svg>
+  <span id="undoText"></span>
+  <button type="button" id="undoBtn" data-i18n="undo.btn">Отменить</button>
 </div>
 
 <script>
@@ -1966,6 +2120,7 @@
     else if (rowMenu && !rowMenu.hidden){ closeRowMenu(); }
     else if (soonPill && !soonPill.hidden) hideSoon(true);
     else if (voiceMode) exitVoice(true);
+    else if (searchOpen) closeSearch();
     else if (drawer && drawer.classList.contains("open")) closeDrawer();
     else if (plusMenu && !plusMenu.hidden){ setTiles(false); sheetScrim.hidden = true; }
     else if (viewStack.length > 1) goBackView();
@@ -2184,7 +2339,7 @@
     try { chats = JSON.parse(localStorage.getItem(LS_CHATS) || "[]"); } catch(e){ chats = []; }
     if (!Array.isArray(chats)) chats = [];
   }
-  function saveChats(){ try { localStorage.setItem(LS_CHATS, JSON.stringify(chats.slice(0, 30))); } catch(e){} }
+  function saveChats(){ try { localStorage.setItem(LS_CHATS, JSON.stringify(chats.slice(0, 100))); } catch(e){} }
   function chatById(id){ for (var i = 0; i < chats.length; i++) if (chats[i].id === id) return chats[i]; return null; }
   function ensureChat(firstText){
     var c = currentChatId && chatById(currentChatId);
@@ -2202,6 +2357,7 @@
     if (fail) msg.fail = true;
     c.messages.push(msg);
     c.ts = Date.now();
+    if (c.archived){ c.archived = false; delete c.archivedAt; }
     chats = chats.filter(function(x){ return x.id !== c.id; });
     chats.unshift(c);
     saveChats(); renderHistory();
@@ -2406,7 +2562,7 @@
   });
 
   /* ---------- sidebar: chat list ---------- */
-  var sideList = $("#sideList"), sideSearch = $("#sideSearch");
+  var sideList = $("#sideList");
   function dayGroup(ts){
     var d = new Date(ts), now = new Date();
     var start = function(x){ return new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(); };
@@ -2416,7 +2572,7 @@
     return Date.now() - ts < 7 * 86400000 ? t("group.week") : t("group.older");
   }
   /* ---------- сайдбар: список чатов, меню строки, модалки ---------- */
-  var sideFind = $("#sideFind"), sideSearchBtn = $("#sideSearchBtn");
+  var sideSearchBtn = $("#sideSearchBtn");
   var rowMenu = $("#rowMenu"), menuChat = null;
   var modalBack = $("#modalBack"), modalTitle = $("#modalTitle"), modalSub = $("#modalSub"),
       modalLabel = $("#modalLabel"), modalInput = $("#modalInput"), modalErr = $("#modalErr"),
@@ -2462,6 +2618,7 @@
   function closeRowMenu(){ rowMenu.hidden = true; menuChat = null; if (chatHeadArrow) chatHeadArrow.classList.remove("open"); }
   function openRowMenu(btn, chat, centered){
     menuChat = chat;
+    $("#rowRestore").hidden = !chat.archived;
     rowMenu.hidden = false;
     var r = btn.getBoundingClientRect();
     var mw = rowMenu.offsetWidth, mh = rowMenu.offsetHeight;
@@ -2475,6 +2632,7 @@
   }
   $("#rowRename").addEventListener("click", function(){ var c = menuChat; closeRowMenu(); if (c) openModal("rename", c); });
   $("#rowDelete").addEventListener("click", function(){ var c = menuChat; closeRowMenu(); if (c) deleteChat(c); });
+  $("#rowRestore").addEventListener("click", function(){ var c = menuChat; closeRowMenu(); if (c) unarchiveChat(c); });
   if (chatHeadArrow){
     chatHeadArrow.closest(".chat-head").addEventListener("click", function(e){
       e.stopPropagation();
@@ -2853,6 +3011,16 @@
       "composer.placeholder": "Опиши задачу…",
       "modal.rename.title": "Переименовать чат",
       "modal.rename.btn": "Переименовать",
+      "ss.title": "Поиск", "ss.ph": "Поиск слов в чатах…", "ss.close": "Закрыть поиск",
+      "ss.chats": "Чаты", "ss.photos": "Фото", "ss.archive": "Архив",
+      "ss.photos.title": "Сгенерированные фото", "ss.photos.empty.t": "Пока пусто",
+      "ss.photos.empty": "Здесь появятся картинки, которые Yama нарисует. Генерация пока не подключена.",
+      "ss.archive.title": "Архив чатов", "ss.archive.empty": "Архив пуст. Удалённые чаты лежат здесь, пока ты не удалишь их навсегда.",
+      "ss.archived.tag": "В архиве", "ss.archived.on": "В архиве с", "ss.more.aria": "Действия с чатом",
+      "ss.empty.chats": "Пока нет чатов. Напиши первое сообщение.", "ss.empty.found": "Ничего не нашлось. Попробуй другое слово.",
+      "undo.archived": "Чат перенесён в архив", "undo.btn": "Отменить", "menu.restore": "Вернуть в список",
+      "modal.delete.title": "Удалить навсегда?", "modal.delete.sub": "Чат исчезнет из архива. Вернуть его будет нельзя.", "modal.delete.btn": "Удалить",
+      "side.empty": "Здесь появятся твои чаты.",
       "modal.cancel": "Отмена",
       "menu.rename": "Переименовать",
       "menu.delete": "Удалить",
@@ -3009,6 +3177,16 @@
       "composer.placeholder": "Describe a task…",
       "modal.rename.title": "Rename chat",
       "modal.rename.btn": "Rename",
+      "ss.title": "Search", "ss.ph": "Search words in your chats…", "ss.close": "Close search",
+      "ss.chats": "Chats", "ss.photos": "Photos", "ss.archive": "Archive",
+      "ss.photos.title": "Generated photos", "ss.photos.empty.t": "Nothing yet",
+      "ss.photos.empty": "Images Yama creates will appear here. Image generation isn't connected yet.",
+      "ss.archive.title": "Chat archive", "ss.archive.empty": "The archive is empty. Deleted chats stay here until you delete them for good.",
+      "ss.archived.tag": "Archived", "ss.archived.on": "Archived on", "ss.more.aria": "Chat actions",
+      "ss.empty.chats": "No chats yet. Send your first message.", "ss.empty.found": "Nothing found. Try another word.",
+      "undo.archived": "Chat moved to archive", "undo.btn": "Undo", "menu.restore": "Restore to list",
+      "modal.delete.title": "Delete for good?", "modal.delete.sub": "The chat will disappear from the archive. It can't be restored.", "modal.delete.btn": "Delete",
+      "side.empty": "Your chats will show up here.",
       "modal.cancel": "Cancel",
       "menu.rename": "Rename",
       "menu.delete": "Delete",
@@ -3095,7 +3273,7 @@
     }
   };
   function t(key){ var d = I18N[lang] || I18N.ru; return d[key] || (I18N.ru[key] || key); }
-  var ARIA_PAIRS = [["Меню", "Menu"], ["Переименовать или удалить чат", "Rename or delete chat"], ["Новый чат", "New chat"], ["Назад", "Back"], ["Дружелюбие", "Friendliness"], ["Энтузиазм", "Enthusiasm"], ["Заголовки и списки", "Headings and lists"], ["Эмодзи", "Emoji"], ["Опиши задачу", "Describe the task"], ["Остановить генерацию", "Stop generation"], ["Голосовой ввод", "Voice input"], ["Отправить", "Send"], ["Добавить", "Add"], ["Выбор модели", "Choose model"], ["Отменить диктовку", "Cancel dictation"], ["Пауза", "Pause"], ["Продолжить голосовой ввод", "Resume voice input"], ["Вставить текст в поле ввода", "Insert text into the input"], ["Отправить распознанный текст", "Send recognized text"], ["Закрыть меню", "Close menu"], ["Поиск по чатам", "Search chats"], ["Закрыть", "Close"], ["Сменить фото профиля", "Change profile photo"], ["Фото профиля", "Profile photo"], ["Масштаб", "Zoom"], ["Копировать ответ", "Copy answer"], ["Прочитать вслух", "Read aloud"], ["Копировать сообщение", "Copy message"], ["Открыть чат", "Open chat"], ["Удалить чат", "Delete chat"]];
+  var ARIA_PAIRS = [["Меню", "Menu"], ["Переименовать или удалить чат", "Rename or delete chat"], ["Новый чат", "New chat"], ["Назад", "Back"], ["Дружелюбие", "Friendliness"], ["Энтузиазм", "Enthusiasm"], ["Заголовки и списки", "Headings and lists"], ["Эмодзи", "Emoji"], ["Опиши задачу", "Describe the task"], ["Остановить генерацию", "Stop generation"], ["Голосовой ввод", "Voice input"], ["Отправить", "Send"], ["Добавить", "Add"], ["Выбор модели", "Choose model"], ["Отменить диктовку", "Cancel dictation"], ["Пауза", "Pause"], ["Продолжить голосовой ввод", "Resume voice input"], ["Вставить текст в поле ввода", "Insert text into the input"], ["Отправить распознанный текст", "Send recognized text"], ["Закрыть меню", "Close menu"], ["Поиск по чатам", "Search chats"], ["Закрыть поиск", "Close search"], ["Поиск слов в чатах", "Search words in chats"], ["Действия с чатом", "Chat actions"], ["Закрыть", "Close"], ["Сменить фото профиля", "Change profile photo"], ["Фото профиля", "Profile photo"], ["Масштаб", "Zoom"], ["Копировать ответ", "Copy answer"], ["Прочитать вслух", "Read aloud"], ["Копировать сообщение", "Copy message"], ["Открыть чат", "Open chat"], ["Удалить чат", "Delete chat"]];
   function translate(){
     $$("[data-i18n]").forEach(function(el){ el.innerHTML = t(el.getAttribute("data-i18n")); });
     $$("[data-i18n-ph]").forEach(function(el){ el.placeholder = t(el.getAttribute("data-i18n-ph")); });
@@ -3137,6 +3315,16 @@
   function openModal(mode, chat){
     modalMode = mode; modalChat = chat;
     modalErr.hidden = true;
+    if (mode === "delete"){
+      modalTitle.textContent = t("modal.delete.title");
+      modalSub.textContent = t("modal.delete.sub");
+      modalLabel.hidden = true; modalInput.hidden = true;
+      modalOk.textContent = t("modal.delete.btn");
+      modalOk.className = "modal-btn danger";
+      modalOk.disabled = false;
+      modalBack.hidden = false;
+      return;
+    }
     if (mode === "rename"){
       modalTitle.textContent = t("modal.rename.title");
       modalSub.textContent = t("modal.rename.sub");
@@ -3165,6 +3353,7 @@
   document.addEventListener("keydown", function(e){ if (e.key === "Escape" && !modalBack.hidden) closeModal(); });
   modalBack.addEventListener("click", function(e){ if (e.target === modalBack) closeModal(); });
   modalOk.addEventListener("click", function(){
+    if (modalMode === "delete"){ var dc = modalChat; closeModal(); if (dc) purgeChat(dc); return; }
     if (modalMode === "rename"){
       if (!validName(modalInput.value)) return;
       modalChat.title = modalInput.value.replace(/[\r\n\t]/g, " ").trim().slice(0, 100);
@@ -3172,10 +3361,12 @@
     }
   });
 
+  /* ---- удаление = перенос в архив; из архива чат удаляется только окончательно (с подтверждением) ---- */
   function deleteChat(c){
     if (!c) return;
+    if (c.archived){ openModal("delete", c); return; }
     var rows = $$('[data-cid="' + c.id + '"]');
-    if (motionReduced() || !rows.length || !rows[0].animate){ deleteChatNow(c); return; }
+    if (motionReduced() || !rows.length || !rows[0].animate){ archiveChatNow(c); return; }
     rows.forEach(function(el){
       el.style.pointerEvents = "none";
       el.animate([
@@ -3183,35 +3374,73 @@
         { opacity: 0, transform: "translateX(-40px)" }
       ], { duration: 200, easing: "cubic-bezier(.32,.72,.24,1)", fill: "forwards" });
     });
-    setTimeout(function(){ deleteChatNow(c); }, 200);
+    setTimeout(function(){ archiveChatNow(c); }, 200);
   }
-  function deleteChatNow(c){
+  function startNewChatKeepDraft(){
+    var draft = input.value;
+    $("#newChatBtn").click();
+    input.value = draft; autosize();
+  }
+  function archiveChatNow(c){
     var wasCurrent = c.id === currentChatId;
-    chats = chats.filter(function(x){ return x.id !== c.id; });
+    c.archived = true; c.archivedAt = Date.now();
     saveChats(); renderHistory();
     if (wasCurrent){
-      var draft = input.value;
-      $("#newChatBtn").click();
-      input.value = draft; autosize();
+      startNewChatKeepDraft();
       openDrawer();
       setTimeout(function(){ if (document.activeElement === input) input.blur(); }, 120);
     }
     renderSide();
+    showUndo(c);
+  }
+  function unarchiveChat(c){
+    if (!c) return;
+    c.archived = false; delete c.archivedAt;
+    saveChats(); renderSide();
+  }
+  function purgeChat(c){
+    if (!c) return;
+    var wasCurrent = c.id === currentChatId;
+    if (undoTarget === c) hideUndo();
+    chats = chats.filter(function(x){ return x.id !== c.id; });
+    saveChats();
+    if (wasCurrent) startNewChatKeepDraft();
+    renderSide();
   }
 
+  /* ---- плашка «перенесено в архив» с отменой ---- */
+  var undoEl = $("#undoToast"), undoText = $("#undoText"), undoBtn = $("#undoBtn");
+  var undoTarget = null, undoTimer = null;
+  function showUndo(c){
+    undoTarget = c;
+    undoText.textContent = t("undo.archived");
+    clearTimeout(undoTimer);
+    undoEl.hidden = false;
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ undoEl.classList.add("show"); }); });
+    undoTimer = setTimeout(hideUndo, 5000);
+  }
+  function hideUndo(){
+    clearTimeout(undoTimer); undoTarget = null;
+    undoEl.classList.remove("show");
+    setTimeout(function(){ if (!undoEl.classList.contains("show")) undoEl.hidden = true; }, 280);
+  }
+  undoBtn.addEventListener("click", function(){
+    var c = undoTarget;
+    hideUndo();
+    if (c && c.archived) unarchiveChat(c);
+  });
+
+  /* ---- список чатов в боковом меню: только то, что не в архиве ---- */
   function renderSide(){
-    var q = sideSearch.value.trim().toLowerCase(), last = "";
     closeRowMenu();
     sideList.innerHTML = "";
-    var found = chats.filter(function(c){
-      return !q || ((c.title || "") + " " + c.messages.map(function(m){ return m.text; }).join(" ")).toLowerCase().indexOf(q) >= 0;
-    });
+    var found = chats.filter(function(c){ return !c.archived; });
     if (!found.length){
       var p = document.createElement("p");
-      p.textContent = q ? "Ничего не нашлось. Попробуй другое слово." : "Здесь появятся твои чаты.";
+      p.textContent = t("side.empty");
       sideList.appendChild(p);
-      return;
     }
+    var last = "";
     found.forEach(function(c){
       var g = dayGroup(c.ts);
       if (g !== last){ var h = document.createElement("h2"); h.textContent = last = g; sideList.appendChild(h); }
@@ -3233,8 +3462,6 @@
       open.type = "button"; open.className = "side-open"; open.textContent = chatTitleOf(c);
       open.addEventListener("click", function(){
         closeRowMenu();
-        /* выбрал чат — поиск закрываем, иначе список остаётся отфильтрованным */
-        if (!sideFind.hidden) setSearchOpen(false);
         if (c.id === currentChatId) switchView("chat"); else openChat(c.id);
       });
 
@@ -3251,24 +3478,209 @@
       row.appendChild(open); row.appendChild(ico); row.appendChild(more);
       sideList.appendChild(row);
     });
+    if (searchOpen) renderSearch();
   }
 
-  /* ---- кнопка «Поиск» раскрывает строку ввода ---- */
-  function setSearchOpen(open){
-    sideFind.hidden = !open;
-    sideSearchBtn.classList.toggle("on", open);
-    sideSearchBtn.setAttribute("aria-expanded", open ? "true" : "false");
-    if (open){
-      setTimeout(function(){ try { sideSearch.focus(); } catch(e){} }, 40);
-    } else {
-      sideSearch.value = "";
-      renderSide();
+  /* ---------- полноэкранный «Поиск» ---------- */
+  var searchScreen = $("#searchScreen"), ssInput = $("#ssInput"), ssScroll = $("#ssScroll");
+  var ssChipsEl = $("#ssChips"), ssResults = $("#ssResults"), ssChats = $("#ssChats");
+  var ssPhotos = $("#ssPhotos"), ssPhotoBox = $("#ssPhotoBox"), ssArchive = $("#ssArchive");
+  var ssArchList = $("#ssArchList"), ssArchCount = $("#ssArchCount");
+  var searchOpen = false;
+  var MONTHS_RU = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
+  var MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+  function sameDay(a, b){
+    return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  }
+  /* группы: Сегодня / Вчера / «Месяц Год» */
+  function ssGroupLabel(ts){
+    var d = new Date(ts), now = new Date(), y = new Date(now);
+    y.setDate(now.getDate() - 1);
+    if (sameDay(d, now)) return t("group.today");
+    if (sameDay(d, y)) return t("group.yesterday");
+    return (lang === "en" ? MONTHS_EN : MONTHS_RU)[d.getMonth()] + " " + d.getFullYear();
+  }
+  function ssDate(ts){
+    var d = new Date(ts), dd = d.getDate(), mm = d.getMonth() + 1;
+    return (dd < 10 ? "0" : "") + dd + "." + (mm < 10 ? "0" : "") + mm;
+  }
+  function chatText(c){
+    return (c.title || "") + " " + c.messages.map(function(m){ return m.text || ""; }).join(" ");
+  }
+  function escRe(s){ return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+  function appendHighlighted(el, text, terms){
+    if (!terms.length){ el.textContent = text; return; }
+    var parts = text.split(new RegExp("(" + terms.map(escRe).join("|") + ")", "gi"));
+    parts.forEach(function(p, i){
+      if (!p) return;
+      if (i % 2){ var m = document.createElement("mark"); m.textContent = p; el.appendChild(m); }
+      else el.appendChild(document.createTextNode(p));
+    });
+  }
+  /* кусок текста вокруг первого найденного слова */
+  function ssSnippet(c, terms){
+    var full = chatText(c).replace(/\s+/g, " "), low = full.toLowerCase(), idx = -1;
+    terms.forEach(function(w){ var k = low.indexOf(w); if (k >= 0 && (idx < 0 || k < idx)) idx = k; });
+    if (idx < 0) idx = 0;
+    var start = Math.max(0, idx - 40), end = Math.min(full.length, idx + 100);
+    return (start ? "… " : "") + full.slice(start, end) + (end < full.length ? " …" : "");
+  }
+  function ssMatch(c, terms){
+    var low = chatText(c).toLowerCase();
+    return terms.every(function(w){ return low.indexOf(w) >= 0; });
+  }
+  function emptyBox(title, text){
+    var box = document.createElement("div");
+    box.className = "ss-empty";
+    if (title){ var b = document.createElement("b"); b.textContent = title; box.appendChild(b); }
+    box.appendChild(document.createTextNode(text));
+    return box;
+  }
+  function ssOpen(c){
+    closeSearch();
+    openChat(c.id);
+  }
+  /* строка чата: название, превью, дата и (для архива) меню из трёх точек */
+  function ssRowEl(o){
+    var row = document.createElement("div");
+    row.className = "ss-row";
+    var open = document.createElement("button");
+    open.type = "button"; open.className = "ss-open";
+    var strong = document.createElement("strong");
+    strong.textContent = chatTitleOf(o.c);
+    if (o.tag){
+      var tg = document.createElement("em"); tg.className = "ss-tag"; tg.textContent = t("ss.archived.tag");
+      strong.appendChild(tg);
     }
+    open.appendChild(strong);
+    var sub = document.createElement("span");
+    if (o.sub) sub.appendChild(o.sub); else sub.textContent = o.subText || "";
+    open.appendChild(sub);
+    open.addEventListener("click", function(){ ssOpen(o.c); });
+    row.appendChild(open);
+    if (o.date){
+      var d = document.createElement("time"); d.className = "ss-date"; d.textContent = ssDate(o.date);
+      row.appendChild(d);
+    }
+    if (o.more){
+      var more = document.createElement("button");
+      more.type = "button"; more.className = "side-more";
+      more.setAttribute("aria-label", t("ss.more.aria"));
+      more.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>';
+      more.addEventListener("click", function(e){
+        e.stopPropagation();
+        if (menuChat === o.c && !rowMenu.hidden){ closeRowMenu(); return; }
+        openRowMenu(more, o.c);
+      });
+      row.appendChild(more);
+    }
+    return row;
   }
-  sideSearch.addEventListener("input", renderSide);
-  sideSearchBtn.addEventListener("click", function(){ setSearchOpen(sideFind.hidden); });
-  $("#sidebarBtn").addEventListener("click", function(){ setSearchOpen(false); });
 
+  function renderGroups(){
+    ssChats.innerHTML = "";
+    var list = chats.filter(function(c){ return !c.archived; });
+    if (!list.length){ ssChats.appendChild(emptyBox(null, t("ss.empty.chats"))); return; }
+    var last = "";
+    list.forEach(function(c){
+      var g = ssGroupLabel(c.ts);
+      if (g !== last){ var h = document.createElement("h2"); h.textContent = last = g; ssChats.appendChild(h); }
+      var lm = c.messages[c.messages.length - 1];
+      ssChats.appendChild(ssRowEl({ c: c, subText: lm ? lm.text : "", date: c.ts }));
+    });
+  }
+  /* картинки, которые Yama сгенерировала (такие сообщения помечены gen) */
+  function renderPhotos(){
+    ssPhotoBox.innerHTML = "";
+    var pics = [];
+    chats.forEach(function(c){
+      c.messages.forEach(function(m){
+        if (!m.gen || !m.attach) return;
+        m.attach.forEach(function(a){ if (a.kind === "image" && a.thumb) pics.push({ c: c, src: a.thumb }); });
+      });
+    });
+    if (!pics.length){ ssPhotoBox.appendChild(emptyBox(t("ss.photos.empty.t"), t("ss.photos.empty"))); return; }
+    var grid = document.createElement("div");
+    grid.className = "ss-grid";
+    pics.slice(-60).reverse().forEach(function(p){
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "ss-tile";
+      b.setAttribute("aria-label", chatTitleOf(p.c));
+      var im = document.createElement("img"); im.alt = ""; im.src = p.src; im.loading = "lazy";
+      b.appendChild(im);
+      b.addEventListener("click", function(){ ssOpen(p.c); });
+      grid.appendChild(b);
+    });
+    ssPhotoBox.appendChild(grid);
+  }
+  function renderArchive(){
+    ssArchList.innerHTML = "";
+    var arch = chats.filter(function(c){ return c.archived; });
+    ssArchCount.textContent = arch.length ? String(arch.length) : "";
+    if (!arch.length){ ssArchList.appendChild(emptyBox(null, t("ss.archive.empty"))); return; }
+    arch.forEach(function(c){
+      ssArchList.appendChild(ssRowEl({
+        c: c, more: true,
+        subText: t("ss.archived.on") + " " + ssDate(c.archivedAt || c.ts)
+      }));
+    });
+  }
+  function renderResults(terms){
+    ssResults.innerHTML = "";
+    var found = chats.filter(function(c){ return ssMatch(c, terms); });
+    if (!found.length){ ssResults.appendChild(emptyBox(null, t("ss.empty.found"))); return; }
+    found.forEach(function(c){
+      var sub = document.createElement("span");
+      appendHighlighted(sub, ssSnippet(c, terms), terms);
+      ssResults.appendChild(ssRowEl({ c: c, sub: sub, tag: !!c.archived, date: c.ts }));
+    });
+  }
+  function renderSearch(){
+    var terms = ssInput.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    var searching = terms.length > 0;
+    ssResults.hidden = !searching;
+    ssChipsEl.hidden = searching;
+    ssChats.hidden = searching;
+    ssPhotos.hidden = searching;
+    ssArchive.hidden = searching;
+    closeRowMenu();
+    if (searching){ renderResults(terms); return; }
+    renderGroups(); renderPhotos(); renderArchive();
+  }
+  function openSearch(){
+    closeDrawer();
+    closeRowMenu();
+    searchOpen = true;
+    ssInput.value = "";
+    searchScreen.hidden = false;
+    ssScroll.scrollTop = 0;
+    renderSearch();
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ searchScreen.classList.add("open"); }); });
+  }
+  function closeSearch(){
+    if (!searchOpen) return;
+    searchOpen = false;
+    closeRowMenu();
+    searchScreen.classList.remove("open");
+    setTimeout(function(){ if (!searchOpen) searchScreen.hidden = true; }, 300);
+  }
+  sideSearchBtn.addEventListener("click", openSearch);
+  $("#ssClose").addEventListener("click", closeSearch);
+  ssInput.addEventListener("input", renderSearch);
+  ssInput.addEventListener("search", renderSearch);
+  ssChipsEl.addEventListener("click", function(e){
+    var b = e.target.closest(".ss-chip");
+    if (!b) return;
+    $$(".ss-chip", ssChipsEl).forEach(function(x){ x.classList.toggle("on", x === b); });
+    var key = b.getAttribute("data-jump"), target = key === "photos" ? ssPhotos : (key === "archive" ? ssArchive : null);
+    var behavior = motionReduced() ? "auto" : "smooth";
+    if (target) target.scrollIntoView({ behavior: behavior, block: "start" });
+    else ssScroll.scrollTo({ top: 0, behavior: behavior });
+  });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape" && searchOpen && modalBack.hidden) closeSearch();
+  });
 
   $("#newChatBtn").addEventListener("click", function(){
     stopRequested = true;
@@ -4316,7 +4728,7 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v55";
+  var YAMA_BUILD_SW = "yama-pwa-v56";
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
     var reloadingForUpdate = false;
