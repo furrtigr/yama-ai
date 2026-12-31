@@ -285,7 +285,8 @@ export async function onRequestPost(context) {
             input.push({ role: role, content: String(m.content || "") });
           }
         });
-        body = { model: model, input: input, temperature: temperature, max_output_tokens: 1800 };
+        // temperature для responses-моделей Arena не поддерживается (400 unsupported_parameter) — не шлём
+        body = { model: model, input: input, max_output_tokens: 1800 };
         if (system) body.instructions = String(system);
       } else {
         url = "https://api.arena.ai/v1/chat/completions";
