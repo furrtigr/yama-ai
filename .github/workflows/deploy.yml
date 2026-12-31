@@ -18,12 +18,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Stamp service-worker cache version with commit SHA
+      - name: Stamp build version with commit SHA (sw.js + embedded marker in index.html)
         run: |
           STAMP=$(echo "${{ github.sha }}" | cut -c1-12)
           sed -i "s/yama-pwa-[a-zA-Z0-9_-]*/yama-pwa-$STAMP/" sw.js
+          sed -i "s/var YAMA_BUILD_SW = \"[^\"]*\"/var YAMA_BUILD_SW = \"yama-pwa-$STAMP\"/" index.html
           echo "Service worker cache:"
           grep -o 'yama-pwa-[a-zA-Z0-9_-]*' sw.js | head -1
+          echo "Embedded build marker:"
+          grep -o 'var YAMA_BUILD_SW = "[^"]*"' index.html
 
       - name: Deploy to Cloudflare Pages
         uses: cloudflare/wrangler-action@v3

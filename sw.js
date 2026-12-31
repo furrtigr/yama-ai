@@ -1,4 +1,4 @@
-const CACHE = "yama-pwa-v32";
+const CACHE = "yama-pwa-v33";
 const ASSETS = [
   "./",
   "./index.html",
@@ -36,7 +36,13 @@ self.addEventListener("fetch", (event) => {
     (async () => {
       const cache = await caches.open(CACHE);
       try {
-        const fresh = await fetch(req);
+        let fresh;
+        try {
+          /* навигацию берём из сети мимо HTTP-кэша: GitHub Pages держит HTML до 10 мин, iOS может дольше */
+          fresh = await fetch(req.mode === "navigate" ? new Request(req.url, { cache: "no-store" }) : req);
+        } catch (e) {
+          fresh = await fetch(req);
+        }
         if (fresh.ok && new URL(req.url).origin === self.location.origin) {
           cache.put(req, fresh.clone());
         }
@@ -52,4 +58,8 @@ self.addEventListener("fetch", (event) => {
       }
     })()
   );
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });
