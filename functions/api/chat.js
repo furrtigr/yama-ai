@@ -477,8 +477,9 @@ export async function onRequestPost(context) {
     return r;
   };
 
-  // --- Arena: платный пул ($50 на ключах), доступен ТОЛЬКО как явно выбранная модель
-  // пикера (modelRef). В автоцепочку Max НЕ входит: баланс не тратится молча.
+  // --- Arena: платный пул ($50 на ключах). Конкретные модели — только по явному
+  // выбору в пикере; arena-auto встроен в Агента глубоким запасным шагом
+  // (решение владельца): на простых задачах он не тратится.
   // endpoint модели ("chat" | "responses") резолвим из GET /v1/models с кэшем 10 мин.
   let arenaMapCache = null;
   async function arenaEndpointFor(modelId) {
@@ -564,12 +565,61 @@ export async function onRequestPost(context) {
     }
   }
 
-  // Сначала — конкретная модель из пикера (если выбрана), потом автоцепочка как страховка.
-  async function tryPreferred() {
-    const i = modelRef.indexOf(":");
+  // Одно-модельные попытки для ступеней Агента (см. taskTier ниже).
+  const groqModelAttempt = function (model) {
+    return async function (key) {
+      const r = await oaChat("https://api.groq.com/openai/v1/chat/completions", key, model,
+        system, messages, temperature, false);
+      r.model = model;
+      return r;
+    };
+  };
+  const cfaiAttempt = function (model) {
+    return async function () {
+      const r = await cfaiChat(env, model, system, messages, temperature);
+      r.model = model;
+      return r;
+    };
+  };
+  const arenaAutoAttempt = async function (key) {
+    const epKind = await arenaEndpointFor("arena-auto");
+    const r = await arenaChat(key, "arena-auto", epKind, system, messages, temperature, false);
+    r.model = "arena-auto";
+    return r;
+  };
+
+  // Сложность последнего запроса: Агент стартует цепочку с разных моделей.
+  // 1 — простая задача (быстрые маленькие модели), 2 — обычная, 3 — сложная
+  // (сильные модели и роутер Arena). Effort-уровни добавим позже.
+  function taskTier() {
+    let t = "";
+    for (let i = messages.length - 1; i >= 0; i--) {
+      if (messages[i].role !== "assistant") { t = String(messages[i].content || ""); break; }
+    }
+    const s2 = t.toLowerCase();
+    const hardWords = ["напиши код", "программу", "скрипт", "алгоритм", "спроектируй", "проанализируй", "сравни", "пошагово", "докажи", "реши задачу", "отлад", "разбери", "составь план", "эссе", "подробно", "развернуто",
+      "write code", "write a program", "algorithm", "design", "analyze", "analyse", "compare", "step by step", "prove", "debug", "implement", "refactor", "in detail"];
+    let hard = false;
+    if (t.length > 700 || t.indexOf("```") >= 0) hard = true;
+    if (!hard) {
+      for (let i = 0; i < hardWords.length; i++) {
+        if (s2.indexOf(hardWords[i]) >= 0) { hard = true; break; }
+      }
+    }
+    const sentences = (t.match(/[.!?…]+/g) || []).length;
+    if (!hard && sentences >= 5 && t.length > 300) hard = true;
+    if (hard) return 3;
+    if (t.length < 160 && sentences <= 2) return 1;
+    return 2;
+  }
+
+  // Сначала — конкретная модель из пикера (если выбрана): пробуем её саму,
+  // затем ту же модель у других провайдеров (MODEL_GROUPS), затем цепочка Агента.
+  async function tryRoute(routeRef) {
+    const i = routeRef.indexOf(":");
     if (i <= 0) return null;
-    const prov = modelRef.slice(0, i);
-    const model = modelRef.slice(i + 1);
+    const prov = routeRef.slice(0, i);
+    const model = routeRef.slice(i + 1);
     if (!model) return null;
     const keys = prov === "groq" ? groqKeys
       : prov === "google" ? googleKeys
@@ -605,30 +655,87 @@ export async function onRequestPost(context) {
       return r;
     });
   }
+  async function tryPreferred() {
+    return tryRoute(modelRef);
+  }
+
+  // Одна модель — несколько провайдеров. Если у выбранного провайдера модель
+  // недоступна/исчерпала квоту, та же модель запускается у следующего
+  // (бесплатные пулы раньше платной Arena). Дубли в пикере — намеренные.
+  const MODEL_GROUPS = [
+    ["groq:openai/gpt-oss-120b", "cfai:@cf/openai/gpt-oss-120b"],
+    ["groq:openai/gpt-oss-20b", "cfai:@cf/openai/gpt-oss-20b"],
+    ["cfai:@cf/meta/llama-3.3-70b-instruct-fp8-fast", "pollinations:meta/llama-3.3-70b-instruct", "groq:llama-3.3-70b-versatile"],
+    ["openrouter:z-ai/glm-5.3:free", "pollinations:z-ai/glm-5.3", "arena:glm-5p3"],
+    ["pollinations:z-ai/glm-5.3-flash", "arena:glm-5p3-flash"],
+    ["pollinations:moonshotai/kimi-k3", "arena:kimi-k3"],
+    ["pollinations:moonshotai/kimi-k3.1-pro", "arena:kimi-k3p1-pro"],
+    ["pollinations:deepseek/deepseek-v4.1-flash-1017", "arena:deepseek-v4p1-flash-1017", "arena:deepseek-v4p1-flash-1214"],
+    ["google:gemini-4-carbon", "arena:gemini-4-carbon"],
+    ["pollinations:openai/gpt-6.3-astra", "arena:gpt-6.3-astra"],
+    ["pollinations:openai/gpt-6.2-astra", "arena:gpt-6.2-astra"],
+    ["pollinations:openai/gpt-6.2-sol", "arena:gpt-6.2-sol"],
+    ["pollinations:openai/gpt-6.1-terra", "arena:gpt-6.1-terra"],
+    ["pollinations:openai/gpt-6.1-sol", "arena:gpt-6.1-sol"],
+    ["pollinations:openai/gpt-6-sol", "arena:gpt-6-sol"],
+    ["pollinations:openai/gpt-6-luna", "arena:gpt-6-luna"],
+    ["pollinations:openai/gpt-6-astra", "arena:gpt-6-astra"],
+    ["openrouter:nvidia/nemotron-3-ultra-550b-a55b:free", "pollinations:nvidia/nemotron-3-ultra"],
+  ];
+  async function trySiblings() {
+    if (!modelRef) return null;
+    for (let gi = 0; gi < MODEL_GROUPS.length; gi++) {
+      const group = MODEL_GROUPS[gi];
+      const at = group.indexOf(modelRef);
+      if (at < 0) continue;
+      for (let j = 0; j < group.length; j++) {
+        if (j === at) continue;
+        const r = await tryRoute(group[j]);
+        if (r) return r;
+      }
+      return null;
+    }
+    return null;
+  }
 
   let result = await tryPreferred();
+  if (!result) result = await trySiblings();
   if (!result && hasImages) {
     result = await tryPool(tried, "google", googleKeys, googleAttempt)
       || await tryPool(tried, "openrouter", orKeys, orAttempt(true))
       || await tryPool(tried, "groq", groqKeys, groqAttempt(false))
       || await tryPool(tried, "pollinations", polKeys, polAttempt)
-      || await tryPool(tried, "cfai", ["ai"], async function () {
-          const r = await cfaiChat(env, "@cf/meta/llama-3.3-70b-instruct-fp8-fast", system, messages, temperature);
-          r.model = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
-          return r;
-        });
+      || await tryPool(tried, "cfai", ["ai"], cfaiAttempt("@cf/meta/llama-3.3-70b-instruct-fp8-fast"))
+      || await tryPool(tried, "arena", arenaKeys, arenaAutoAttempt);
   } else if (!result) {
-    result = await tryPool(tried, "groq", groqKeys, groqAttempt(false))
-      || await tryPool(tried, "google", googleKeys, googleAttempt)
-      || await tryPool(tried, "openrouter", orKeys, orAttempt(false))
-      || await tryPool(tried, "pollinations", polKeys, polAttempt)
-      || await tryPool(tried, "cfai", ["ai"], async function () {
-          const r = await cfaiChat(env, "@cf/meta/llama-3.3-70b-instruct-fp8-fast", system, messages, temperature);
-          r.model = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
-          return r;
-        });
+    // Агент (Max): старт цепочки — по сложности задачи (taskTier).
+    // arena-auto — встроенный роутер Агента: на сложных задачах идёт раньше,
+    // на простых/обычных — глубоким последним запасом (баланс $50 не жжём).
+    const tier = taskTier();
+    if (tier === 1) {
+      result = await tryPool(tried, "groq", groqKeys, groqModelAttempt("openai/gpt-oss-20b"))
+        || await tryPool(tried, "cfai", ["ai"], cfaiAttempt("@cf/meta/llama-3.3-70b-instruct-fp8-fast"))
+        || await tryPool(tried, "groq", groqKeys, groqAttempt(false))
+        || await tryPool(tried, "google", googleKeys, googleAttempt)
+        || await tryPool(tried, "openrouter", orKeys, orAttempt(false))
+        || await tryPool(tried, "pollinations", polKeys, polAttempt)
+        || await tryPool(tried, "arena", arenaKeys, arenaAutoAttempt);
+    } else if (tier === 3) {
+      result = await tryPool(tried, "google", googleKeys, googleAttempt)
+        || await tryPool(tried, "openrouter", orKeys, orAttempt(false))
+        || await tryPool(tried, "groq", groqKeys, groqAttempt(false))
+        || await tryPool(tried, "arena", arenaKeys, arenaAutoAttempt)
+        || await tryPool(tried, "pollinations", polKeys, polAttempt)
+        || await tryPool(tried, "cfai", ["ai"], cfaiAttempt("@cf/meta/llama-3.3-70b-instruct-fp8-fast"));
+    } else {
+      result = await tryPool(tried, "groq", groqKeys, groqAttempt(false))
+        || await tryPool(tried, "google", googleKeys, googleAttempt)
+        || await tryPool(tried, "openrouter", orKeys, orAttempt(false))
+        || await tryPool(tried, "pollinations", polKeys, polAttempt)
+        || await tryPool(tried, "cfai", ["ai"], cfaiAttempt("@cf/meta/llama-3.3-70b-instruct-fp8-fast"))
+        || await tryPool(tried, "arena", arenaKeys, arenaAutoAttempt);
+    }
   }
-
   if (!result) {
     return json({ error: "all providers failed", tried: tried.slice(0, 20) }, 502);
   }

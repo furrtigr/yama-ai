@@ -123,5 +123,14 @@ export async function onRequestPost(context) {
       if (r.status === 401 || r.status === 403 || r.status === 429) break;
     }
   }
+  // Та же FLUX у Workers AI: Pollinations-пул исчерпан — пробуем нейроны аккаунта.
+  if (preferred !== "@cf/black-forest-labs/flux-1-schnell" && context.env && context.env.AI && typeof context.env.AI.run === "function") {
+    try {
+      const res = await context.env.AI.run("@cf/black-forest-labs/flux-1-schnell", { prompt: prompt });
+      if (res && res.image) {
+        return json({ image: "data:image/png;base64," + res.image, provider: "cfai", model: "@cf/black-forest-labs/flux-1-schnell" });
+      }
+    } catch (e) { /* дальше честный 502 */ }
+  }
   return json({ error: "image generation failed", tried: tried.slice(0, 12) }, 502);
 }
