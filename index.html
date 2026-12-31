@@ -963,6 +963,62 @@
     .sw-ico svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
     .sheet-panel .switch-row{gap:12px;padding:12px 14px;border-radius:15px;margin-bottom:8px}
     .sheet-tab svg{width:17px;height:17px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+      /* attachment cards */
+    .composer .attach-strip,.voice-wrap .attach-strip{flex-wrap:nowrap;overflow-x:auto;gap:10px;margin:0;padding:7px 0 5px;scrollbar-width:none}
+    .composer .attach-strip[hidden],.voice-wrap .attach-strip[hidden]{display:none}
+    .att-card{position:relative;flex:0 0 auto;width:100px;height:100px;border-radius:24px;border:1.5px solid #5a5a5a;overflow:hidden;color:var(--text)}
+    .att-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+    .att-badge{position:absolute;top:8px;left:8px;max-width:50px;overflow:hidden;white-space:nowrap;padding:4px 6px;border:1px solid #5a5a5a;border-radius:10px;font-size:12px;font-weight:700;color:#c9c7bc}
+    .att-title{position:absolute;left:9px;right:9px;bottom:10px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .att-card .att-x{position:absolute;top:2px;right:2px;width:36px;height:36px;display:grid;place-items:center}
+    .att-x span{width:25px;height:25px;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center}
+    .att-x svg{width:13px;height:13px}
+
+      /* dark chat menu */
+    .row-menu{background:#0a0a0a;border:1px solid #444;border-radius:15px;padding:6px;min-width:184px;box-shadow:0 14px 36px rgba(0,0,0,.55)}
+    .row-menu button{min-height:44px;gap:14px;padding:0 12px;border-radius:10px;font-size:15px}
+    .row-menu button.danger{color:#ef5350}
+    .chat-head-title{cursor:pointer;line-height:44px;-webkit-tap-highlight-color:transparent}
+    .voice-status{font-size:13px;color:var(--muted);padding:2px 2px 6px;font-variant-numeric:tabular-nums}
+  
+  /* smooth enter and exit for everything that used to pop */
+  @media (prefers-reduced-motion:no-preference){
+    :where(button){transition:background-color .2s,color .2s,border-color .2s,opacity .2s,transform .15s}
+    #settingsSheet,#modalBack,#cropBack,#sheetScrim,#rowMenu,#modalErr,#agentCard{
+      animation:none;opacity:1;transition:opacity .25s ease,display .25s allow-discrete}
+    #settingsSheet[hidden],#modalBack[hidden],#cropBack[hidden],#sheetScrim[hidden],#rowMenu[hidden],#modalErr[hidden],#agentCard[hidden]{opacity:0;pointer-events:none}
+    #settingsSheet[hidden]{transition-duration:.32s}
+    #sheetPanel{animation:none;transition:transform .32s cubic-bezier(.22,.9,.28,1)}
+    #sheetPanel.dragging{transition:none}
+    #settingsSheet[hidden] #sheetPanel{transform:translateY(100%)!important}
+    #rowMenu,#modalBack .modal{transform-origin:top center;transition:opacity .2s,transform .2s,display .2s allow-discrete}
+    #rowMenu[hidden],#modalBack[hidden] .modal{transform:scale(.92) translateY(-6px)}
+    #modalBack .modal{animation:none}
+    @starting-style{
+      #settingsSheet:not([hidden]),#modalBack:not([hidden]),#cropBack:not([hidden]),#sheetScrim:not([hidden]),#rowMenu:not([hidden]),#modalErr:not([hidden]),#agentCard:not([hidden]){opacity:0}
+      #settingsSheet:not([hidden]) #sheetPanel{transform:translateY(100%)}
+      #rowMenu:not([hidden]),#modalBack:not([hidden]) .modal{transform:scale(.92) translateY(-6px)}
+      .view.active{opacity:0}
+    }
+    main{position:relative}
+    .view{transition:opacity .22s ease,transform .22s ease,display .22s allow-discrete}
+    .view:not(.active){position:absolute;left:18px;right:18px;top:10px;opacity:0;transform:translateX(-14px);pointer-events:none}
+    #voiceWrap{animation:composerIn .3s ease}
+    .att-card{transition:opacity .18s,transform .18s}
+    .att-card.in{animation:attIn .22s ease}
+    .att-card.out{opacity:0;transform:scale(.8);pointer-events:none}
+  }
+  @keyframes attIn{from{opacity:0;transform:scale(.8)}}
+  
+  @media (prefers-reduced-motion:no-preference){
+    .msg.user{animation:msgSend .42s cubic-bezier(.2,.9,.25,1.12) both;transform-origin:bottom right}
+    .sys-line{transform:translateY(8px);transition:opacity .25s ease,transform .25s ease}
+    .sys-line.show{transform:none}
+    #sideFind{transition:opacity .22s,transform .22s,display .22s allow-discrete}
+    #sideFind[hidden]{opacity:0;transform:translateY(-8px)}
+    @starting-style{#sideFind:not([hidden]){opacity:0;transform:translateY(-8px)}}
+  }
+  @keyframes msgSend{from{opacity:0;transform:translateY(36px) scale(.86)}}
   </style>
 </head>
 <body>
@@ -1222,24 +1278,28 @@
       </button>
       <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
       <input type="file" id="photoInput" accept="image/*" hidden>
-      <input type="file" id="fileInput" accept=".txt,.md,.pdf,.doc,.docx,.xls,.xlsx,.csv,.json" hidden>
+      <input type="file" id="fileInput" accept=".txt,.md,.pdf,.doc,.docx,.xls,.xlsx,.csv,.json,.zip" hidden>
     </div>
 
     <div class="voice-wrap" id="voiceWrap" hidden>
+      <div class="voice-status" id="voiceStatus"></div>
       <div class="voice-live" id="voiceLive" aria-live="polite"></div>
       <div class="voice-bar">
-        <button class="voice-x" id="voiceCancel" type="button" aria-label="Остановить голосовой ввод, текст попадёт в поле ввода">
+        <button class="voice-x" id="voiceCancel" type="button" aria-label="Отменить диктовку">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
         </button>
         <div class="wave" id="wave" aria-hidden="true"></div>
         <button class="voice-pause" id="voicePause" type="button" aria-label="Пауза">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></svg>
         </button>
+        <button class="voice-pause" id="voiceDone" type="button" aria-label="Вставить текст в поле ввода">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+        </button>
         <button class="voice-send" id="voiceSend" type="button" aria-label="Отправить распознанный текст">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
         </button>
       </div>
-      <p class="voice-hint" id="voiceHint">↑ — отправить · пауза — текст останется в поле ввода · ✕ — остановить · распознаёт браузер, запись не хранится</p>
+      <p class="voice-hint" id="voiceHint">✕ — отменить, ✓ — вставить и поправить, ↑ — отправить. Запись не хранится.</p>
     </div>
   </div>
 
@@ -1438,7 +1498,18 @@
   /* ---------- drawer + navigation (no modes, no tabbar) ---------- */
   var drawer = $("#drawer"), scrim = $("#scrim");
   var composerWrap = $("#composerWrap");
-  function openDrawer(){ drawer.classList.add("open"); scrim.classList.add("show"); $("#sidebarBtn").setAttribute("aria-expanded","true"); if (typeof setUnseenDot === "function") setUnseenDot(false); if (typeof renderSide === "function") renderSide(); }
+  function openDrawer(){ drawer.classList.add("open"); scrim.classList.add("show"); $("#sidebarBtn").setAttribute("aria-expanded","true"); if (typeof setUnseenDot === "function") setUnseenDot(false); if (typeof renderSide === "function") renderSide(); cascade($$("#sideList > *")); }
+  function cascade(list){
+    if (motionReduced()) return;
+    list.forEach(function(el, i){
+      if (el.animate) el.animate([{ opacity: 0, transform: "translateX(-18px)" }, { opacity: 1, transform: "none" }],
+        { duration: 300, delay: 60 + Math.min(i, 10) * 35, easing: "cubic-bezier(.22,.9,.28,1)", fill: "backwards" });
+    });
+  }
+  function fadeChat(){
+    var v = $("#view-chat");
+    if (!motionReduced() && v.animate) v.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: "ease-out" });
+  }
   function closeDrawer(){ drawer.classList.remove("open"); scrim.classList.remove("show"); $("#sidebarBtn").setAttribute("aria-expanded","false"); }
   $("#sidebarBtn").addEventListener("click", openDrawer);
   $("#drawerClose").addEventListener("click", closeDrawer);
@@ -1611,11 +1682,11 @@
       var cap = Math.round(Math.min(window.innerHeight * 0.42, 420)) || 130;
       input.style.height = Math.min(input.scrollHeight, Math.max(cap, 130)) + "px";
     }
-    form.classList.toggle("has-text", !!input.value.trim());
-    try { localStorage.setItem("yama-draft-v1", input.value); } catch(e){}
+        try { localStorage.setItem("yama-draft-v1", input.value); } catch(e){}
     var hasAtt = false;
     try { hasAtt = !!(attachments && attachments.length); } catch(e){}
     sendBtn.disabled = !input.value.trim() && !hasAtt;
+    form.classList.toggle("has-text", !sendBtn.disabled);
   }
   input.addEventListener("input", autosize);
   window.addEventListener("resize", autosize);
@@ -1791,7 +1862,7 @@
     }
     chats.forEach(function(c){
       var item = document.createElement("div");
-      item.className = "history-item";
+      item.className = "history-item"; item.dataset.cid = c.id;
       item.setAttribute("role", "button"); item.tabIndex = 0;
       item.setAttribute("aria-label", "Открыть чат");
       var strong = document.createElement("strong");
@@ -1833,6 +1904,7 @@
     agentCard.hidden = true;
     revokeMsgImages();
     messages.innerHTML = "";
+    fadeChat();
     currentChatId = id; chatScrollTop = 0;
     clearWorkingStates();
     markChatState(id, null);
@@ -1954,6 +2026,7 @@
         ? "Разбери это прикреплённое фото" : "Прочитай прикреплённый файл";
     }
     if (!text || sending) return;
+    sending = true;
     var ctx = await collectAttachContext(sentAtt);
     input.value = "";
     attachments = [];
@@ -2035,7 +2108,7 @@
   $("#rowRename").addEventListener("click", function(){ var c = menuChat; closeRowMenu(); if (c) openModal("rename", c); });
   $("#rowDelete").addEventListener("click", function(){ var c = menuChat; closeRowMenu(); if (c) openModal("delete", c); });
   if (chatHeadArrow){
-    chatHeadArrow.addEventListener("click", function(e){
+    chatHeadArrow.closest(".chat-head").addEventListener("click", function(e){
       e.stopPropagation();
       var c = currentChatId ? chatById(currentChatId) : null;
       if (!c) return;
@@ -2045,7 +2118,7 @@
     });
   }
   document.addEventListener("click", function(e){
-    if (!rowMenu.hidden && !e.target.closest("#rowMenu") && !e.target.closest(".side-more") && !e.target.closest("#chatHeadArrow")) closeRowMenu();
+    if (!rowMenu.hidden && !e.target.closest("#rowMenu") && !e.target.closest(".side-more") && !e.target.closest(".chat-head")) closeRowMenu();
   });
   sideList.addEventListener("scroll", closeRowMenu, { passive: true });
 
@@ -2526,6 +2599,19 @@
 
   function deleteChat(c){
     if (!c) return;
+    var rows = $$('[data-cid="' + c.id + '"]');
+    if (motionReduced() || !rows.length || !rows[0].animate){ deleteChatNow(c); return; }
+    rows.forEach(function(el){
+      el.style.overflow = "hidden"; el.style.pointerEvents = "none";
+      el.animate([
+        { height: el.offsetHeight + "px", opacity: 1, transform: "none" },
+        { height: el.offsetHeight + "px", opacity: 0, transform: "translateX(-40px)", offset: .55 },
+        { height: "0px", minHeight: "0px", paddingTop: 0, paddingBottom: 0, marginTop: 0, marginBottom: 0, opacity: 0, transform: "translateX(-40px)" }
+      ], { duration: 340, easing: "cubic-bezier(.32,.72,.24,1)", fill: "forwards" });
+    });
+    setTimeout(function(){ deleteChatNow(c); }, 340);
+  }
+  function deleteChatNow(c){
     var wasCurrent = c.id === currentChatId;
     chats = chats.filter(function(x){ return x.id !== c.id; });
     saveChats(); renderHistory();
@@ -2557,6 +2643,7 @@
       if (g !== last){ var h = document.createElement("h2"); h.textContent = last = g; sideList.appendChild(h); }
 
       var row = document.createElement("div");
+      row.dataset.cid = c.id;
       row.className = "side-row" + (c.id === currentChatId ? " current" : "");
 
       var st = chatState[c.id];
@@ -2619,6 +2706,7 @@
     revokeMsgImages();
     messages.innerHTML = "";
     currentChatId = null; chatScrollTop = 0;
+    fadeChat();
     clearWorkingStates();
     updateChatHead(); setChatStatus(null);
     agentCard.hidden = true;
@@ -2722,7 +2810,12 @@
   function startWave(){
     if (waveTimer) return;
     waveTimer = setInterval(function(){
-      if (!voiceMode || voicePaused) return;
+      if (!voiceMode) return;
+      voiceStatusUI();
+      if (voicePaused) return;
+      voiceMs += 90;
+      /* 45 s of silence: stop listening, keep the text */
+      if (Date.now() - lastSpeechAt > 45000){ voicePauseBtn.click(); voiceStatusUI(); return; }
       var level = 0.05;
       if (analyser && levelData && analyser.getFloatTimeDomainData){
         if (audioCtx && audioCtx.state === "suspended"){ try { audioCtx.resume(); } catch(e){} }
@@ -2731,9 +2824,9 @@
         for (ii = 0; ii < levelData.length; ii++) sum += levelData[ii] * levelData[ii];
         var rms = Math.sqrt(sum / levelData.length);
         level = Math.max(0.05, Math.min(1, rms * 4.5));
+        /* phone gives the mic to the meter only: hand it back to recognition */
+        if (isAndroid && !gotResult && level > 0.25 && (loudMs += 90) > 5000){ releaseMeter(); return; }
         if (level > 0.14) lastSpeechAt = Date.now();
-      } else {
-        level = (Date.now() - lastSpeechAt < 350) ? (0.5 + Math.random() * 0.5) : 0.05;
       }
       var prev = waveLevels[waveLevels.length - 1] || 0.05;
       var target = level;
@@ -2743,11 +2836,20 @@
   function stopWave(){
     if (waveTimer){ clearInterval(waveTimer); waveTimer = null; }
   }
+  var meterBlocked = false, gotResult = false, loudMs = 0;
+  function releaseMeter(){
+    meterBlocked = true;
+    stopLevelMeter();
+    dropRecog();
+    ensureRecog();
+    showSys("Телефон не даёт измерять громкость во время распознавания. Волна выключена, чтобы диктовка работала.");
+  }
   function startLevelMeter(){
-    if (/Android/i.test(navigator.userAgent)) return;
+    if (meterBlocked) return;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
     try {
       navigator.mediaDevices.getUserMedia({ audio: true }).then(function(stream){
+        if (!voiceMode || voicePaused || meterBlocked || micStream){ stream.getTracks().forEach(function(t){ t.stop(); }); return; }
         micStream = stream;
         try {
           var AC = window.AudioContext || window.webkitAudioContext;
@@ -2775,6 +2877,14 @@
   var isAndroid = /Android/i.test(navigator.userAgent);
   var recog = null, voiceMode = false, voicePaused = false, voiceStopping = false;
   var finalParts = [], interimText = "", pausedSnapshot = "";
+  var voiceMs = 0, voiceStartValue = "", cancelArmed = 0;
+  function voiceStatusUI(){
+    var sec = Math.floor(voiceMs / 1000);
+    var t = (voicePaused ? "Пауза " : "Слушаю ") + Math.floor(sec / 60) + ":" + ("0" + sec % 60).slice(-2);
+    var el = $("#voiceStatus");
+    if (Date.now() < cancelArmed) t = "Нажми ✕ ещё раз, чтобы удалить диктовку";
+    if (el.textContent !== t) el.textContent = t;
+  }
   var liveFinalCount = 0, liveInterimWords = [], sessionText = "";
   var micStream = null, audioCtx = null, analyser = null, levelData = null;
 
@@ -2895,7 +3005,7 @@
     if (!voiceMode || voicePaused || voiceStopping) return;
     var r = new SR(), lastFinal = "";
     recog = r;
-    r.lang = "ru-RU";
+    r.lang = navigator.language || "ru-RU"; /* device language, independent of the app UI */
     r.continuous = true;
     r.interimResults = true;
     r.maxAlternatives = 1;
@@ -2909,7 +3019,7 @@
     }
     r.onresult = function(event){
       if (r !== recog) return;
-      lastSpeechAt = Date.now();
+      lastSpeechAt = Date.now(); gotResult = true;
       var interim = "";
       for (var i = event.resultIndex; i < event.results.length; i++){
         var res = event.results[i];
@@ -2934,6 +3044,8 @@
       if (e.error === "not-allowed" || e.error === "service-not-allowed"){
         showSys("Нет доступа к микрофону. Разреши микрофон для сайта в настройках браузера и попробуй ещё раз.");
         exitVoice(true);
+      } else if (e.error === "audio-capture" && isAndroid && micStream){
+        releaseMeter();
       } else if (e.error === "network" || e.error === "audio-capture"){
         showSys("Связь распознавания прервалась — сказанное сохранил в поле ввода. Нажми микрофон, чтобы продолжить.");
         exitVoice(true);
@@ -2968,8 +3080,19 @@
     voiceStopping = true;
     dropRecog();
     stopWave();
+    if (!voiceWrap.hidden && !motionReduced() && voiceWrap.animate){
+      var box = voiceWrap.getBoundingClientRect(), ghost = voiceWrap.cloneNode(true);
+      ghost.removeAttribute("id");
+      ghost.querySelectorAll("[id]").forEach(function(el){ el.removeAttribute("id"); });
+      ghost.setAttribute("aria-hidden", "true");
+      ghost.style.cssText = "position:fixed;margin:0;z-index:40;pointer-events:none;left:" + box.left + "px;top:" + box.top + "px;width:" + box.width + "px";
+      document.body.appendChild(ghost);
+      ghost.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(16px) scale(.96)" }], { duration: 240, easing: "ease-in", fill: "forwards" });
+      setTimeout(function(){ ghost.remove(); }, 250);
+    }
     voiceWrap.hidden = true;
     voiceWrap.classList.remove("paused");
+    form.insertBefore(attachStrip, form.firstChild);
     form.style.display = "";
     autosize();
     finalParts = []; interimText = ""; liveFinalCount = 0; liveInterimWords = []; sessionText = "";
@@ -2980,7 +3103,9 @@
     var ctx = "";
     for (var i = 0; i < sentAtt.length; i++){
       var a = sentAtt[i];
-      if (a.kind === "file" && a.file){
+      if (a.kind === "file" && a.file && !/\.(txt|md|csv|json)$/i.test(a.name)){
+        ctx += "[Файл прикреплён, содержимое не прочитано: " + a.name + "]\n\n";
+      } else if (a.kind === "file" && a.file){
         var ft = await readFileText(a.file);
         if (ft) ctx += "[Файл " + a.name + "]\n" + ft.slice(0, 12000) + "\n\n";
       } else if (a.kind === "image"){
@@ -3017,13 +3142,16 @@
     sessionText = input.value.trim() ? formatDictation(input.value.trim()) : "";
     voicePaused = false; voiceStopping = false; voiceMode = true;
     setPauseUI();
+    voiceMs = 0; cancelArmed = 0; gotResult = false; loudMs = 0; voiceStartValue = input.value; lastSpeechAt = Date.now();
+    voiceWrap.insertBefore(attachStrip, voiceWrap.firstChild);
+    voiceStatusUI();
     voiceWrap.hidden = false;
     startWave();
     startLevelMeter();
     form.style.display = "none";
     setTiles(false, true); sheetScrim.hidden = true;
     updateLive();
-    voiceHint.textContent = "↑ — отправить · пауза — текст останется в поле ввода · ✕ — остановить · распознаёт браузер, запись не хранится";
+    voiceHint.textContent = "✕ — отменить, ✓ — вставить и поправить, ↑ — отправить. Запись не хранится.";
     ensureRecog();
   }
   voicePauseBtn.addEventListener("click", function(){
@@ -3044,16 +3172,25 @@
       voicePaused = false;
       voiceStopping = false;
       pausedSnapshot = "";
+      lastSpeechAt = Date.now();
       ensureRecog();
       startLevelMeter();
       setPauseUI();
       updateLive();
-      voiceHint.textContent = "↑ — отправить сразу · пауза — текст в поле ввода · ✕ — остановить и вставить текст";
+      voiceHint.textContent = "✕ — отменить, ✓ — вставить и поправить, ↑ — отправить. Запись не хранится.";
     }
   });
   $("#voiceCancel").addEventListener("click", function(){
     if (!voiceMode) return;
-    exitVoice(true);
+    var dictated = segmentText() || input.value !== voiceStartValue;
+    if (dictated && Date.now() > cancelArmed){ cancelArmed = Date.now() + 3000; voiceStatusUI(); return; }
+    var before = voiceStartValue;
+    exitVoice(false);
+    input.value = before;
+    autosize();
+  });
+  $("#voiceDone").addEventListener("click", function(){
+    if (voiceMode) exitVoice(true);
   });
   $("#voiceSend").addEventListener("click", sendVoice);
   $("#micBtn").addEventListener("click", startVoice);
@@ -3071,25 +3208,38 @@
     attachStrip.hidden = attachments.length === 0;
     attachments.forEach(function(a, idx){
       var chip = document.createElement("span");
-      chip.className = "chip-attach";
+      chip.className = "att-card" + (a.shown ? "" : " in");
+      a.shown = true;
+      chip.title = a.name;
       if (a.url){
         var im = document.createElement("img");
-        im.src = a.url; im.alt = "";
+        im.src = a.url; im.alt = a.name;
         chip.appendChild(im);
+      } else {
+        var dot = a.name.lastIndexOf(".");
+        var badge = document.createElement("span");
+        badge.className = "att-badge";
+        badge.textContent = dot > 0 ? a.name.slice(dot + 1).toUpperCase() : "FILE";
+        var nm = document.createElement("span");
+        nm.className = "att-title";
+        nm.textContent = dot > 0 ? a.name.slice(0, dot) : a.name;
+        chip.appendChild(badge);
+        chip.appendChild(nm);
       }
-      var nm = document.createElement("span");
-      nm.className = "att-name";
-      nm.textContent = a.name;
-      chip.appendChild(nm);
       var x = document.createElement("button");
       x.type = "button";
       x.className = "att-x";
       x.setAttribute("aria-label", "Убрать вложение");
-      x.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+      x.innerHTML = '<span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></span>';
       x.addEventListener("click", function(){
-        if (a.url) URL.revokeObjectURL(a.url);
-        attachments.splice(idx, 1);
-        renderAttach();
+        chip.classList.add("out");
+        setTimeout(function(){
+          var at = attachments.indexOf(a);
+          if (at < 0) return;
+          if (a.url) URL.revokeObjectURL(a.url);
+          attachments.splice(at, 1);
+          renderAttach();
+        }, motionReduced() ? 0 : 180);
       });
       chip.appendChild(x);
       attachStrip.appendChild(chip);
