@@ -766,6 +766,17 @@
       background:none;color:var(--text);font:inherit;font-size:13.5px;font-weight:500;cursor:pointer;
     }
     .sheet-btn.solid{background:#ececec;color:#1b1b1b;border-color:transparent;font-weight:600}
+    .ghost-btn{
+      display:flex;align-items:center;justify-content:center;gap:8px;width:100%;box-sizing:border-box;
+      height:46px;margin:16px 0 4px;padding:0 16px;border-radius:14px;
+      border:1px solid rgba(255,255,255,.16);background:transparent;color:var(--muted);
+      font:inherit;font-size:14px;font-weight:500;cursor:pointer;-webkit-tap-highlight-color:transparent;
+      transition:background .15s ease,color .15s ease,border-color .15s ease,transform .12s ease;
+    }
+    .ghost-btn svg{width:15px;height:15px;flex:0 0 auto}
+    @media (hover:hover) and (pointer:fine){.ghost-btn:hover{background:rgba(255,255,255,.045);color:var(--text);border-color:rgba(255,255,255,.22)}}
+    .ghost-btn:active{background:rgba(255,255,255,.07);color:var(--text);transform:scale(.985)}
+    .sheet-panel .ghost-btn{margin-top:14px}
     .seg{display:flex;gap:6px;padding:4px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
     .seg button{
       flex:1 1 0;height:42px;border:0;border-radius:10px;background:none;color:var(--muted);
@@ -1164,6 +1175,7 @@
           <small data-i18n="s.length.h">Коротко и по делу — или развёрнуто, с деталями.</small>
         </div>
 
+        <button class="ghost-btn" id="resetTune" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6"/><path d="M4.6 14a8 8 0 1 0 2.2-7.6L4 10"/></svg><span data-i18n="btn.default">По умолчанию</span></button>
         <div class="group-title" data-i18n="g.app">Приложение</div>
         <button class="install-wide" data-install type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg>
@@ -1352,6 +1364,7 @@
           <button type="button" data-lang="en">English</button>
         </div>
         <p class="sheet-hint" id="langHint" data-i18n="lang.hint">Яма отвечает на языке, на котором ты пишешь. Этот выбор меняет только интерфейс.</p>
+        <button class="ghost-btn" id="resetGeneral" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6"/><path d="M4.6 14a8 8 0 1 0 2.2-7.6L4 10"/></svg><span data-i18n="btn.default">По умолчанию</span></button>
       </div>
       <div class="sheet-panel" id="tab-usage" role="tabpanel"></div>
       <div class="sheet-panel" id="tab-tune" role="tabpanel"></div>
@@ -1377,6 +1390,7 @@
           </div>
         </div>
         <p class="sheet-hint" data-i18n="feat.note">Переключатели запоминаются сразу, а поиск и голос заработают, когда подключим модели.</p>
+        <button class="ghost-btn" id="resetFeatures" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6"/><path d="M4.6 14a8 8 0 1 0 2.2-7.6L4 10"/></svg><span data-i18n="btn.default">По умолчанию</span></button>
       </div>
     </div>
   </div>
@@ -2109,9 +2123,10 @@
   function mountTab(name){
     if (mountedTabs[name]) return;
     mountedTabs[name] = true;
-    var target = name === "usage" ? $("#tab-usage") : (name === "tune" ? $("#tab-tune") : null);
-    var src = name === "usage" ? document.querySelector("#view-models .screen")
-            : (name === "tune" ? document.querySelector("#view-tuning .screen") : null);
+    /* вкладка «Использование и лимиты» пока пустая — экран наполним на 1 этапе */
+    if (name === "usage") return;
+    var target = name === "tune" ? $("#tab-tune") : null;
+    var src = name === "tune" ? document.querySelector("#view-tuning .screen") : null;
     if (target && src) target.appendChild(src);
   }
   var currentTab = null;
@@ -2151,7 +2166,7 @@
     sheetPanel.classList.remove("dragging", "settling");
     sheetPanel.style.transform = "";
     /* тяжёлые вкладки монтируем заранее, чтобы первое переключение не дёргалось */
-    setTimeout(function(){ mountTab("usage"); mountTab("tune"); }, 160);
+    setTimeout(function(){ mountTab("tune"); }, 160);
   }
   function closeSettings(){
     if (settingsSheet.hidden || settingsSheet.classList.contains("closing")) return;
@@ -2383,6 +2398,7 @@
       "sec.lang": "Язык интерфейса",
       "btn.photo": "Фото",
       "btn.clear": "Убрать",
+      "btn.default": "По умолчанию",
       "btn.close": "Закрыть",
       "profile.note": "Локальная фотография. Аккаунта нет — данные живут только на этом устройстве.",
       "profile.settings": "Настройки",
@@ -2506,6 +2522,7 @@
       "sec.lang": "Interface language",
       "btn.photo": "Photo",
       "btn.clear": "Remove",
+      "btn.default": "Default",
       "btn.close": "Close",
       "profile.note": "A local photo. There is no account — everything stays on this device.",
       "profile.settings": "Settings",
@@ -3659,6 +3676,32 @@
   var swEnterEl = document.getElementById("swEnter");
   if (swEnterEl) swEnterEl.addEventListener("change", function(){ enterToSend = swEnterEl.checked; });
 
+  /* «По умолчанию»: возврат настроек вкладки к заводским значениям */
+  function resetTuneDefaults(){
+    $$("#toneList .acc-opt").forEach(function(o){ o.classList.toggle("on", o.getAttribute("data-tone") === "default"); });
+    if (typeof paintTone === "function") paintTone();
+    applyTonePreset("default");
+    saveSettings();
+  }
+  function resetGeneralDefaults(){
+    var n = document.getElementById("memName"), a = document.getElementById("memAbout");
+    if (n) n.value = "";
+    if (a) a.value = "";
+    if (typeof setLang === "function") setLang("ru");
+    saveSettings();
+    if (typeof paintProfile === "function") paintProfile();
+  }
+  function resetFeaturesDefaults(){
+    var s = document.getElementById("swSearch"), v = document.getElementById("swVoice"), e = document.getElementById("swEnter");
+    if (s) s.checked = true;
+    if (v) v.checked = false;
+    if (e) e.checked = enterToSend;
+    saveSettings();
+  }
+  var rbT = document.getElementById("resetTune"); if (rbT) rbT.addEventListener("click", resetTuneDefaults);
+  var rbG = document.getElementById("resetGeneral"); if (rbG) rbG.addEventListener("click", resetGeneralDefaults);
+  var rbF = document.getElementById("resetFeatures"); if (rbF) rbF.addEventListener("click", resetFeaturesDefaults);
+
   /* ---------- PWA install ---------- */
   var deferredPrompt = null;
   var iosHint = $("#iosHint");
@@ -3690,7 +3733,7 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v48";
+  var YAMA_BUILD_SW = "yama-pwa-v49";
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
     var reloadingForUpdate = false;
