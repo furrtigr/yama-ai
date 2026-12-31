@@ -282,16 +282,53 @@ async function geminiChat(key, model, system, messages, temperature) {
     return [];
   }
 
+const keyCooldown = new Map(); // "provider:last4" -> ts, до которого ключ остывает (память изолята)
 async function tryPool(tried, provideName, keys, attempt) {
   for (let i = 0; i < keys.length; i++) {
-    const res = await attempt(keys[i]);
+    const key = keys[i];
+    const ck = provideName + ":" + String(key).slice(-4);
+    if (keys.length > 1 && (keyCooldown.get(ck) || 0) > Date.now()) {
+      tried.push(provideName + ":cooldown");
+      continue;
+    }
+    const res = await attempt(key);
     if (res && res.ok && res.reply) {
       return { reply: res.reply, provider: provideName, model: res.model || "" };
     }
     tried.push(provideName + ":" + (res ? res.status : 0));
-    // 429/401/403/404/5xx/сеть — пробуем следующий ключ пула; пул кончился — следующий провайдер.
+    if (res && (res.status === 429 || res.status === 503)) {
+      // ключ упёрся в лимит: остываем минуту и делаем экспоненциальный backoff перед следующим ключом
+      keyCooldown.set(ck, Date.now() + 60000);
+      const waitMs = Math.min(200 * Math.pow(2, i), 1500);
+      await new Promise(function (r) { setTimeout(r, waitMs); });
+    }
+    // 401/403/404/5xx/сеть — пробуем следующий ключ пула; пул кончился — следующий провайдер.
   }
   return null;
+}
+
+// Cloudflare Workers AI: бесплатные нейроны аккаунта, без ключей (биндинг AI).
+// Последний запасной в цепочках; в пикере — отдельные модели cfai:*.
+async function cfaiChat(env, model, system, messages, temperature) {
+  if (!env || !env.AI || typeof env.AI.run !== "function") return { ok: false, status: 0 };
+  const t = withTimeout(30000);
+  try {
+    const res = await env.AI.run(model, {
+      messages: oaMessages(system, messages, false),
+      temperature: temperature,
+      max_tokens: 1800,
+    });
+    let reply = "";
+    if (res && typeof res.response === "string") reply = res.response;
+    else if (res && typeof res.output_text === "string") reply = res.output_text;
+    else if (res && res.choices && res.choices[0] && res.choices[0].message) reply = res.choices[0].message.content || "";
+    reply = String(reply || "").trim();
+    return { ok: !!reply, status: 200, reply: reply };
+  } catch (e) {
+    return { ok: false, status: 0 };
+  } finally {
+    t.done();
+  }
 }
 
 export async function onRequestOptions() {
@@ -308,6 +345,7 @@ export async function onRequestGet(context) {
       openrouter: pool(env, "OPENROUTER_API_KEYS").length,
       pollinations: pool(env, "POLLINATIONS_API_KEYS").length,
       arena: pool(env, "ARENA_API_KEYS").length,
+      cfai: (env.AI && typeof env.AI.run === "function") ? 1 : 0,
     },
   });
 }
@@ -335,6 +373,15 @@ export async function onRequestPost(context) {
       m.images = [];
     }
   });
+  // бюджет контекста: суммарно ~28k символов, лишнее отрезаем с головы истории
+  {
+    let totalChars = 0;
+    messages.forEach(function (m) { totalChars += (m.content || "").length; });
+    while (totalChars > 28000 && messages.length > 3) {
+      totalChars -= (messages[0].content || "").length;
+      messages.shift();
+    }
+  }
   let system = req.system ? String(req.system).slice(0, 4000) : "";
   let temperature = parseFloat(req.temperature);
   if (isNaN(temperature)) temperature = 0.7;
@@ -360,6 +407,26 @@ export async function onRequestPost(context) {
           + "\nРезультаты выше — настоящие актуальные данные из интернета, полученные только что. Строй ответ на их основе как на факты: называй цифры, даты и детали из сниппетов и обязательно ссылайся на источники. Никогда не говори, что у тебя нет доступа к интернету или что ты не знаешь свежих данных, если они есть в результатах. Если в сниппетах ответа нет — честно скажи, что в найденных источниках этого нет.";
       }
     }
+  }
+
+  // Кэш одинаковых запросов (Cache API, TTL 10 мин): только без веб-поиска и без картинок,
+  // чтобы не отдавать устаревшее/нерелевантное. Снимает повторную нагрузку на провайдеров.
+  let cacheReq = null;
+  if (!hasImages && !searchCount) {
+    try {
+      const hashSrc = JSON.stringify({
+        r: modelRef, s: system, t: temperature,
+        m: messages.map(function (x) { return [x.role, x.content]; })
+      });
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(hashSrc));
+      const hex = Array.from(new Uint8Array(digest)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+      cacheReq = new Request("https://yama-cache.internal/chat/" + hex, { method: "GET" });
+      const hit = await caches.default.match(cacheReq);
+      if (hit) {
+        const cached = await hit.json();
+        return json(Object.assign({}, cached, { cached: true }));
+      }
+    } catch (e) { cacheReq = null; }
   }
 
   const tried = [];
@@ -508,7 +575,8 @@ export async function onRequestPost(context) {
       : prov === "google" ? googleKeys
       : prov === "openrouter" ? orKeys
       : prov === "pollinations" ? polKeys
-      : prov === "arena" ? arenaKeys : null;
+      : prov === "arena" ? arenaKeys
+      : prov === "cfai" ? ["ai"] : null;
     if (!keys || !keys.length) return null;
     const visionOk = prov === "google" || prov === "openrouter"
       || (prov === "arena" && /^(claude|gemini|gpt|muse|kimi|glm|qwen|minimax|mistral)/.test(model));
@@ -527,6 +595,8 @@ export async function onRequestPost(context) {
       } else if (prov === "arena") {
         const epKind = await arenaEndpointFor(model);
         r = await arenaChat(key, model, epKind, system, messages, temperature, hasImages);
+      } else if (prov === "cfai") {
+        r = await cfaiChat(env, model, system, messages, temperature);
       } else {
         r = await oaChat("https://gen.pollinations.ai/v1/chat/completions", key, model,
           system, messages, temperature, false);
@@ -541,16 +611,34 @@ export async function onRequestPost(context) {
     result = await tryPool(tried, "google", googleKeys, googleAttempt)
       || await tryPool(tried, "openrouter", orKeys, orAttempt(true))
       || await tryPool(tried, "groq", groqKeys, groqAttempt(false))
-      || await tryPool(tried, "pollinations", polKeys, polAttempt);
+      || await tryPool(tried, "pollinations", polKeys, polAttempt)
+      || await tryPool(tried, "cfai", ["ai"], async function () {
+          const r = await cfaiChat(env, "@cf/meta/llama-3.3-70b-instruct-fp8-fast", system, messages, temperature);
+          r.model = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+          return r;
+        });
   } else if (!result) {
     result = await tryPool(tried, "groq", groqKeys, groqAttempt(false))
       || await tryPool(tried, "google", googleKeys, googleAttempt)
       || await tryPool(tried, "openrouter", orKeys, orAttempt(false))
-      || await tryPool(tried, "pollinations", polKeys, polAttempt);
+      || await tryPool(tried, "pollinations", polKeys, polAttempt)
+      || await tryPool(tried, "cfai", ["ai"], async function () {
+          const r = await cfaiChat(env, "@cf/meta/llama-3.3-70b-instruct-fp8-fast", system, messages, temperature);
+          r.model = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+          return r;
+        });
   }
 
   if (!result) {
     return json({ error: "all providers failed", tried: tried.slice(0, 20) }, 502);
+  }
+  if (cacheReq) {
+    try {
+      const payload = JSON.stringify({ reply: result.reply, provider: result.provider, model: result.model, search: 0 });
+      await caches.default.put(cacheReq, new Response(payload, {
+        headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=600" }
+      }));
+    } catch (e) { /* кэш — необязательная оптимизация */ }
   }
   return json({ reply: result.reply, provider: result.provider, model: result.model, search: searchCount });
 }

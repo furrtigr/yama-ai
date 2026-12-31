@@ -98,6 +98,16 @@ export async function onRequestPost(context) {
   const models = preferred
     ? [preferred].concat(AUTO_MODELS.filter(function (m) { return m !== preferred; }))
     : AUTO_MODELS.slice();
+  // Workers AI FLUX: если выбрана cfai-модель — пробуем её первой (нейроны аккаунта),
+  // при неудаче откатываемся на Pollinations-цепочку ниже.
+  if (preferred && preferred.indexOf("@cf/") === 0 && context.env && context.env.AI && typeof context.env.AI.run === "function") {
+    try {
+      const res = await context.env.AI.run(preferred, { prompt: prompt });
+      if (res && res.image) {
+        return json({ image: "data:image/png;base64," + res.image, provider: "cfai", model: preferred });
+      }
+    } catch (e) { /* дальше Pollinations */ }
+  }
 
   const keys = pool(env, "POLLINATIONS_API_KEYS");
   const tried = [];
