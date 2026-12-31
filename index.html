@@ -123,14 +123,6 @@
     .drawer-close{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
     @media (hover:hover) and (pointer:fine){.drawer-close:hover{background:var(--panel-2);color:var(--text)}}
     .drawer-close svg{width:20px;height:20px}
-    .nav-item{
-      width:100%;display:flex;align-items:center;gap:12px;text-align:left;
-      padding:12px 13px;border-radius:12px;color:#dcdcdc;font-size:15px;margin-bottom:2px;transition:background .15s ease;
-    }
-    .nav-item svg{width:21px;height:21px;flex:0 0 auto;color:var(--muted)}
-    @media (hover:hover) and (pointer:fine){.nav-item:hover{background:var(--panel-2)}}
-    .nav-item.active{background:#383838;color:#fff}
-    .nav-item.active svg{color:#fff}
     .drawer-divider{height:1px;background:var(--line-soft);margin:14px 4px}
     .drawer-note{margin:auto 6px 2px;color:var(--muted-2);font-size:12px;line-height:1.55}
 
@@ -165,9 +157,6 @@
     .note-card strong{color:var(--text)}
 
     .group-title{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted-2);font-weight:700;margin:22px 2px 10px}
-    .presets{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-    .preset{padding:11px 16px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;background:var(--panel);border:1px solid var(--line-soft);font-size:14px;transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .15s ease}
-    .preset.active{background:#ececec;color:#171717;border-color:#ececec;font-weight:600}
     .control{background:var(--panel);border:1px solid var(--line-soft);border-radius:18px;padding:13px 16px;margin-bottom:10px}
     .control-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;gap:10px}
     .control-row label{font-size:15px;font-weight:600;min-width:0}
@@ -309,14 +298,6 @@
     .sheet-soon{color:rgba(255,255,255,.55);font-size:11px;font-weight:500;white-space:nowrap}
     .attach-strip{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:9px}
     .attach-strip[hidden]{display:none}
-    .chip-attach{
-      display:flex;align-items:center;gap:8px;background:#3a3a3a;border:1px solid #454545;
-      border-radius:13px;padding:5px 6px 5px 5px;font-size:13px;max-width:100%;color:var(--text);
-    }
-    .chip-attach img{width:34px;height:34px;object-fit:cover;border-radius:9px;display:block}
-    .chip-attach .att-name{max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .chip-attach .att-x{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--muted);flex:0 0 auto}
-    .chip-attach .att-x svg{width:13px;height:13px}
 
     .sys-line{
       max-width:760px;margin:0 auto;text-align:center;color:#cfcfcf;font-size:13px;line-height:1.45;
@@ -328,9 +309,6 @@
 
 
     /* ---------- audit fixes: starters / history / message attachments ---------- */
-    .chat-empty .starters{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:24px;max-width:540px}
-    .starter{min-height:44px;padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:14px;transition:background .15s ease}
-    .starter:active{background:var(--panel-2)}
     .msg-attach-img{max-width:100%;border-radius:12px;display:block;margin:0 0 8px}
     .msg-attach-name{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
     .history-item{padding-right:54px}
@@ -398,17 +376,6 @@
         -webkit-background-clip:text;background-clip:text;color:transparent;
       }
     }
-    .starters .starter{
-      background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.02));
-      border-color:rgba(255,255,255,.13);
-      box-shadow:none;
-      animation:fadeUp .5s ease both;
-      transition:transform .18s ease,background .18s ease,border-color .18s ease;
-    }
-    .starters .starter:nth-child(2){animation-delay:.08s}
-    .starters .starter:nth-child(3){animation-delay:.16s}
-    .starters .starter:hover{transform:translateY(-1px);border-color:rgba(255,255,255,.24)}
-    .starters .starter:active{transform:scale(.97)}
     .msg.user{
       background:linear-gradient(180deg,#404040,#363636);
       box-shadow:none;
@@ -444,12 +411,6 @@
     }
     .sheet-item:hover{transform:translateY(-1px)}
     .drawer{background:linear-gradient(180deg,#2a2a2a,#232323)}
-    .nav-item{transition:background .15s ease,transform .15s ease}
-    .nav-item:active{transform:scale(.99)}
-    .nav-item.active{
-      background:linear-gradient(180deg,#3e3e3e,#363636);
-      box-shadow:none;
-    }
     .provider,.control,.note-card,.switch-row{
       border-color:rgba(255,255,255,.08);
       box-shadow:none;
@@ -458,15 +419,12 @@
     .sheet-panel .provider,.sheet-panel .control,.sheet-panel .note-card,.sheet-panel .switch-row{
       box-shadow:none;
     }
-    .sheet-panel .preset.active{box-shadow:none}
     .provider-badge{
       background:linear-gradient(180deg,#414141,#303030);
       box-shadow:none;
       letter-spacing:.02em;
     }
     .meter i{background:linear-gradient(90deg,#7d7d7d,#ececec)}
-    .preset{transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .15s ease}
-    .preset.active{box-shadow:none}
     .field:focus{border-color:rgba(255,255,255,.28);box-shadow:0 0 0 3px rgba(255,255,255,.05)}
     input[type=range]{-webkit-appearance:none;appearance:none;background:transparent}
     input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:99px;background:#4a4a4a}
@@ -490,7 +448,6 @@
       box-shadow:none;
     }
     @media (hover:hover) and (pointer:fine){.history-item:hover{background:rgba(255,255,255,.05)}}
-    .chip-attach{box-shadow:none}
     .soon-pill{box-shadow:none}
     .screen-head h2{letter-spacing:-.02em}
     .group-title{letter-spacing:.16em}
@@ -791,7 +748,6 @@
     .sheet-panel .provider-desc{font-size:12px}
     .sheet-panel .note-card{font-size:12px}
     .sheet-panel .field{font-size:14px}
-    .sheet-panel .preset{font-size:13.5px}
     .sheet-sec{
       margin:20px 0 8px;font-size:11px;font-weight:600;letter-spacing:.7px;
       text-transform:uppercase;color:var(--muted-2);
@@ -1068,19 +1024,6 @@
           <li><span class="step-ico"></span><span>Собираю ответ</span></li>
         </ol>
         <div class="typing" id="typingRow"><i></i><i></i><i></i></div>
-      </div>
-    </section>
-
-    <!-- HISTORY -->
-    <section class="view" id="view-history">
-      <div class="screen">
-        <div class="screen-head">
-          <button class="back-btn" type="button" data-back aria-label="Назад"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>Назад</button>
-          <h2>История</h2>
-          <p>Чаты хранятся на этом устройстве. Нажми на чат, чтобы открыть его.</p>
-        </div>
-        <div id="historyList"></div>
-        <div class="note-card"><strong>На этом устройстве.</strong> Чаты сохраняются локально на телефоне и никуда не отправляются сами по себе.</div>
       </div>
     </section>
 
@@ -1651,24 +1594,11 @@
     if (name !== "chat" && $("#view-chat").classList.contains("active")) chatScrollTop = main.scrollTop;
     if (typeof exitVoice === "function" && voiceMode) exitVoice(true);
     $$(".view").forEach(function(v){ v.classList.toggle("active", v.id === "view-" + name); });
-    $$(".nav-item[data-nav]").forEach(function(b){
-      b.classList.toggle("active", b.getAttribute("data-nav") === name);
-    });
     setComposerWrapVisible(name === "chat");
     closeDrawer();
     if (name === "chat"){ requestAnimationFrame(function(){ main.scrollTop = chatScrollTop; }); }
     else main.scrollTop = 0;
   }
-  $$(".nav-item[data-nav]").forEach(function(b){
-    b.addEventListener("click", function(){
-      var nav = b.getAttribute("data-nav");
-      if (nav === "models" || nav === "tuning"){
-        openSettings(nav === "models" ? "usage" : "tune");
-        return;
-      }
-      switchView(nav);
-    });
-  });
   main.addEventListener("scroll", function(){
     if ($("#view-chat").classList.contains("active")) chatScrollTop = main.scrollTop;
   }, { passive: true });
@@ -1735,12 +1665,6 @@
     autosize();
     input.focus();
   }
-  $$("[data-prompt]").forEach(function(el){
-    el.addEventListener("click", function(){
-      setPrompt(el.getAttribute("data-prompt"));
-      if (el.classList.contains("history-item")) switchView("chat");
-    });
-  });
 
   function scrollBottom(){
     requestAnimationFrame(function(){ main.scrollTop = main.scrollHeight; });
@@ -2468,8 +2392,6 @@
       "modal.rename.title": "Переименовать чат",
       "modal.rename.btn": "Переименовать",
       "modal.cancel": "Отмена",
-      "modal.delete.title": "Удалить чат?",
-      "modal.delete.btn": "Удалить",
       "menu.rename": "Переименовать",
       "menu.delete": "Удалить",
       "prov.cf": "GPT-OSS, Llama, Qwen, Whisper, FLUX · подключается первым, без новых ключей",
@@ -2528,7 +2450,6 @@
       "attach.unnamed": "без названия",
       "attach.alt": "Фото",
       "st.later": "Ключ позже",
-      "g.preset": "Пресет характера",
       "p.friend": "Друг", "p.expert": "Эксперт", "p.calm": "Спокойный", "p.bold": "Дерзкий",
       "g.sliders": "Слайдеры",
       "s.freedom": "Свобода общения", "s.creative": "Креативность", "s.spice": "Дерзость тона", "s.length": "Длина ответов",
@@ -2594,8 +2515,6 @@
       "modal.rename.title": "Rename chat",
       "modal.rename.btn": "Rename",
       "modal.cancel": "Cancel",
-      "modal.delete.title": "Delete chat?",
-      "modal.delete.btn": "Delete",
       "menu.rename": "Rename",
       "menu.delete": "Delete",
       "prov.cf": "GPT-OSS, Llama, Qwen, Whisper, FLUX · connects first, no new keys",
@@ -2654,7 +2573,6 @@
       "attach.unnamed": "unnamed",
       "attach.alt": "Photo",
       "st.later": "Key later",
-      "g.preset": "Character preset",
       "p.friend": "Friend", "p.expert": "Expert", "p.calm": "Calm", "p.bold": "Bold",
       "g.sliders": "Sliders",
       "s.freedom": "Freedom of speech", "s.creative": "Creativity", "s.spice": "Boldness", "s.length": "Answer length",
@@ -3552,11 +3470,9 @@
   function fieldVal(id){ var el = document.getElementById(id); return el ? el.value : ""; }
   function saveSettings(){
     try {
-      var act = document.querySelector(".preset.active");
       var swS = document.getElementById("swSearch"), swV = document.getElementById("swVoice"), swE = document.getElementById("swEnter");
       localStorage.setItem("yama-settings-v1", JSON.stringify({
         ranges: ranges.map(function(r){ return parseInt(document.getElementById(r.id).value, 10); }),
-        preset: act ? act.getAttribute("data-preset") : null,
         tone: (typeof toneOf === "function" ? toneOf() : "default"),
         tri: (function(){
           var o = {};
@@ -3581,9 +3497,6 @@
     }
     if (s.ranges) ranges.forEach(function(r, i){
       if (typeof s.ranges[i] === "number") document.getElementById(r.id).value = s.ranges[i];
-    });
-    if (s.preset) $$(".preset").forEach(function(p){
-      p.classList.toggle("active", p.getAttribute("data-preset") === s.preset);
     });
     if (s.tri) $$(".tri").forEach(function(el){
       var v = s.tri[el.getAttribute("data-tri")];
@@ -3618,28 +3531,9 @@
     var el = document.getElementById(r.id);
     el.addEventListener("input", function(){
       paintRange(r);
-      $$(".preset").forEach(function(p){ p.classList.remove("active"); });
       saveSettings();
     });
     paintRange(r);
-  });
-  var PRESETS = {
-    friend: [65, 60, 35, 45],
-    expert: [35, 30, 10, 70],
-    calm:   [45, 35, 15, 40],
-    bold:   [85, 80, 90, 55]
-  };
-  $$(".preset").forEach(function(p){
-    p.addEventListener("click", function(){
-      $$(".preset").forEach(function(x){ x.classList.remove("active"); });
-      p.classList.add("active");
-      var vals = PRESETS[p.getAttribute("data-preset")];
-      ranges.forEach(function(r, i){
-        document.getElementById(r.id).value = vals[i];
-        paintRange(r);
-      });
-      saveSettings();
-    });
   });
   /* «Стиль и тон»: шапка раскрывает список пресетов вниз */
   var toneCard = document.querySelector(".tone-card"), toneHead = $("#toneHead");
@@ -3699,7 +3593,6 @@
       var el = document.getElementById(r.id);
       if (el){ el.value = pr.ranges[i]; paintRange(r); }
     });
-    $$(".preset").forEach(function(x){ x.classList.remove("active"); });
   }
   function toneOf(){
     var o = document.querySelector("#toneList .acc-opt.on");
@@ -3738,10 +3631,6 @@
   });
   var swEnterEl = document.getElementById("swEnter");
   if (swEnterEl) swEnterEl.addEventListener("change", function(){ enterToSend = swEnterEl.checked; });
-  ["memName", "memTopics", "memBan"].forEach(function(id){
-    var el = document.getElementById(id);
-    if (el) el.addEventListener("input", saveSettings);
-  });
 
   /* ---------- PWA install ---------- */
   var deferredPrompt = null;
@@ -3774,7 +3663,7 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v44";
+  var YAMA_BUILD_SW = "yama-pwa-v45";
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
     var reloadingForUpdate = false;

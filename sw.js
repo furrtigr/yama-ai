@@ -1,4 +1,4 @@
-const CACHE = "yama-pwa-v42";
+const CACHE = "yama-pwa-v45";
 const ASSETS = [
   "./",
   "./index.html",
