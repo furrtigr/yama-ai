@@ -1,5 +1,5 @@
-# Yama Ai v1.1.6 Beta
+# Yama Ai v1.1.7 Beta
 
-Input alignment, smaller greeting and two remaining sliders: the composer hint is now vertically centered, the greeting font is reduced (greeting only), and the "Boldness" / "Answer length" sliders are removed — the agent will judge tone and completeness itself. No AI integration or backend changes.
+Automatic updates in sync between the site and the installed app: a shared build number (`version.json`) on both the Cloudflare and GitHub Pages addresses, checks on launch/focus/return/online, and updates that apply by themselves as soon as you are not mid-action. No AI integration or backend changes.
 
 See `REVIEW.md` for details.

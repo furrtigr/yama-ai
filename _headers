@@ -12,3 +12,6 @@
 
 /assets/*
   Cache-Control: public, max-age=3600, must-revalidate
+
+/version.json
+  Cache-Control: no-cache, must-revalidate
