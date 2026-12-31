@@ -287,16 +287,6 @@
     .soon-pill.fading{transition:opacity .55s ease,transform .45s ease}
     .soon-pill.quick{transition:opacity .15s ease,transform .15s ease}
     .soon-pill[hidden]{display:none}
-    .update-pill{
-      position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);transform:translate(-50%,8px);
-      z-index:97;display:flex;align-items:center;gap:8px;background:#f5f5f5;color:#171717;border:0;border-radius:99px;
-      font:inherit;font-size:14px;font-weight:600;padding:11px 18px;box-shadow:0 16px 40px rgba(0,0,0,.55);
-      opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;
-    }
-    .update-pill.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
-    .update-pill[hidden]{display:none}
-    .update-pill svg{width:16px;height:16px;flex:0 0 auto}
-    @media (prefers-reduced-motion:reduce){.update-pill{transition:none}}
     .composer:not(.has-text) .send-btn{opacity:.32}
     .send-btn:disabled{opacity:.3}
     .sheet-scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:44}
@@ -1357,10 +1347,6 @@
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
   Coming Soon
 </div>
-<button class="update-pill" id="updatePill" type="button" hidden>
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
-  Доступна новая версия · обновить
-</button>
 
 <!-- настройки: нижний лист -->
 <div class="sheet-back" id="settingsSheet" hidden>
@@ -3595,11 +3581,10 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v35";
+  var YAMA_BUILD_SW = "yama-pwa-v36";
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
     var reloadingForUpdate = false;
-    var updatePill = document.getElementById("updatePill");
     var swReg = null;
     navigator.serviceWorker.addEventListener("controllerchange", function(){
       if (!hadController){ hadController = true; return; }
@@ -3607,17 +3592,7 @@
       reloadingForUpdate = true;
       window.location.reload();
     });
-    function showUpdatePill(){
-      if (!updatePill || reloadingForUpdate) return;
-      updatePill.hidden = false;
-      requestAnimationFrame(function(){ updatePill.classList.add("show"); });
-    }
-    if (updatePill) updatePill.addEventListener("click", function(){
-      if (reloadingForUpdate) return;
-      reloadingForUpdate = true;
-      if (swReg && swReg.waiting){ try { swReg.waiting.postMessage({type:"SKIP_WAITING"}); } catch(e){} }
-      setTimeout(function(){ window.location.reload(); }, 350);
-    });
+    var triedVersion = "";
     function checkSwVersion(){
       /* текущий sw.js мимо всех HTTP-кэшей: имя кэша в нём — маркер сборки */
       return fetch("sw.js", {cache:"no-store"}).then(function(r){
@@ -3628,22 +3603,34 @@
         return m ? m[0] : "";
       }).catch(function(){ return ""; });
     }
+    function reloadForNewVersion(v){
+      if (reloadingForUpdate || !v || v === triedVersion) return;
+      /* тихо, без окна: не чаще одного раза на версию (память + sessionStorage между перезагрузками) */
+      triedVersion = v;
+      try {
+        if (sessionStorage.getItem("yama-update-tried") === v) return;
+        sessionStorage.setItem("yama-update-tried", v);
+      } catch(e){}
+      reloadingForUpdate = true;
+      if (swReg && swReg.waiting){ try { swReg.waiting.postMessage({type:"SKIP_WAITING"}); } catch(e){} }
+      setTimeout(function(){ window.location.reload(); }, 400);
+    }
     function checkForUpdate(){
       if (document.visibilityState && document.visibilityState !== "visible") return;
       if (swReg){ try { swReg.update().catch(function(){}); } catch(e){} }
       checkSwVersion().then(function(v){
-        if (v && v !== YAMA_BUILD_SW) showUpdatePill();
+        if (v && v !== YAMA_BUILD_SW) reloadForNewVersion(v);
       });
     }
     window.addEventListener("load", function(){
       navigator.serviceWorker.register("sw.js").then(function(reg){
         swReg = reg;
-        if (reg.waiting && hadController) showUpdatePill();
+        if (reg.waiting && hadController){ try { reg.waiting.postMessage({type:"SKIP_WAITING"}); } catch(e){} }
         reg.addEventListener("updatefound", function(){
           var nw = reg.installing;
           if (!nw) return;
           nw.addEventListener("statechange", function(){
-            if (nw.state === "installed" && navigator.serviceWorker.controller) showUpdatePill();
+            if (nw.state === "installed" && navigator.serviceWorker.controller) checkForUpdate();
           });
         });
         setTimeout(checkForUpdate, 3000);
