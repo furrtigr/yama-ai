@@ -886,6 +886,20 @@
     }
     .acc .acc-inner .switch-row:first-child{border-top:0}
     .acc-note{margin:0;padding:10px 15px 13px;font-size:11.5px;line-height:1.45;color:var(--muted-2);border-top:1px solid rgba(255,255,255,.06)}
+    .tool-head{padding:13px 15px 5px;font-size:14.5px;font-weight:600;color:var(--text)}
+    .tool-opt{
+      display:flex;align-items:flex-start;gap:12px;width:100%;padding:12px 15px;box-sizing:border-box;
+      background:none;border:0;border-top:1px solid rgba(255,255,255,.06);
+      color:var(--muted);font:inherit;text-align:left;cursor:pointer;
+      transition:background .16s ease,color .16s ease;-webkit-tap-highlight-color:transparent;
+    }
+    .tool-opt:active{background:rgba(255,255,255,.05)}
+    .tool-opt .t-main{flex:1 1 auto;min-width:0}
+    .tool-opt strong{display:block;font-size:14.5px;font-weight:600;color:var(--muted);margin-bottom:2px;transition:color .16s ease}
+    .tool-opt .t-main span{display:block;font-size:12px;line-height:1.45;color:var(--muted-2)}
+    .tool-opt .tick{margin-top:3px}
+    .tool-opt.on strong{color:var(--text)}
+    .tool-opt.on .tick{opacity:1}
 
     /* копирование своего сообщения: панель появляется под пузырём и не дёргает высоту */
     .msg-actions.user-actions{
@@ -1389,7 +1403,55 @@
             </label>
           </div>
         </div>
-        <p class="sheet-hint" data-i18n="feat.note">Переключатели запоминаются сразу, а поиск и голос заработают, когда подключим модели.</p>
+        <div class="sheet-sec" data-i18n="sec.tools">Инструменты</div>
+        <div class="acc">
+          <div class="acc-inner">
+            <label class="switch-row">
+              <span class="sw-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19h16"/><path d="m4 15 5-5 4 3 7-8"/></svg></span>
+              <span class="sw-text"><strong data-i18n="sw.charts">Графики и диаграммы в чате</strong><span class="soon-tag" data-i18n="st.soon">Скоро</span><span data-i18n="sw.charts.h">Яма сможет создавать интерактивные графики и диаграммы прямо в чате.</span></span>
+              <span class="switch"><input type="checkbox" id="swCharts" checked><i></i></span>
+            </label>
+            <label class="switch-row">
+              <span class="sw-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></span>
+              <span class="sw-text"><strong data-i18n="sw.files">Создание и редактирование файлов</strong><span class="soon-tag" data-i18n="st.soon">Скоро</span><span data-i18n="sw.files.h">Разрешить Яме создавать и редактировать файлы, которые можно скачать: документы, таблицы, презентации, PDF и отчёты на основе данных. Для работы Skills этот параметр должен быть включён.</span></span>
+              <span class="switch"><input type="checkbox" id="swFiles" checked><i></i></span>
+            </label>
+            <label class="switch-row">
+              <span class="sw-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 18a5 5 0 0 1-.8-9.94 6.5 6.5 0 0 1 12.4 1.64A4.2 4.2 0 0 1 17.5 18Z"/></svg></span>
+              <span class="sw-text"><strong data-i18n="sw.fileNet">Использовать интернет при создании файлов</strong><span class="soon-tag" data-i18n="st.soon">Скоро</span><span data-i18n="sw.fileNet.h">Разрешить Яме доступ к распространённым менеджерам пакетов для установки библиотек, нужных для анализа данных, визуализаций и обработки файлов. Внимательно следите за чатами — это сопряжено с рисками для безопасности.</span></span>
+              <span class="switch"><input type="checkbox" id="swFileNet" checked><i></i></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="sheet-sec" data-i18n="sec.extra">Дополнительно</div>
+        <div class="acc">
+          <div class="acc-inner" id="toolsAccess">
+            <div class="tool-head" data-i18n="tools.title">Доступ к инструментам</div>
+            <button class="tool-opt on" type="button" data-tools="auto">
+              <span class="t-main"><strong data-i18n="tools.auto">Авто</strong><span data-i18n="tools.auto.h">Яма выбирает за вас</span></span>
+              <svg class="tick" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg>
+            </button>
+            <button class="tool-opt" type="button" data-tools="onrequest">
+              <span class="t-main"><strong data-i18n="tools.onrequest">По запросу</strong><span data-i18n="tools.onrequest.h">Загружается по запросу. Больше сообщений, ниже точность.</span></span>
+              <svg class="tick" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg>
+            </button>
+            <button class="tool-opt" type="button" data-tools="always">
+              <span class="t-main"><strong data-i18n="tools.always">Всегда доступно</strong><span data-i18n="tools.always.h">Готово с самого начала. Меньше сообщений, выше точность.</span></span>
+              <svg class="tick" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="acc">
+          <div class="acc-inner">
+            <label class="switch-row">
+              <span class="sw-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/></svg></span>
+              <span class="sw-text"><strong data-i18n="sw.modelSwitch">Переключать модель, если сообщение помечено</strong><span data-i18n="sw.modelSwitch.h">Если механизмы защиты помечают сообщение, чат автоматически переключается на другую модель, чтобы общение могло продолжиться. Если параметр отключён, чат будет приостановлен.</span></span>
+              <span class="switch"><input type="checkbox" id="swModelSwitch" checked><i></i></span>
+            </label>
+          </div>
+        </div>
+        <p class="sheet-hint" data-i18n="feat.note">Переключатели запоминаются сразу, а поиск, голос, файлы и инструменты заработают, когда подключим модели.</p>
         <button class="ghost-btn" id="resetFeatures" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6"/><path d="M4.6 14a8 8 0 1 0 2.2-7.6L4 10"/></svg><span data-i18n="btn.default">По умолчанию</span></button>
       </div>
     </div>
@@ -2414,7 +2476,7 @@
       "t.efficient": "Эффективный",
       "t.cynical": "Циничный",
       "feat.title": "Поиск, голос и Enter",
-      "feat.note": "Переключатели запоминаются сразу, а поиск и голос заработают, когда подключим модели.",
+      "feat.note": "Переключатели запоминаются сразу, а поиск, голос, файлы и инструменты заработают, когда подключим модели.",
       "s.freedom.h": "Насколько свободно Яма держится в болтовне и неформальных темах.",
       "s.creative.h": "От точных ответов — до дерзких идей.",
       "s.spice.h": "От вежливого помощника до рубящего правду собеседника.",
@@ -2500,6 +2562,16 @@
       "sw.search": "Искать в интернете", "sw.search.h": "Свежие факты с источниками, когда это нужно задаче",
       "sw.voice": "Голосовые ответы", "sw.voice.h": "Яма озвучивает ответы вслух",
       "sw.enter": "Отправка по Enter", "sw.enter.h": "На телефоне выключено: Enter ставит новую строку. Включи, если отправляешь с физической клавиатуры",
+      "sec.tools": "Инструменты",
+      "sw.charts": "Графики и диаграммы в чате", "sw.charts.h": "Яма сможет создавать интерактивные графики и диаграммы прямо в чате.",
+      "sw.files": "Создание и редактирование файлов", "sw.files.h": "Разрешить Яме создавать и редактировать файлы, которые можно скачать: документы, таблицы, презентации, PDF и отчёты на основе данных. Для работы Skills этот параметр должен быть включён.",
+      "sw.fileNet": "Использовать интернет при создании файлов", "sw.fileNet.h": "Разрешить Яме доступ к распространённым менеджерам пакетов для установки библиотек, нужных для анализа данных, визуализаций и обработки файлов. Внимательно следите за чатами — это сопряжено с рисками для безопасности.",
+      "sec.extra": "Дополнительно",
+      "tools.title": "Доступ к инструментам",
+      "tools.auto": "Авто", "tools.auto.h": "Яма выбирает за вас",
+      "tools.onrequest": "По запросу", "tools.onrequest.h": "Загружается по запросу. Больше сообщений, ниже точность.",
+      "tools.always": "Всегда доступно", "tools.always.h": "Готово с самого начала. Меньше сообщений, выше точность.",
+      "sw.modelSwitch": "Переключать модель, если сообщение помечено", "sw.modelSwitch.h": "Если механизмы защиты помечают сообщение, чат автоматически переключается на другую модель, чтобы общение могло продолжиться. Если параметр отключён, чат будет приостановлен.",
       "g.memory": "Что Яма знает обо мне",
       "m.name": "Имя", "m.topics": "Любимые темы: технологии, спорт, игры…", "m.ban": "Не предлагать: …",
       "g.app": "Приложение",
@@ -2538,7 +2610,7 @@
       "t.efficient": "Efficient",
       "t.cynical": "Cynical",
       "feat.title": "Search, voice and Enter",
-      "feat.note": "Toggles are saved right away; search and voice will work once models are connected.",
+      "feat.note": "Toggles are saved right away; search, voice, files and tools will work once models are connected.",
       "s.freedom.h": "How relaxed Yama is in small talk and informal topics.",
       "s.creative.h": "From precise answers to bold ideas.",
       "s.spice.h": "From a polite assistant to a person who tells it straight.",
@@ -2624,6 +2696,16 @@
       "sw.search": "Search the web", "sw.search.h": "Fresh facts with sources when the task needs them",
       "sw.voice": "Spoken answers", "sw.voice.h": "Yama reads answers out loud",
       "sw.enter": "Send with Enter", "sw.enter.h": "Off on phones: Enter makes a new line. Turn on if you use a physical keyboard",
+      "sec.tools": "Tools",
+      "sw.charts": "Charts and diagrams in chat", "sw.charts.h": "Yama can create interactive charts and diagrams right in the chat.",
+      "sw.files": "Create and edit files", "sw.files.h": "Let Yama create and edit files you can download: documents, spreadsheets, presentations, PDFs and reports based on data. Skills require this setting to be on.",
+      "sw.fileNet": "Use the internet when creating files", "sw.fileNet.h": "Allow Yama to reach common package managers to install libraries needed for data analysis, visualizations and file processing. Watch chats closely — this carries security risks.",
+      "sec.extra": "Additional",
+      "tools.title": "Access to tools",
+      "tools.auto": "Auto", "tools.auto.h": "Yama picks for you",
+      "tools.onrequest": "On request", "tools.onrequest.h": "Loaded on request. More messages, lower accuracy.",
+      "tools.always": "Always available", "tools.always.h": "Ready from the start. Fewer messages, higher accuracy.",
+      "sw.modelSwitch": "Switch model if a message is flagged", "sw.modelSwitch.h": "If safety systems flag a message, the chat automatically switches to another model so the conversation can continue. If this setting is off, the chat pauses.",
       "g.memory": "What Yama knows about me",
       "m.name": "Name", "m.topics": "Favourite topics: tech, sports, games…", "m.ban": "Never suggest: …",
       "g.app": "App",
@@ -3445,7 +3527,7 @@
   renderHistory();
   var GREET_LAST = "yama-greeting-last-v1";
   var greetingPicked = null, greetingPickedLang = null, greetingBooted = false;
-  function greetingPhrases(){
+  function greetingBase(){
     var h = new Date().getHours();
     if (lang === "en"){
       if (h >= 5 && h < 12) return ["Good morning! What shall we do today?", "Good morning! What shall we make today?", "Morning! How can I help?"];
@@ -3457,6 +3539,19 @@
     if (h >= 12 && h < 17) return ["Здравствуйте! Чем могу помочь?", "Добрый день! Чем займёмся сегодня?", "Здравствуйте! Что хочешь сделать?"];
     if (h >= 17 && h < 23) return ["Добрый вечер! Чем займёмся сегодня?", "Добрый вечер! Чем могу помочь?", "Здравствуйте! Что сделаем сегодня?"];
     return ["Доброй ночи! Чем могу помочь?", "Здравствуйте! Чем займёмся ночью?", "Доброй ночи! Что нужно сделать?"];
+  }
+  function userName(){
+    var n = "";
+    try { n = String((JSON.parse(localStorage.getItem("yama-settings-v1") || "{}").name) || "").trim(); } catch(e){}
+    return n;
+  }
+  function greetingExtras(){
+    var n = userName();
+    if (lang === "en") return n ? ["Welcome back, " + n, "Back to it, " + n] : ["Welcome back!", "Back to it!"];
+    return n ? ["С возвращением, " + n, "Снова за дело, " + n] : ["С возвращением!", "Снова за дело!"];
+  }
+  function greetingPhrases(){
+    return greetingBase().concat(greetingExtras());
   }
   /* Фраза выбирается один раз при заходе на сайт (и при обновлении страницы),
      дальше в рамках открытого приложения не меняется — новые чаты её не трогают.
@@ -3526,6 +3621,11 @@
         search: swS ? swS.checked : true,
         voice: swV ? swV.checked : false,
         enter: swE ? swE.checked : enterToSend,
+        charts: (function(){ var e = document.getElementById("swCharts"); return e ? e.checked : true; })(),
+        files: (function(){ var e = document.getElementById("swFiles"); return e ? e.checked : true; })(),
+        fileNet: (function(){ var e = document.getElementById("swFileNet"); return e ? e.checked : true; })(),
+        modelSwitch: (function(){ var e = document.getElementById("swModelSwitch"); return e ? e.checked : true; })(),
+        tools: (function(){ var e = document.querySelector("#toolsAccess .tool-opt.on"); return e ? e.getAttribute("data-tools") : "auto"; })(),
         name: fieldVal("memName"),
         about: fieldVal("memAbout")
       }));
@@ -3560,6 +3660,11 @@
       if (typeof s.enter === "boolean"){ swE.checked = s.enter; enterToSend = s.enter; }
       else swE.checked = enterToSend;
     }
+    var swC = document.getElementById("swCharts"); if (swC && typeof s.charts === "boolean") swC.checked = s.charts;
+    var swF = document.getElementById("swFiles"); if (swF && typeof s.files === "boolean") swF.checked = s.files;
+    var swFN = document.getElementById("swFileNet"); if (swFN && typeof s.fileNet === "boolean") swFN.checked = s.fileNet;
+    var swM = document.getElementById("swModelSwitch"); if (swM && typeof s.modelSwitch === "boolean") swM.checked = s.modelSwitch;
+    if (s.tools) $$("#toolsAccess .tool-opt").forEach(function(o){ o.classList.toggle("on", o.getAttribute("data-tools") === s.tools); });
     if (typeof s.name === "string" && document.getElementById("memName")) document.getElementById("memName").value = s.name;
     if (typeof s.about === "string" && document.getElementById("memAbout")) document.getElementById("memAbout").value = s.about;
     /* старые поля из прошлой версии: подтягиваем в «О себе», чтобы ничего не потерялось */
@@ -3669,9 +3774,16 @@
     });
   });
 
-  ["swSearch", "swVoice", "swEnter"].forEach(function(id){
+  ["swSearch", "swVoice", "swEnter", "swCharts", "swFiles", "swFileNet", "swModelSwitch"].forEach(function(id){
     var el = document.getElementById(id);
     if (el) el.addEventListener("change", saveSettings);
+  });
+  $$("#toolsAccess .tool-opt").forEach(function(opt){
+    opt.addEventListener("click", function(){
+      $$("#toolsAccess .tool-opt").forEach(function(o){ o.classList.remove("on"); });
+      opt.classList.add("on");
+      saveSettings();
+    });
   });
   var swEnterEl = document.getElementById("swEnter");
   if (swEnterEl) swEnterEl.addEventListener("change", function(){ enterToSend = swEnterEl.checked; });
@@ -3696,6 +3808,11 @@
     if (s) s.checked = true;
     if (v) v.checked = false;
     if (e) e.checked = enterToSend;
+    ["swCharts", "swFiles", "swFileNet", "swModelSwitch"].forEach(function(id){
+      var el = document.getElementById(id);
+      if (el) el.checked = true;
+    });
+    $$("#toolsAccess .tool-opt").forEach(function(o){ o.classList.toggle("on", o.getAttribute("data-tools") === "auto"); });
     saveSettings();
   }
   var rbT = document.getElementById("resetTune"); if (rbT) rbT.addEventListener("click", resetTuneDefaults);
@@ -3733,7 +3850,7 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v49";
+  var YAMA_BUILD_SW = "yama-pwa-v50";
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
     var reloadingForUpdate = false;
