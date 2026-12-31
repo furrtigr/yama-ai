@@ -394,12 +394,11 @@
     @keyframes scrimIn{from{opacity:0}to{opacity:1}}
     .sheet-scrim.fading{animation:scrimOut .2s ease both}
     @keyframes scrimOut{to{opacity:0}}
-    #modelScrim{backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
     .model-tab{transition:background .18s ease,color .18s ease,border-color .18s ease,transform .12s ease}
     .model-tab:active{transform:scale(.97)}
-    .model-row{transition:background-color .15s ease}
-    .model-row.anim{animation:rowIn .3s cubic-bezier(.22,.9,.28,1) both}
-    @keyframes rowIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+    .model-row{transition:background-color .15s ease;content-visibility:auto;contain-intrinsic-size:auto 49px}
+    .model-row.anim{animation:rowIn .16s ease-out both}
+    @keyframes rowIn{from{opacity:.25}to{opacity:1}}
     .model-search:focus-within{border-color:var(--solid);box-shadow:0 0 0 3px rgba(130,140,160,.25)}
     @media (prefers-reduced-motion: reduce){.model-sheet:not([hidden]),.model-sheet.closing,.model-row.anim,.sheet-scrim:not([hidden]){animation:none!important}}
     .model-handle{width:44px;height:5px;border-radius:99px;background:var(--line-2);flex:none}
@@ -422,6 +421,11 @@
     .agent-group .model-row{border-radius:10px}
     .agent-group .agent-sub{margin-left:20px;width:calc(100% - 20px);font-size:14px;position:relative}
     .agent-group .agent-sub:before{content:"";position:absolute;left:-11px;top:7px;bottom:7px;width:2px;border-radius:2px;background:var(--line)}
+    .agent-chev{display:flex;align-items:center;color:var(--muted);padding:10px 6px 10px 12px;cursor:pointer;flex:none}
+    .agent-chev svg{width:18px;height:18px;transition:transform .22s ease}
+    .agent-group.expanded .agent-chev svg{transform:rotate(180deg)}
+    .agent-subs:not([hidden]) .agent-sub{animation:rowIn .16s ease-out both}
+    .model-list{overscroll-behavior:contain}
     .model-row-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
     .model-agent{color:var(--muted);font-size:13px;flex:none}
     .model-caps{display:flex;gap:9px;color:var(--muted);flex:none}
@@ -1955,17 +1959,20 @@
             <span class="pchip" data-prov="max">M</span>
             <span class="model-row-name">Max</span>
             <span class="model-agent" data-i18n="model.agent">Агент</span>
+            <span class="agent-chev" id="agentExpandBtn" role="button" aria-expanded="false" aria-label="Встроенные роутеры"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
           </button>
-          <button type="button" class="model-row agent-sub" id="modelArenaAutoRow">
-            <span class="pchip" data-prov="arena">A</span>
-            <span class="model-row-name">arena-auto</span>
-            <span class="model-agent" data-i18n="model.auto.tag">Авто</span>
-          </button>
-          <button type="button" class="model-row agent-sub" id="modelOrFreeRow">
-            <span class="pchip" data-prov="openrouter">R</span>
-            <span class="model-row-name">openrouter/free</span>
-            <span class="model-agent" data-i18n="model.auto.tag">Авто</span>
-          </button>
+          <div class="agent-subs" id="agentSubs" hidden>
+            <button type="button" class="model-row agent-sub" id="modelArenaAutoRow">
+              <span class="pchip" data-prov="arena">A</span>
+              <span class="model-row-name">arena-auto</span>
+              <span class="model-agent" data-i18n="model.auto.tag">Авто</span>
+            </button>
+            <button type="button" class="model-row agent-sub" id="modelOrFreeRow">
+              <span class="pchip" data-prov="openrouter">R</span>
+              <span class="model-row-name">openrouter/free</span>
+              <span class="model-agent" data-i18n="model.auto.tag">Авто</span>
+            </button>
+          </div>
         </div>
         <div id="modelRows"></div>
         <p class="model-empty" id="modelEmpty" hidden data-i18n="model.empty">Ничего не нашлось</p>
@@ -2047,7 +2054,7 @@
   <aside class="drawer" id="drawer" aria-label="Меню">
     <div class="drawer-head">
       <span class="logo-mark logo-sm" aria-hidden="true"></span>
-      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.6.1 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
+      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.6.2 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
       <button class="drawer-close" id="drawerClose" type="button" aria-label="Закрыть меню">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/><path d="m6.2 10.2 1.6 1.8-1.6 1.8"/></svg>
       </button>
@@ -2317,7 +2324,7 @@
 <div class="upd-back" id="updBack" hidden>
   <div class="upd" role="dialog" aria-modal="true" aria-labelledby="updTitle">
     <div class="upd-top">
-      <span class="drawer-ver" id="updVer">v1.6.1 Beta</span>
+      <span class="drawer-ver" id="updVer">v1.6.2 Beta</span>
       <button class="ss-close" id="updClose" type="button" aria-label="Закрыть">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
@@ -3152,7 +3159,7 @@
       var row = document.createElement("button");
       row.type = "button";
       row.className = "model-row" + (modelChoice.ref === m.ref ? " sel" : "");
-      if (anim) { row.classList.add("anim"); row.style.animationDelay = Math.min(shownN * 16, 260) + "ms"; }
+      if (anim) { row.classList.add("anim"); }
       row.appendChild(provChipEl(m.prov, m.ico));
       var nm = document.createElement("span");
       nm.className = "model-row-name";
@@ -3182,6 +3189,16 @@
     var empty = document.getElementById("modelEmpty");
     if (empty) empty.hidden = shownN > 0;
   }
+  var agentExpanded = false;
+  function setAgentExpanded(open) {
+    agentExpanded = open;
+    var subs = document.getElementById("agentSubs");
+    var grp = document.querySelector(".agent-group");
+    var chev = document.getElementById("agentExpandBtn");
+    if (subs) subs.hidden = !open;
+    if (grp) grp.classList.toggle("expanded", open);
+    if (chev) chev.setAttribute("aria-expanded", open ? "true" : "false");
+  }
   var modelCloseTimer = null;
   function openModelSheet(){
     var sheet = document.getElementById("modelSheet");
@@ -3202,6 +3219,7 @@
     sheet.hidden = false;
     if (scrim) { scrim.hidden = false; scrim.classList.remove("fading"); }
     document.body.classList.add("model-open");
+    setAgentExpanded(modelChoice.ref === "arena:arena-auto" || modelChoice.ref === "openrouter:openrouter/free");
     // намеренно без автофокуса в поиск: клавиатура — только по тапу пользователя
   }
   function closeModelSheet(){
@@ -3255,6 +3273,11 @@
     });
     var sc = document.getElementById("modelScrim");
     if (sc) sc.addEventListener("click", closeModelSheet);
+    var chevBtn = document.getElementById("agentExpandBtn");
+    if (chevBtn) chevBtn.addEventListener("click", function(e) {
+      e.stopPropagation();
+      setAgentExpanded(!agentExpanded);
+    });
     var inp = document.getElementById("modelSearch");
     if (inp) inp.addEventListener("input", function(){ renderModelRows(false); });
     // Свайп вниз за «полосочку»/шапку шторки закрывает её; быстрый флик — тоже.
@@ -4870,9 +4893,23 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.6.1 Beta";
+  var YAMA_VERSION = "v1.6.2 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.6.2 Beta", date: "31.12.2026",
+    ru: {
+      "new": [],
+      "changed": ["Arena Auto и OpenRouter Auto теперь буквально внутри Агента: по умолчанию свёрнуты, карточка Агента раскрывается стрелкой и показывает встроенные роутеры — отдельными строками они больше не висят"],
+      "fix": ["Модели в списке теперь видны сразу при быстрой прокрутке и переключении вкладок — убрана задержка анимации строк и размытие фона под шторкой"],
+      "removed": []
+    },
+    en: {
+      "new": [],
+      "changed": ["Arena Auto and OpenRouter Auto now live literally inside the Agent: collapsed by default, the Agent card expands with its chevron to reveal the built-in routers — they no longer hang as separate rows"],
+      "fix": ["Models in the list are now visible immediately when scrolling fast or switching tabs — removed the row-animation delay and the background blur under the sheet"],
+      "removed": []
+    }
+  }, {
     version: "v1.6.1 Beta", date: "31.12.2026",
     ru: {
       "new": [],
@@ -6261,8 +6298,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v78";
-  var YAMA_BUILD_NUM = 78; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v79";
+  var YAMA_BUILD_NUM = 79; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
