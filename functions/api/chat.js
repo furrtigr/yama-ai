@@ -191,6 +191,8 @@ export async function onRequestPost(context) {
   let temperature = parseFloat(req.temperature);
   if (isNaN(temperature)) temperature = 0.7;
   temperature = Math.min(1.2, Math.max(0, temperature));
+  // выбранная пользователем модель ("provider:modelId") или пусто — тогда автоцепочка
+  const modelRef = typeof req.modelRef === "string" ? req.modelRef.slice(0, 120) : "";
 
   const tried = [];
   const groqKeys = pool(env, "GROQ_API_KEYS");
@@ -239,13 +241,47 @@ export async function onRequestPost(context) {
     return r;
   };
 
-  let result = null;
-  if (hasImages) {
+  // Сначала — конкретная модель из пикера (если выбрана), потом автоцепочка как страховка.
+  async function tryPreferred() {
+    const i = modelRef.indexOf(":");
+    if (i <= 0) return null;
+    const prov = modelRef.slice(0, i);
+    const model = modelRef.slice(i + 1);
+    if (!model) return null;
+    const keys = prov === "groq" ? groqKeys
+      : prov === "google" ? googleKeys
+      : prov === "openrouter" ? orKeys
+      : prov === "pollinations" ? polKeys : null;
+    if (!keys || !keys.length) return null;
+    const visionOk = prov === "google" || prov === "openrouter";
+    if (hasImages && !visionOk) return null; // фото некому показать в этой модели — пусть ведёт цепочка
+    return tryPool(tried, prov, keys, async function (key) {
+      let r;
+      if (prov === "google") {
+        r = await geminiChat(key, model, system, messages, temperature);
+      } else if (prov === "openrouter") {
+        r = await oaChat("https://openrouter.ai/api/v1/chat/completions", key, model,
+          system, messages, temperature, hasImages,
+          { "HTTP-Referer": "https://yama-ai.pages.dev", "X-Title": "Yama AI" });
+      } else if (prov === "groq") {
+        r = await oaChat("https://api.groq.com/openai/v1/chat/completions", key, model,
+          system, messages, temperature, false);
+      } else {
+        r = await oaChat("https://gen.pollinations.ai/v1/chat/completions", key, model,
+          system, messages, temperature, false);
+      }
+      r.model = model;
+      return r;
+    });
+  }
+
+  let result = await tryPreferred();
+  if (!result && hasImages) {
     result = await tryPool(tried, "google", googleKeys, googleAttempt)
       || await tryPool(tried, "openrouter", orKeys, orAttempt(true))
       || await tryPool(tried, "groq", groqKeys, groqAttempt(false))
       || await tryPool(tried, "pollinations", polKeys, polAttempt);
-  } else {
+  } else if (!result) {
     result = await tryPool(tried, "groq", groqKeys, groqAttempt(false))
       || await tryPool(tried, "google", googleKeys, googleAttempt)
       || await tryPool(tried, "openrouter", orKeys, orAttempt(false))

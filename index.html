@@ -381,6 +381,44 @@
     .send-btn:disabled{opacity:.3}
     .sheet-scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:44}
     .sheet-scrim[hidden]{display:none}
+    .status.ok{color:#3ecf8e;border-color:rgba(62,207,142,.45)}
+    #modelBtnName{max-width:36vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .model-sheet{position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--sheet);border-top:1px solid var(--line);border-radius:22px 22px 0 0;padding:10px 14px calc(14px + env(safe-area-inset-bottom));max-height:86vh;display:flex;flex-direction:column;box-shadow:0 -12px 40px rgba(0,0,0,.45)}
+    .model-sheet[hidden]{display:none}
+    .model-sheet:not([hidden]){animation:modelSheetIn .26s cubic-bezier(.22,.9,.28,1) both}
+    @keyframes modelSheetIn{from{transform:translateY(36px);opacity:.4}to{transform:none;opacity:1}}
+    .model-handle{width:38px;height:4px;border-radius:99px;background:var(--line-2);margin:2px auto 12px;flex:none}
+    .model-search{display:flex;align-items:center;gap:9px;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:0 12px;height:46px;flex:none}
+    .model-search svg{width:18px;height:18px;color:var(--muted);flex:none}
+    .model-search input{flex:1;background:none;border:0;outline:0;color:var(--text);font-size:15px;height:100%;min-width:0}
+    .model-tabs{display:flex;gap:10px;margin:14px 0 4px;flex:none}
+    .model-tab{flex:1;height:46px;border-radius:13px;border:1px solid var(--line);background:var(--panel);color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;padding:0}
+    .model-tab svg{width:20px;height:20px}
+    .model-tab-t{font-family:Georgia,'Times New Roman',serif;font-size:19px}
+    .model-tab.on{background:var(--solid);color:var(--solid-text);border-color:var(--solid)}
+    .model-list{overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+    .model-list-title{font-size:16px;font-weight:600;margin:14px 2px 8px;color:var(--text)}
+    .model-row{width:100%;display:flex;align-items:center;gap:11px;padding:12px 10px;border:0;border-radius:13px;background:none;color:var(--text);font-size:15px;text-align:left;cursor:pointer;font-family:inherit}
+    .model-row:active{background:var(--tile)}
+    .model-row.sel{background:var(--tile)}
+    .model-row-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+    .model-agent{color:var(--muted);font-size:13px;flex:none}
+    .model-caps{display:flex;gap:9px;color:var(--muted);flex:none}
+    .model-cap{display:inline-flex}
+    .model-cap svg{width:17px;height:17px}
+    .model-check{display:inline-flex;color:var(--text);flex:none}
+    .model-check svg{width:17px;height:17px}
+    .model-empty{color:var(--muted);font-size:14px;padding:12px 10px;margin:0}
+    .pchip{width:27px;height:27px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:800;color:#fff;flex:none;background:#5b5b5b}
+    .pchip[data-prov="google"]{background:conic-gradient(from 210deg,#ea4335 0 25%,#fbbc05 0 50%,#34a853 0 75%,#4285f4 0);text-shadow:0 1px 3px rgba(0,0,0,.55)}
+    .pchip[data-prov="groq"]{background:#f04e23}
+    .pchip[data-prov="openrouter"]{background:#111;border:1px solid var(--line)}
+    .pchip[data-prov="pollinations"]{background:linear-gradient(135deg,#7b5cff,#14b8a6)}
+    .pchip[data-prov="bfl"]{background:#141414;border:1px solid var(--line)}
+    .pchip[data-prov="microsoft"]{background:#00a4ef}
+    .pchip[data-prov="tongyi"]{background:#7c3aed}
+    .pchip[data-prov="max"]{background:#111;border:1px solid var(--line)}
+    body.model-open{overflow:hidden}
     .plus-sheet{
       display:grid;grid-template-columns:repeat(4,1fr);gap:10px;
       margin-top:12px;transform-origin:top center;
@@ -1709,9 +1747,9 @@
           <div class="provider-badge">PO</div>
           <div class="provider-info">
             <strong>Pollinations</strong>
-            <span data-i18n="prov.po">Текст и картинки без ключа · запасной мозг и генератор изображений</span>
+            <span data-i18n="prov.po">Текст и картинки · запасной мозг и генератор изображений · ключи подключены</span>
                       </div>
-          <span class="status" data-i18n="st.soon">Скоро</span>
+          <span class="status ok" data-pool="pollinations" data-i18n="st.live">Подключено</span>
                   <div class="meter"><i style="--w:0%"></i></div>
         </article>
 
@@ -1719,9 +1757,9 @@
           <div class="provider-badge">GQ</div>
           <div class="provider-info">
             <strong>Groq</strong>
-            <span data-i18n="prov.gq">Самый быстрый чат и код · бесплатный ключ добавим после настроек</span>
+            <span data-i18n="prov.gq">Самый быстрый чат и код · ключи подключены, пул с автопереключением</span>
                       </div>
-          <span class="status" data-i18n="st.later">Ключ позже</span>
+          <span class="status ok" data-pool="groq" data-i18n="st.live">Подключено</span>
                   <div class="meter"><i style="--w:0%"></i></div>
         </article>
 
@@ -1729,9 +1767,9 @@
           <div class="provider-badge">GM</div>
           <div class="provider-info">
             <strong>Google AI Studio</strong>
-            <span data-i18n="prov.gm">Gemini Flash: сильные ответы и понимание фото · ключ позже</span>
+            <span data-i18n="prov.gm">Gemini Flash: сильные ответы и понимание фото · ключи подключены</span>
                       </div>
-          <span class="status" data-i18n="st.later">Ключ позже</span>
+          <span class="status ok" data-pool="google" data-i18n="st.live">Подключено</span>
                   <div class="meter"><i style="--w:0%"></i></div>
         </article>
 
@@ -1739,9 +1777,9 @@
           <div class="provider-badge">OR</div>
           <div class="provider-info">
             <strong>OpenRouter :free</strong>
-            <span data-i18n="prov.or">25+ свободных моделей одним ключом · ключ позже</span>
+            <span data-i18n="prov.or">25+ свободных моделей одним ключом · ключи подключены</span>
                       </div>
-          <span class="status" data-i18n="st.later">Ключ позже</span>
+          <span class="status ok" data-pool="openrouter" data-i18n="st.live">Подключено</span>
                   <div class="meter"><i style="--w:0%"></i></div>
         </article>
 
@@ -1850,6 +1888,29 @@
 
   <div class="composer-wrap" id="composerWrap">
     <div class="sheet-scrim" id="sheetScrim" hidden></div>
+    <div class="sheet-scrim" id="modelScrim" hidden></div>
+    <section class="model-sheet" id="modelSheet" hidden role="dialog" aria-modal="true" aria-label="Выбор модели">
+      <div class="model-handle"></div>
+      <div class="model-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="modelSearch" type="search" autocomplete="off" placeholder="Поиск моделей" data-i18n-ph="model.search.ph" aria-label="Поиск моделей">
+      </div>
+      <div class="model-tabs" role="tablist">
+        <button type="button" class="model-tab on" data-mtab="text" role="tab" aria-selected="true" aria-label="Текст"><span class="model-tab-t">T</span></button>
+        <button type="button" class="model-tab" data-mtab="code" role="tab" aria-selected="false" aria-label="Код">&lt;/&gt;</button>
+        <button type="button" class="model-tab" data-mtab="image" role="tab" aria-selected="false" aria-label="Изображение"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m5 19 5-5 3 3 4-4 4 4"/></svg></button>
+      </div>
+      <div class="model-list">
+        <h3 class="model-list-title" id="modelListTitle">Лучшие текстовые модели</h3>
+        <button type="button" class="model-row max-row sel" id="modelMaxRow">
+          <span class="pchip" data-prov="max">M</span>
+          <span class="model-row-name">Max</span>
+          <span class="model-agent" data-i18n="model.agent">Агент</span>
+        </button>
+        <div id="modelRows"></div>
+        <p class="model-empty" id="modelEmpty" hidden data-i18n="model.empty">Ничего не нашлось</p>
+      </div>
+    </section>
 
     <div class="sys-line" id="sysLine" aria-live="polite"></div>
     <form class="composer" id="composer">
@@ -1872,7 +1933,7 @@
         </button>
         <span class="spacer"></span>
         <button class="model-btn" id="modelBtn" type="button" aria-label="Выбор модели">
-          Модель
+          <span id="modelBtnName">Max</span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
         </button>
       </div>
@@ -1926,7 +1987,7 @@
   <aside class="drawer" id="drawer" aria-label="Меню">
     <div class="drawer-head">
       <span class="logo-mark logo-sm" aria-hidden="true"></span>
-      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.1.9 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
+      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.2.0 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
       <button class="drawer-close" id="drawerClose" type="button" aria-label="Закрыть меню">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/><path d="m6.2 10.2 1.6 1.8-1.6 1.8"/></svg>
       </button>
@@ -2197,7 +2258,7 @@
 <div class="upd-back" id="updBack" hidden>
   <div class="upd" role="dialog" aria-modal="true" aria-labelledby="updTitle">
     <div class="upd-top">
-      <span class="drawer-ver" id="updVer">v1.1.9 Beta</span>
+      <span class="drawer-ver" id="updVer">v1.2.0 Beta</span>
       <button class="ss-close" id="updClose" type="button" aria-label="Закрыть">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
@@ -2781,6 +2842,180 @@
     });
   }
 
+  /* ---------- выбор модели: шторка «Max + списки по категориям» ----------
+     Max = Агент: прокси сам выбирает лучшую цепочку (текст/код/картинка по запросу).
+     Конкретная модель → её ref ("provider:modelId") уходит в прокси как modelRef:
+     сначала пробуется она (пул её ключей), при исчерпании — автоцепочка. */
+  var YAMA_MODELS = {
+    text: [
+      { name: "gemini-2.5-flash", ref: "google:gemini-2.5-flash", prov: "google", caps: ["vision", "files"] },
+      { name: "openai/gpt-oss-120b", ref: "groq:openai/gpt-oss-120b", prov: "groq", caps: ["files"] },
+      { name: "qwen/qwen3.8-27b", ref: "groq:qwen/qwen3.8-27b", prov: "groq", caps: ["files"] },
+      { name: "openai/gpt-oss-20b", ref: "groq:openai/gpt-oss-20b", prov: "groq", caps: ["files"] },
+      { name: "openrouter/free", ref: "openrouter:openrouter/free", prov: "openrouter", caps: ["files"] },
+      { name: "openai", ref: "pollinations:openai", prov: "pollinations", caps: ["files"] }
+    ],
+    code: [
+      { name: "qwen/qwen3.8-27b", ref: "groq:qwen/qwen3.8-27b", prov: "groq", caps: ["files"] },
+      { name: "openai/gpt-oss-120b", ref: "groq:openai/gpt-oss-120b", prov: "groq", caps: ["files"] },
+      { name: "gemini-2.5-flash", ref: "google:gemini-2.5-flash", prov: "google", caps: ["vision", "files"] },
+      { name: "openai/gpt-oss-20b", ref: "groq:openai/gpt-oss-20b", prov: "groq", caps: ["files"] },
+      { name: "openrouter/free", ref: "openrouter:openrouter/free", prov: "openrouter", caps: ["files"] },
+      { name: "openai", ref: "pollinations:openai", prov: "pollinations", caps: ["files"] }
+    ],
+    image: [
+      { name: "FLUX.1 Schnell", ref: "pollinations:black-forest-labs/flux.1-schnell", prov: "bfl", caps: ["image"] },
+      { name: "FLUX.2 Klein 4B", ref: "pollinations:black-forest-labs/flux.2-klein-4b", prov: "bfl", caps: ["image"] },
+      { name: "MAI Image 2.7 Flash", ref: "pollinations:microsoft/mai-image-2.7-flash", prov: "microsoft", caps: ["image"] },
+      { name: "FLUX.1.1 Pro", ref: "pollinations:black-forest-labs/flux.1.1-pro", prov: "bfl", caps: ["image"] },
+      { name: "Z-Image Turbo", ref: "pollinations:tongyi-mai/z-image-turbo", prov: "tongyi", caps: ["image"] }
+    ]
+  };
+  var YAMA_PROV_LETTER = { google: "G", groq: "G", openrouter: "R", pollinations: "P", bfl: "B", microsoft: "M", tongyi: "Z", max: "M" };
+  var YAMA_CAP_ICO = {
+    files: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/></svg>',
+    vision: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
+    image: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m5 19 5-5 3 3 4-4 4 4"/></svg>'
+  };
+  var YAMA_CHECK_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+  var modelChoice = { ref: "auto", kind: "auto", name: "Max" };
+  try {
+    var savedModelChoice = JSON.parse(localStorage.getItem("yama-model-v1") || "null");
+    if (savedModelChoice && savedModelChoice.ref && savedModelChoice.name) modelChoice = savedModelChoice;
+  } catch(e){}
+  function saveModelChoice(){
+    try { localStorage.setItem("yama-model-v1", JSON.stringify(modelChoice)); } catch(e){}
+  }
+  function paintModelBtn(){
+    var el = document.getElementById("modelBtnName");
+    if (el) el.textContent = modelChoice.name || "Max";
+  }
+  var modelTab = "text";
+  function provChipEl(prov){
+    var el = document.createElement("span");
+    el.className = "pchip";
+    el.setAttribute("data-prov", prov);
+    el.textContent = YAMA_PROV_LETTER[prov] || "?";
+    return el;
+  }
+  function renderModelRows(){
+    var wrap = document.getElementById("modelRows");
+    var title = document.getElementById("modelListTitle");
+    var maxRow = document.getElementById("modelMaxRow");
+    if (!wrap || !title) return;
+    var q = ((document.getElementById("modelSearch") || {}).value || "").trim().toLowerCase();
+    title.textContent = t("model.top." + modelTab);
+    if (maxRow) maxRow.classList.toggle("sel", modelChoice.ref === "auto");
+    wrap.textContent = "";
+    var shownN = 0;
+    (YAMA_MODELS[modelTab] || []).forEach(function(m){
+      if (q && (m.name + " " + m.prov).toLowerCase().indexOf(q) < 0) return;
+      shownN++;
+      var row = document.createElement("button");
+      row.type = "button";
+      row.className = "model-row" + (modelChoice.ref === m.ref ? " sel" : "");
+      row.appendChild(provChipEl(m.prov));
+      var nm = document.createElement("span");
+      nm.className = "model-row-name";
+      nm.textContent = m.name;
+      row.appendChild(nm);
+      var caps = document.createElement("span");
+      caps.className = "model-caps";
+      (m.caps || []).forEach(function(c){
+        var ic = document.createElement("span");
+        ic.className = "model-cap";
+        ic.innerHTML = YAMA_CAP_ICO[c] || "";
+        caps.appendChild(ic);
+      });
+      row.appendChild(caps);
+      if (modelChoice.ref === m.ref){
+        var ck = document.createElement("span");
+        ck.className = "model-check";
+        ck.innerHTML = YAMA_CHECK_ICO;
+        row.appendChild(ck);
+      }
+      row.addEventListener("click", function(){
+        modelChoice = { ref: m.ref, kind: modelTab, name: m.name };
+        saveModelChoice(); paintModelBtn(); closeModelSheet();
+      });
+      wrap.appendChild(row);
+    });
+    var empty = document.getElementById("modelEmpty");
+    if (empty) empty.hidden = shownN > 0;
+  }
+  function openModelSheet(){
+    var sheet = document.getElementById("modelSheet");
+    var scrim = document.getElementById("modelScrim");
+    if (!sheet) return;
+    modelTab = (modelChoice.kind === "code" || modelChoice.kind === "image" || modelChoice.kind === "text") ? modelChoice.kind : "text";
+    $$(".model-tab").forEach(function(b){
+      var on = b.getAttribute("data-mtab") === modelTab;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    renderModelRows();
+    sheet.hidden = false;
+    if (scrim) scrim.hidden = false;
+    document.body.classList.add("model-open");
+    var inp = document.getElementById("modelSearch");
+    if (inp) setTimeout(function(){ try { inp.focus({ preventScroll: true }); } catch(e){ try { inp.focus(); } catch(e2){} } }, 280);
+  }
+  function closeModelSheet(){
+    var sheet = document.getElementById("modelSheet");
+    var scrim = document.getElementById("modelScrim");
+    if (sheet) sheet.hidden = true;
+    if (scrim) scrim.hidden = true;
+    document.body.classList.remove("model-open");
+  }
+  function initModelPicker(){
+    paintModelBtn();
+    $$(".model-tab").forEach(function(b){
+      b.addEventListener("click", function(){
+        modelTab = b.getAttribute("data-mtab");
+        $$(".model-tab").forEach(function(x){
+          var on = x === b;
+          x.classList.toggle("on", on);
+          x.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        renderModelRows();
+      });
+    });
+    var maxRow = document.getElementById("modelMaxRow");
+    if (maxRow) maxRow.addEventListener("click", function(){
+      modelChoice = { ref: "auto", kind: "auto", name: "Max" };
+      saveModelChoice(); paintModelBtn(); closeModelSheet();
+    });
+    var sc = document.getElementById("modelScrim");
+    if (sc) sc.addEventListener("click", closeModelSheet);
+    var inp = document.getElementById("modelSearch");
+    if (inp) inp.addEventListener("input", renderModelRows);
+  }
+  /* живые пулы ключей для экрана «Мозги и лимиты»: GET /api/chat отдаёт только счётчики */
+  async function refreshPools(){
+    var names = ["groq", "google", "openrouter", "pollinations"];
+    try {
+      var res = await fetch("/api/chat", { method: "GET" });
+      if (!res.ok) throw new Error("no proxy");
+      var d = await res.json();
+      names.forEach(function(k){
+        var el = document.querySelector('[data-pool="' + k + '"]');
+        if (!el) return;
+        var n = d.pools && d.pools[k];
+        el.textContent = n ? (t("st.live") + " · " + n) : t("st.soon");
+        el.classList.toggle("ok", !!n);
+      });
+    } catch(e){
+      names.forEach(function(k){
+        var el = document.querySelector('[data-pool="' + k + '"]');
+        if (el){ el.textContent = t("st.soon"); el.classList.remove("ok"); }
+      });
+    }
+  }
+  document.addEventListener("DOMContentLoaded", function(){
+    initModelPicker();
+    refreshPools();
+  });
+
   /* ---------- настоящий ИИ через серверный прокси Cloudflare ----------
      Ключей в браузере нет: POST /api/chat на собственном сайте, ключи пулов
      провайдеров живут только в серверных секретах Cloudflare. Если прокси
@@ -2851,6 +3086,7 @@
       temperature: Math.round((0.25 + (rc / 100) * 0.85) * 100) / 100,
       messages: msgs
     };
+    if (modelChoice.ref !== "auto") body.modelRef = modelChoice.ref;
     var ctrl = new AbortController();
     var timer = setTimeout(function(){ ctrl.abort(); }, 75000);
     try {
@@ -2863,6 +3099,53 @@
       if (!res.ok) return "";
       var data = await res.json();
       return data && data.reply ? String(data.reply).trim() : "";
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function isDrawIntent(text, extraContext){
+    var low = (String(text || "") + " " + (extraContext || "")).toLowerCase();
+    return low.indexOf("нарисуй") >= 0 || low.indexOf("картинк") >= 0 || low.indexOf("draw") >= 0
+      || low.indexOf("generate an image") >= 0 || low.indexOf("generate image") >= 0;
+  }
+  function shrinkImageDataUrl(dataUrl, maxDim){
+    return new Promise(function(resolve){
+      var im = new Image();
+      im.onload = function(){
+        try {
+          var sc = Math.min(1, (maxDim || 512) / Math.max(im.width, im.height));
+          var c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round(im.width * sc));
+          c.height = Math.max(1, Math.round(im.height * sc));
+          c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+          resolve(c.toDataURL("image/jpeg", 0.85));
+        } catch(e){ resolve(null); }
+      };
+      im.onerror = function(){ resolve(null); };
+      im.src = dataUrl;
+    });
+  }
+  async function askImage(text, extraContext){
+    var prompt = String(text || "").trim();
+    if (extraContext) prompt += "\n" + String(extraContext).slice(0, 600);
+    if (!prompt) return null;
+    var body = { prompt: prompt.slice(0, 600) };
+    if (modelChoice.ref !== "auto") body.modelRef = modelChoice.ref;
+    var ctrl = new AbortController();
+    var timer = setTimeout(function(){ ctrl.abort(); }, 90000);
+    try {
+      var res = await fetch("/api/image", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        signal: ctrl.signal
+      });
+      if (!res.ok) return null;
+      var data = await res.json();
+      if (!data || !data.image) return null;
+      var small = await shrinkImageDataUrl(String(data.image), 512);
+      return { thumb: small || String(data.image), model: data.model || modelChoice.name || "Yama" };
     } finally {
       clearTimeout(timer);
     }
@@ -2911,9 +3194,16 @@
     /* Настоящий ИИ — через серверный прокси Cloudflare (/api/chat).
        На GitHub Pages-зеркале прокси нет (404) или при ошибке сети —
        ниже сработает шаблонный ответ, как раньше. */
-    var answer = "";
+    var answer = "", answerImg = null;
+    /* выбрана модель изображений — всегда генерация; в режиме Max (Агент)
+       картинку просят явно («нарисуй…») — тоже генерация, иначе обычный чат */
+    var wantImage = modelChoice.kind === "image"
+      || (modelChoice.ref === "auto" && isDrawIntent(text, extraContext));
     if (!stopRequested){
-      try { answer = await askProxy(text, extraContext, sentAtt, runChatId); } catch(e){ answer = ""; }
+      try {
+        if (wantImage) answerImg = await askImage(text, extraContext);
+        else answer = await askProxy(text, extraContext, sentAtt, runChatId);
+      } catch(e){ answer = ""; answerImg = null; }
     }
     if (myRun !== runSeq) return;
     typingRow.classList.remove("on");
@@ -2929,7 +3219,7 @@
       return;
     }
 
-    if (!answer){
+    if (!answer && !answerImg){
       var low = (text + " " + (extraContext || "")).toLowerCase();
       if (low.indexOf("нарисуй") >= 0 || low.indexOf("картинк") >= 0 || low.indexOf("draw") >= 0 || low.indexOf("generate an image") >= 0 || low.indexOf("generate image") >= 0){
         answer = t("ans.draw");
@@ -2943,8 +3233,14 @@
         answer = t("ans.generic");
       }
     }
-    addMsg("agent", answer, "Yama");
-    appendStored("agent", answer, null);
+    if (answerImg){
+      var imgAtt = [{ kind: "image", name: answerImg.model || "Yama", thumb: answerImg.thumb }];
+      addMsg("agent", "", "Yama", imgAtt);
+      appendStored("agent", "", imgAtt);
+    } else {
+      addMsg("agent", answer, "Yama");
+      appendStored("agent", answer, null);
+    }
     markChatState(runChatId, "done");
     setChatStatus("done");
     /* пользователь не видел этот чат в момент готовности — метим точкой иконку меню */
@@ -2953,7 +3249,7 @@
     }
     renderSide();
     var voiceEl = document.getElementById("swVoice");
-    if (voiceEl && voiceEl.checked && "speechSynthesis" in window){
+    if (answer && voiceEl && voiceEl.checked && "speechSynthesis" in window){
       try {
         window.speechSynthesis.cancel();
         var uu = new SpeechSynthesisUtterance(answer);
@@ -3487,10 +3783,10 @@
       "export.updated": "Последнее изменение",
       "menu.delete": "Удалить",
       "prov.cf": "GPT-OSS, Llama, Qwen, Whisper, FLUX · подключается первым, без новых ключей",
-      "prov.po": "Текст и картинки без ключа · запасной мозг и генератор изображений",
-      "prov.gq": "Самый быстрый чат и код · бесплатный ключ добавим после настроек",
-      "prov.gm": "Gemini Flash: сильные ответы и понимание фото · ключ позже",
-      "prov.or": "25+ свободных моделей одним ключом · ключ позже",
+      "prov.po": "Текст и картинки · запасной мозг и генератор изображений · ключи подключены",
+      "prov.gq": "Самый быстрый чат и код · ключи подключены, пул с автопереключением",
+      "prov.gm": "Gemini Flash: сильные ответы и понимание фото · ключи подключены",
+      "prov.or": "25+ свободных моделей одним ключом · ключи подключены",
       "prov.note": "<strong>Как это работает:</strong> лимиты каждого провайдера складываются в общий пул. Один мозг упёрся в лимит — Яма молча переключается на следующий.",
       "st.soon": "Скоро",
       "aria.removeatt": "Убрать вложение",
@@ -3546,6 +3842,13 @@
       "attach.unnamed": "без названия",
       "attach.alt": "Фото",
       "st.later": "Ключ позже",
+      "st.live": "Подключено",
+      "model.search.ph": "Поиск моделей",
+      "model.top.text": "Лучшие текстовые модели",
+      "model.top.code": "Лучшие для кода",
+      "model.top.image": "Лучшие для изображений",
+      "model.agent": "Агент",
+      "model.empty": "Ничего не нашлось",
       "p.friend": "Друг", "p.expert": "Эксперт", "p.calm": "Спокойный", "p.bold": "Дерзкий",
       "g.sliders": "Слайдеры",
       "s.freedom": "Свобода общения", "s.creative": "Креативность", "g.features": "Возможности",
@@ -3658,10 +3961,10 @@
       "export.updated": "Last updated",
       "menu.delete": "Delete",
       "prov.cf": "GPT-OSS, Llama, Qwen, Whisper, FLUX · connects first, no new keys",
-      "prov.po": "Text and images without a key · backup brain and image generator",
-      "prov.gq": "The fastest chat and code · free key added after setup",
-      "prov.gm": "Gemini Flash: strong answers and photo understanding · key later",
-      "prov.or": "25+ free models with one key · key later",
+      "prov.po": "Text and images · backup brain and image generator · keys connected",
+      "prov.gq": "The fastest chat and code · keys connected, pool with automatic failover",
+      "prov.gm": "Gemini Flash: strong answers and photo understanding · keys connected",
+      "prov.or": "25+ free models with one key · keys connected",
       "prov.note": "<strong>How it works:</strong> every provider's limits add up to one shared pool. If one brain hits its limit, Yama silently moves to the next.",
       "st.soon": "Soon",
       "aria.removeatt": "Remove attachment",
@@ -3717,6 +4020,13 @@
       "attach.unnamed": "unnamed",
       "attach.alt": "Photo",
       "st.later": "Key later",
+      "st.live": "Connected",
+      "model.search.ph": "Search models",
+      "model.top.text": "Top Text Models",
+      "model.top.code": "Top Code Models",
+      "model.top.image": "Top Image Models",
+      "model.agent": "Agent",
+      "model.empty": "Nothing found",
       "p.friend": "Friend", "p.expert": "Expert", "p.calm": "Calm", "p.bold": "Bold",
       "g.sliders": "Sliders",
       "s.freedom": "Freedom of speech", "s.creative": "Creativity", "g.features": "Features",
@@ -4227,9 +4537,23 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.1.9 Beta";
+  var YAMA_VERSION = "v1.2.0 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.2.0 Beta", date: "31.12.2026",
+    ru: {
+      "new": ["Выбор модели как в настоящих приложениях: кнопка модели открывает шторку с поиском и вкладками Текст / Код / Изображение; сверху Max — Агент сам берёт лучшую модель под задачу", "Генерация картинок: попроси «нарисуй…» или выбери модель изображений — картинку рисует Pollinations (FLUX) через серверный прокси, и она появляется прямо в чате", "Конкретную модель можно закрепить: например, Gemini — для фото, Qwen — для кода. Если у выбранной кончатся лимиты, прокси сам переключится на запасную"],
+      "changed": ["Экран «Мозги и лимиты» показывает живые статусы: сколько ключей в пуле каждого провайдера"],
+      "fix": [],
+      "removed": []
+    },
+    en: {
+      "new": ["Model picker like in real apps: the model button opens a sheet with search and Text / Code / Image tabs; Max on top — the Agent picks the best model for each task itself", "Image generation: ask “draw…” or pick an image model — Pollinations (FLUX) draws through the server proxy and the picture appears right in the chat", "Pin a specific model: Gemini for photos, Qwen for code, say. If the chosen one runs out of limits, the proxy falls over to a backup on its own"],
+      "changed": ["The “Brains and limits” screen shows live status: how many keys sit in each provider pool"],
+      "fix": [],
+      "removed": []
+    }
+  }, {
     version: "v1.1.9 Beta", date: "31.12.2026",
     ru: {
       "new": [],
@@ -4533,16 +4857,16 @@
     soonTimer = setTimeout(function(){ hideSoon(false); }, 2000);
   }
   $("#modelBtn").addEventListener("click", function(){
-    var btn = this;
-    /* сначала закрываем меню «плюс», иначе пилюля посчитается по сдвинутому композеру */
+    /* сначала закрываем меню «плюс», затем открываем выбор модели */
     if (!plusMenu.hidden) { setTiles(false); sheetScrim.hidden = true; }
-    showSoon(btn);
+    openModelSheet();
   });
   document.addEventListener("keydown", function(e){
     if (e.key !== "Escape") return;
     if (voiceMode){ exitVoice(true); return; }
     if (!plusMenu.hidden){ closeSheet(); $("#plusBtn").focus(); return; }
     if (typeof settingsSheet !== "undefined" && settingsSheet && !settingsSheet.hidden){ closeSettings(); return; }
+    var msEl = document.getElementById("modelSheet"); if (msEl && !msEl.hidden){ closeModelSheet(); return; }
     if (drawer.classList.contains("open")){ closeDrawer(); $("#sidebarBtn").focus(); }
   });
 
@@ -5506,8 +5830,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v70";
-  var YAMA_BUILD_NUM = 70; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v71";
+  var YAMA_BUILD_NUM = 71; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
@@ -5546,7 +5870,7 @@
     function updateBusy(){
       /* посреди действия не перезагружаемся: модалки, шторки, поиск, кроп, голос, печать, работа агента */
       function shown(sel){ var el=document.querySelector(sel); return !!(el && !el.hidden); }
-      if (shown("#modalBack") || shown("#settingsSheet") || shown("#searchScreen") || shown("#cropBack") || shown("#updBack")) return true;
+      if (shown("#modalBack") || shown("#settingsSheet") || shown("#searchScreen") || shown("#cropBack") || shown("#updBack") || shown("#modelSheet")) return true;
       var drawerEl=document.getElementById("drawer");
       if (drawerEl && drawerEl.classList.contains("open")) return true;
       var vw=document.getElementById("voiceWrap");
