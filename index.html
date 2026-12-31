@@ -385,9 +385,26 @@
     #modelBtnName{max-width:36vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .model-sheet{position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--sheet);border-top:1px solid var(--line);border-radius:22px 22px 0 0;padding:10px 14px calc(14px + env(safe-area-inset-bottom));max-height:62vh;display:flex;flex-direction:column;box-shadow:0 -12px 40px rgba(0,0,0,.45)}
     .model-sheet[hidden]{display:none}
-    .model-sheet:not([hidden]){animation:modelSheetIn .26s cubic-bezier(.22,.9,.28,1) both}
-    @keyframes modelSheetIn{from{transform:translateY(36px);opacity:.4}to{transform:none;opacity:1}}
-    .model-handle{width:38px;height:4px;border-radius:99px;background:var(--line-2);margin:2px auto 12px;flex:none}
+    .model-sheet:not([hidden]){animation:modelSheetIn .34s cubic-bezier(.32,.72,0,1) both}
+    @keyframes modelSheetIn{from{transform:translateY(105%)}to{transform:none}}
+    @keyframes modelSheetOut{to{transform:translateY(105%)}}
+    .model-sheet.closing{animation:modelSheetOut .22s cubic-bezier(.5,0,.75,0) both}
+    .model-sheet.dragging{animation:none}
+    .sheet-scrim:not([hidden]){animation:scrimIn .25s ease both}
+    @keyframes scrimIn{from{opacity:0}to{opacity:1}}
+    .sheet-scrim.fading{animation:scrimOut .2s ease both}
+    @keyframes scrimOut{to{opacity:0}}
+    #modelScrim{backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+    .model-tab{transition:background .18s ease,color .18s ease,border-color .18s ease,transform .12s ease}
+    .model-tab:active{transform:scale(.97)}
+    .model-row{transition:background-color .15s ease}
+    .model-row.anim{animation:rowIn .3s cubic-bezier(.22,.9,.28,1) both}
+    @keyframes rowIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+    .model-search:focus-within{border-color:var(--solid);box-shadow:0 0 0 3px rgba(130,140,160,.25)}
+    @media (prefers-reduced-motion: reduce){.model-sheet:not([hidden]),.model-sheet.closing,.model-row.anim,.sheet-scrim:not([hidden]){animation:none!important}}
+    .model-handle{width:44px;height:5px;border-radius:99px;background:var(--line-2);flex:none}
+    .model-handle-row{display:flex;justify-content:center;align-items:center;padding:8px 0 12px;flex:none;touch-action:none;cursor:grab}
+    .model-tabs{touch-action:none}
     .model-search{display:flex;align-items:center;gap:9px;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:0 12px;height:46px;flex:none}
     .model-search svg{width:18px;height:18px;color:var(--muted);flex:none}
     .model-search input{flex:1;background:none;border:0;outline:0;color:var(--text);font-size:15px;height:100%;min-width:0}
@@ -1921,7 +1938,7 @@
     <div class="sheet-scrim" id="sheetScrim" hidden></div>
     <div class="sheet-scrim" id="modelScrim" hidden></div>
     <section class="model-sheet" id="modelSheet" hidden role="dialog" aria-modal="true" aria-label="Выбор модели">
-      <div class="model-handle"></div>
+      <div class="model-handle-row"><div class="model-handle"></div></div>
       <div class="model-search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <input id="modelSearch" type="search" autocomplete="off" placeholder="Поиск моделей" data-i18n-ph="model.search.ph" aria-label="Поиск моделей">
@@ -2030,7 +2047,7 @@
   <aside class="drawer" id="drawer" aria-label="Меню">
     <div class="drawer-head">
       <span class="logo-mark logo-sm" aria-hidden="true"></span>
-      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.6.0 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
+      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.6.1 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
       <button class="drawer-close" id="drawerClose" type="button" aria-label="Закрыть меню">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/><path d="m6.2 10.2 1.6 1.8-1.6 1.8"/></svg>
       </button>
@@ -2300,7 +2317,7 @@
 <div class="upd-back" id="updBack" hidden>
   <div class="upd" role="dialog" aria-modal="true" aria-labelledby="updTitle">
     <div class="upd-top">
-      <span class="drawer-ver" id="updVer">v1.6.0 Beta</span>
+      <span class="drawer-ver" id="updVer">v1.6.1 Beta</span>
       <button class="ss-close" id="updClose" type="button" aria-label="Закрыть">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
@@ -3115,7 +3132,7 @@
     });
     return found;
   }
-  function renderModelRows(){
+  function renderModelRows(anim){
     var wrap = document.getElementById("modelRows");
     var title = document.getElementById("modelListTitle");
     var maxRow = document.getElementById("modelMaxRow");
@@ -3135,6 +3152,7 @@
       var row = document.createElement("button");
       row.type = "button";
       row.className = "model-row" + (modelChoice.ref === m.ref ? " sel" : "");
+      if (anim) { row.classList.add("anim"); row.style.animationDelay = Math.min(shownN * 16, 260) + "ms"; }
       row.appendChild(provChipEl(m.prov, m.ico));
       var nm = document.createElement("span");
       nm.className = "model-row-name";
@@ -3164,29 +3182,48 @@
     var empty = document.getElementById("modelEmpty");
     if (empty) empty.hidden = shownN > 0;
   }
+  var modelCloseTimer = null;
   function openModelSheet(){
     var sheet = document.getElementById("modelSheet");
     var scrim = document.getElementById("modelScrim");
     if (!sheet) return;
+    if (modelCloseTimer) { clearTimeout(modelCloseTimer); modelCloseTimer = null; }
+    sheet.classList.remove("closing", "dragging");
+    sheet.style.animation = "";
+    sheet.style.transform = "";
+    sheet.style.transition = "";
     modelTab = (modelChoice.kind === "code" || modelChoice.kind === "image" || modelChoice.kind === "text") ? modelChoice.kind : "text";
     $$(".model-tab").forEach(function(b){
       var on = b.getAttribute("data-mtab") === modelTab;
       b.classList.toggle("on", on);
       b.setAttribute("aria-selected", on ? "true" : "false");
     });
-    renderModelRows();
+    renderModelRows(true);
     sheet.hidden = false;
-    if (scrim) scrim.hidden = false;
+    if (scrim) { scrim.hidden = false; scrim.classList.remove("fading"); }
     document.body.classList.add("model-open");
-    var inp = document.getElementById("modelSearch");
-    if (inp) setTimeout(function(){ try { inp.focus({ preventScroll: true }); } catch(e){ try { inp.focus(); } catch(e2){} } }, 280);
+    // намеренно без автофокуса в поиск: клавиатура — только по тапу пользователя
   }
   function closeModelSheet(){
     var sheet = document.getElementById("modelSheet");
     var scrim = document.getElementById("modelScrim");
-    if (sheet) sheet.hidden = true;
-    if (scrim) scrim.hidden = true;
+    if (!sheet || sheet.hidden || sheet.classList.contains("closing")) return;
     document.body.classList.remove("model-open");
+    sheet.style.animation = "";
+    sheet.style.transition = "";
+    sheet.style.transform = "";
+    sheet.classList.remove("dragging");
+    sheet.classList.add("closing");
+    if (modelCloseTimer) clearTimeout(modelCloseTimer);
+    modelCloseTimer = setTimeout(function(){
+      sheet.hidden = true;
+      sheet.classList.remove("closing");
+      modelCloseTimer = null;
+    }, 230);
+    if (scrim && !scrim.hidden) {
+      scrim.classList.add("fading");
+      setTimeout(function(){ scrim.hidden = true; scrim.classList.remove("fading"); }, 200);
+    }
   }
   function initModelPicker(){
     paintModelBtn();
@@ -3198,7 +3235,7 @@
           x.classList.toggle("on", on);
           x.setAttribute("aria-selected", on ? "true" : "false");
         });
-        renderModelRows();
+        renderModelRows(true);
       });
     });
     var maxRow = document.getElementById("modelMaxRow");
@@ -3219,7 +3256,54 @@
     var sc = document.getElementById("modelScrim");
     if (sc) sc.addEventListener("click", closeModelSheet);
     var inp = document.getElementById("modelSearch");
-    if (inp) inp.addEventListener("input", renderModelRows);
+    if (inp) inp.addEventListener("input", function(){ renderModelRows(false); });
+    // Свайп вниз за «полосочку»/шапку шторки закрывает её; быстрый флик — тоже.
+    var sheetEl = document.getElementById("modelSheet");
+    if (sheetEl) {
+      var dragStartY = 0, dragDy = 0, sheetDragging = false, sheetDragT0 = 0, sheetDragMoved = false;
+      function inSheetDragZone(e) {
+        if (e.target && e.target.id === "modelSearch") return false;
+        return !!(e.target.closest && e.target.closest(".model-handle-row, .model-search, .model-tabs"));
+      }
+      sheetEl.addEventListener("pointerdown", function(e) {
+        if (sheetEl.hidden || sheetEl.classList.contains("closing") || !inSheetDragZone(e)) return;
+        sheetDragging = true; sheetDragMoved = false; dragDy = 0;
+        dragStartY = e.clientY; sheetDragT0 = Date.now();
+        sheetEl.classList.add("dragging");
+        sheetEl.style.transform = "translateY(0px)";
+        try { sheetEl.setPointerCapture(e.pointerId); } catch (err) {}
+      });
+      sheetEl.addEventListener("pointermove", function(e) {
+        if (!sheetDragging) return;
+        dragDy = Math.max(0, e.clientY - dragStartY);
+        if (dragDy > 8) sheetDragMoved = true;
+        sheetEl.style.transform = "translateY(" + dragDy + "px)";
+      });
+      function endSheetDrag() {
+        if (!sheetDragging) return;
+        sheetDragging = false;
+        var flick = (Date.now() - sheetDragT0 < 260) && dragDy > 36;
+        if (dragDy > 80 || flick) {
+          sheetEl.classList.remove("dragging");
+          sheetEl.style.transform = "";
+          closeModelSheet();
+        } else {
+          sheetEl.style.transition = "transform .25s cubic-bezier(.22,.9,.28,1)";
+          sheetEl.style.transform = "translateY(0px)";
+          setTimeout(function() {
+            sheetEl.style.transition = "";
+            sheetEl.style.transform = "";
+            sheetEl.classList.remove("dragging");
+            sheetEl.style.animation = "none";
+          }, 270);
+        }
+      }
+      sheetEl.addEventListener("pointerup", endSheetDrag);
+      sheetEl.addEventListener("pointercancel", endSheetDrag);
+      sheetEl.addEventListener("click", function(e) {
+        if (sheetDragMoved) { e.preventDefault(); e.stopPropagation(); sheetDragMoved = false; }
+      }, true);
+    }
   }
   /* живые пулы ключей для экрана «Мозги и лимиты»: GET /api/chat отдаёт только счётчики */
   async function refreshPools(){
@@ -4786,9 +4870,23 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.6.0 Beta";
+  var YAMA_VERSION = "v1.6.1 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.6.1 Beta", date: "31.12.2026",
+    ru: {
+      "new": [],
+      "changed": ["Дизайн шторки моделей: плавные появление и закрытие, мягкое затемнение фона с лёгким размытием, анимация строк при смене вкладок Текст/Код/Изображение, подсветка поля поиска в фокусе"],
+      "fix": ["Клавиатура больше не появляется сама при открытии шторки моделей — поиск теперь фокусируется только по тапу", "Шторку моделей теперь можно закрыть свайпом вниз за «полосочку» сверху"],
+      "removed": []
+    },
+    en: {
+      "new": [],
+      "changed": ["Model sheet design: smooth open and close animations, soft dimming of the background with a slight blur, row animations when switching Text/Code/Image tabs, a highlighted search field on focus"],
+      "fix": ["The keyboard no longer pops up by itself when the model sheet opens — search is focused only on tap now", "The model sheet can now be closed by swiping down on the little handle strip at the top"],
+      "removed": []
+    }
+  }, {
     version: "v1.6.0 Beta", date: "31.12.2026",
     ru: {
       "new": ["Агент стал умнее: теперь он сам выбирает модель под сложность задачи — простые вопросы уходят быстрым маленьким моделям, сложные — сильным и роутеру Arena, а средние идут обычным путём", "Одна и та же модель может жить у нескольких провайдеров: если у одного закончилась квота, та же самая модель тут же запускается у другого — ответ не прерывается", "Arena Auto и OpenRouter Auto переехали внутрь Агента: они больше не висят отдельными строками, а вложены под ним и работают как его встроенные роутеры"],
@@ -6163,8 +6261,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v77";
-  var YAMA_BUILD_NUM = 77; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v78";
+  var YAMA_BUILD_NUM = 78; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
