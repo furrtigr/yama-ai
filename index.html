@@ -2069,6 +2069,12 @@
   }
   function closeSettings(){
     if (typeof saveSettings === "function") saveSettings();
+    /* лист закрыли — раскрытые списки внутри не оставляем */
+    $$(".tone-card.open, .acc.open").forEach(function(el){
+      el.classList.remove("open");
+      var h = el.querySelector(".tone-head, .acc-head");
+      if (h) h.setAttribute("aria-expanded", "false");
+    });
     settingsSheet.hidden = true;
     sheetPanel.style.transform = "";
     sheetPanel.classList.remove("dragging", "settling");
@@ -2537,6 +2543,8 @@
       open.type = "button"; open.className = "side-open"; open.textContent = chatTitleOf(c);
       open.addEventListener("click", function(){
         closeRowMenu();
+        /* выбрал чат — поиск закрываем, иначе список остаётся отфильтрованным */
+        if (!sideFind.hidden) setSearchOpen(false);
         if (c.id === currentChatId) switchView("chat"); else openChat(c.id);
       });
 
@@ -3233,6 +3241,8 @@
   }
   loadSettings();
   if (typeof paintTone === "function") paintTone();
+  /* имя из настроек подхватываем после загрузки — иначе в карточке остаётся «Мой Yama Ai» */
+  if (typeof paintProfile === "function") paintProfile();
   ranges.forEach(function(r){
     var el = document.getElementById(r.id);
     el.addEventListener("input", function(){
