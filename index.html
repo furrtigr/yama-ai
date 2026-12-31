@@ -3690,18 +3690,20 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v47";
+  var YAMA_BUILD_SW = "yama-pwa-v48";
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
     var reloadingForUpdate = false;
+    var updateWanted = false;
     var swReg = null;
     navigator.serviceWorker.addEventListener("controllerchange", function(){
       if (!hadController){ hadController = true; return; }
+      /* новый SW забрал управление. Навигация всегда идёт из сети, поэтому страница уже могла
+         быть новой — не перезагружаем вслепую, а сверяем маркер сборки */
       if (reloadingForUpdate) return;
-      reloadingForUpdate = true;
-      window.location.reload();
+      checkForUpdate();
     });
-    var triedVersion = "";
+    var triedVersion = "", triedAt = 0;
     function checkSwVersion(){
       /* текущий sw.js мимо всех HTTP-кэшей: имя кэша в нём — маркер сборки */
       return fetch("sw.js", {cache:"no-store"}).then(function(r){
@@ -3712,17 +3714,40 @@
         return m ? m[0] : "";
       }).catch(function(){ return ""; });
     }
-    function reloadForNewVersion(v){
-      if (reloadingForUpdate || !v || v === triedVersion) return;
-      /* тихо, без окна: не чаще одного раза на версию (память + sessionStorage между перезагрузками) */
-      triedVersion = v;
+    function uiBusy(){
+      /* не перезагружаем посреди действия: обрезка фото, шторка, меню, голос, ввод */
+      var el;
+      if ((el = document.getElementById("cropBack")) && !el.hidden) return true;
+      if ((el = document.getElementById("settingsSheet")) && !el.hidden) return true;
+      if ((el = document.getElementById("rowMenu")) && !el.hidden) return true;
+      if ((el = document.getElementById("modalBack")) && !el.hidden) return true;
+      if ((el = document.getElementById("voiceWrap")) && !el.hidden) return true;
+      var inp = document.getElementById("promptInput");
+      if (inp && document.activeElement === inp) return true;
+      return false;
+    }
+    function recentlyTried(v){
       try {
-        if (sessionStorage.getItem("yama-update-tried") === v) return;
-        sessionStorage.setItem("yama-update-tried", v);
+        var raw = sessionStorage.getItem("yama-update-tried") || "";
+        var i = raw.lastIndexOf("|");
+        if (i > 0 && raw.slice(0, i) === v && Date.now() - parseInt(raw.slice(i + 1), 10) < 60000) return true;
       } catch(e){}
+      return v === triedVersion && Date.now() - triedAt < 60000;
+    }
+    function reloadForNewVersion(v){
+      if (reloadingForUpdate || !v) return;
+      if (recentlyTried(v)) return;              /* CDN мог отстать: повтор той же версии не чаще раза в минуту */
+      if (uiBusy()){ updateWanted = true; setTimeout(retryUpdate, 1500); return; }
+      updateWanted = false;
+      triedVersion = v; triedAt = Date.now();
+      try { sessionStorage.setItem("yama-update-tried", v + "|" + triedAt); } catch(e){}
       reloadingForUpdate = true;
       if (swReg && swReg.waiting){ try { swReg.waiting.postMessage({type:"SKIP_WAITING"}); } catch(e){} }
-      setTimeout(function(){ window.location.reload(); }, 400);
+      setTimeout(function(){ window.location.reload(); }, 150);
+    }
+    function retryUpdate(){
+      if (!updateWanted || reloadingForUpdate) return;
+      checkForUpdate();
     }
     function checkForUpdate(){
       if (document.visibilityState && document.visibilityState !== "visible") return;
@@ -3742,12 +3767,13 @@
             if (nw.state === "installed" && navigator.serviceWorker.controller) checkForUpdate();
           });
         });
-        setTimeout(checkForUpdate, 3000);
-        setInterval(checkForUpdate, 60000);
+        setTimeout(checkForUpdate, 600);
+        setInterval(checkForUpdate, 30000);
         document.addEventListener("visibilitychange", function(){
           if (document.visibilityState === "visible") checkForUpdate();
         });
         window.addEventListener("focus", checkForUpdate);
+        window.addEventListener("pageshow", checkForUpdate);
       }).catch(function(){});
     });
   }
