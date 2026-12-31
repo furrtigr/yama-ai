@@ -178,8 +178,8 @@
     .switch-row .sw-text span{display:block;color:var(--muted);font-size:12px;margin-top:2px;line-height:1.45}
     .switch{position:relative;width:50px;height:30px;flex:0 0 auto}
     .switch input{opacity:0;width:100%;height:100%;position:absolute;margin:0;cursor:pointer;z-index:2}
-    .switch i{position:absolute;inset:0;border-radius:99px;background:transparent;border:1.5px solid rgba(255,255,255,.3);transition:background .18s ease,border-color .18s ease}
-    .switch i::after{content:"";position:absolute;top:50%;left:4px;margin-top:-11px;width:22px;height:22px;border-radius:50%;background:#8f8f8f;transition:transform .18s ease,background .18s ease}
+    .switch i{position:absolute;inset:0;border-radius:99px;background:transparent;border:1.5px solid rgba(255,255,255,.3);transition:background .22s ease,border-color .22s ease}
+    .switch i::after{content:"";position:absolute;top:50%;left:4px;margin-top:-11px;width:22px;height:22px;border-radius:50%;background:#8f8f8f;transition:transform .26s cubic-bezier(.32,.72,.24,1),background .22s ease}
     .switch input:checked + i{background:#fff;border-color:#fff}
     .switch input:checked + i::after{transform:translateX(20px);background:#141414}
     .field{width:100%;background:var(--panel);border:1px solid var(--line-soft);border-radius:16px;color:var(--text);font:inherit;font-size:16px;padding:13px 15px;margin-bottom:10px;outline:none}
@@ -800,6 +800,60 @@
     }
     .seg button.active{background:#3a3a3a;color:var(--text);font-weight:600}
     .sheet-hint{margin:10px 2px 0;font-size:12px;line-height:1.5;color:var(--muted-2)}
+    .profile-name{
+      display:block;width:100%;box-sizing:border-box;margin:0 0 3px;padding:0 0 2px;
+      background:none;border:0;border-bottom:1px solid transparent;outline:none;
+      font:inherit;font-size:15px;font-weight:600;color:var(--text);
+    }
+    .profile-name::placeholder{color:var(--muted-2);font-weight:500}
+    .profile-name:focus{border-bottom-color:rgba(255,255,255,.24)}
+
+    /* компактные сворачивающиеся строки настроек */
+    .acc{border:1px solid rgba(255,255,255,.08);border-radius:16px;background:rgba(255,255,255,.03);overflow:hidden;margin:0 0 10px}
+    .acc-head{
+      width:100%;display:flex;align-items:center;gap:10px;min-height:54px;padding:0 15px;
+      background:none;border:0;color:var(--text);font:inherit;cursor:pointer;text-align:left;
+      -webkit-tap-highlight-color:transparent;
+    }
+    .acc-head:active{background:rgba(255,255,255,.04)}
+    .acc-title{font-size:14.5px;font-weight:600}
+    .acc-val{margin-left:auto;font-size:13px;color:var(--muted-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52%}
+    .chev{width:17px;height:17px;flex:0 0 auto;color:var(--muted-2);transition:transform .24s cubic-bezier(.32,.72,.24,1)}
+    .acc.open .chev{transform:rotate(180deg)}
+    .acc-body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .26s cubic-bezier(.32,.72,.24,1)}
+    .acc.open .acc-body{grid-template-rows:1fr}
+    .acc-inner{overflow:hidden;min-height:0}
+    .acc-opt{
+      display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:47px;
+      padding:0 15px;background:none;border:0;border-top:1px solid rgba(255,255,255,.06);
+      color:var(--muted);font:inherit;font-size:14.5px;text-align:left;cursor:pointer;
+      transition:background .16s ease,color .16s ease;-webkit-tap-highlight-color:transparent;
+    }
+    .acc-opt:active{background:rgba(255,255,255,.05)}
+    .acc-opt.on{color:var(--text);font-weight:600}
+    .tick{width:17px;height:17px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:0;transition:opacity .16s ease}
+    .acc-opt.on .tick{opacity:1}
+    .pill-soon{
+      margin-left:auto;font-size:10px;letter-spacing:.09em;text-transform:uppercase;
+      padding:3px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.18);color:var(--muted-2);
+    }
+    .acc .acc-inner .switch-row{
+      border:0;border-top:1px solid rgba(255,255,255,.06);border-radius:0;background:none;
+      box-shadow:none;margin:0;padding:11px 15px;
+    }
+    .acc .acc-inner .switch-row:first-child{border-top:0}
+    .acc-note{margin:0;padding:10px 15px 13px;font-size:11.5px;line-height:1.45;color:var(--muted-2);border-top:1px solid rgba(255,255,255,.06)}
+
+    /* копирование своего сообщения: панель появляется под пузырём и не дёргает высоту */
+    .msg-actions.user-actions{
+      align-self:flex-end;display:flex;justify-content:flex-end;
+      margin:-8px 0 2px;height:0;opacity:0;overflow:hidden;
+      transition:height .2s ease,opacity .2s ease,margin .2s ease;
+    }
+    .msg-actions.user-actions.show{height:34px;opacity:1;margin:0 0 4px}
+    .msg-actions.user-actions button{width:34px;height:34px}
+    .msg.user{cursor:pointer}
+
     .ava-wrap{position:relative;flex:0 0 auto;width:46px;height:46px;padding:0;border:0;background:none;cursor:pointer}
     .ava-wrap .profile-ava{width:46px;height:46px}
     .ava-pencil{
@@ -965,56 +1019,79 @@
           <p>Ты задаёшь характер, а путь выполнения выбирает агент. Режимов нет — есть твои настройки.</p>
         </div>
 
-        <div class="group-title" data-i18n="g.preset">Пресет характера</div>
-        <div class="presets" id="presets">
-          <button class="preset active" type="button" data-preset="friend" data-i18n="p.friend">Друг</button>
-          <button class="preset" type="button" data-preset="expert" data-i18n="p.expert">Эксперт</button>
-          <button class="preset" type="button" data-preset="calm" data-i18n="p.calm">Спокойный</button>
-          <button class="preset" type="button" data-preset="bold" data-i18n="p.bold">Дерзкий</button>
+        <div class="sheet-sec" data-i18n="g.tone">Характер</div>
+
+        <div class="acc" id="accTone">
+          <button class="acc-head" type="button" aria-expanded="false">
+            <span class="acc-title" data-i18n="tone.title">Стиль и тон</span>
+            <span class="acc-val" id="toneVal" data-i18n="t.def">По умолчанию</span>
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="acc-body">
+            <div class="acc-inner" id="toneList">
+              <button class="acc-opt on" type="button" data-tone="default"><span data-i18n="t.def">По умолчанию</span><svg class="tick" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg></button>
+              <button class="acc-opt" type="button" data-tone="pro"><span data-i18n="t.pro">Профессиональный</span><svg class="tick" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg></button>
+              <button class="acc-opt" type="button" data-tone="friendly"><span data-i18n="t.friendly">Дружелюбный</span><svg class="tick" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg></button>
+              <button class="acc-opt" type="button" data-tone="frank"><span data-i18n="t.frank">Откровенный</span><svg class="tick" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg></button>
+              <button class="acc-opt" type="button" data-tone="quirky"><span data-i18n="t.quirky">Причудливый</span><svg class="tick" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg></button>
+              <button class="acc-opt" type="button" data-tone="efficient"><span data-i18n="t.efficient">Эффективный</span><svg class="tick" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg></button>
+              <button class="acc-opt" type="button" data-tone="cynical"><span data-i18n="t.cynical">Циничный</span><svg class="tick" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg></button>
+            </div>
+          </div>
         </div>
 
-        <div class="group-title" data-i18n="g.sliders">Слайдеры</div>
+        <div class="sheet-sec" data-i18n="g.sliders">Слайдеры</div>
 
         <div class="control">
           <div class="control-row"><label for="rFreedom" data-i18n="s.freedom">Свобода общения</label><output id="oFreedom"></output></div>
           <input type="range" id="rFreedom" min="0" max="100" value="65">
-          <small>Насколько свободно Яма держится в болтовне и неформальных темах.</small>
+          <small data-i18n="s.freedom.h">Насколько свободно Яма держится в болтовне и неформальных темах.</small>
         </div>
 
         <div class="control">
           <div class="control-row"><label for="rCreative" data-i18n="s.creative">Креативность</label><output id="oCreative"></output></div>
           <input type="range" id="rCreative" min="0" max="100" value="60">
-          <small>От точных ответов — до дерзких идей.</small>
+          <small data-i18n="s.creative.h">От точных ответов — до дерзких идей.</small>
         </div>
 
         <div class="control">
           <div class="control-row"><label for="rSpice" data-i18n="s.spice">Дерзость тона</label><output id="oSpice"></output></div>
           <input type="range" id="rSpice" min="0" max="100" value="35">
-          <small>От вежливого помощника до рубящего правду собеседника.</small>
+          <small data-i18n="s.spice.h">От вежливого помощника до рубящего правду собеседника.</small>
         </div>
 
         <div class="control">
           <div class="control-row"><label for="rLength" data-i18n="s.length">Длина ответов</label><output id="oLength"></output></div>
           <input type="range" id="rLength" min="0" max="100" value="45">
-          <small>Коротко и по делу — или развёрнуто, с деталями.</small>
+          <small data-i18n="s.length.h">Коротко и по делу — или развёрнуто, с деталями.</small>
         </div>
 
-        <div class="group-title" data-i18n="g.features">Возможности</div>
-        <label class="switch-row">
-          <span class="sw-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.7-3.7"/></svg></span>
-          <span class="sw-text"><strong data-i18n="sw.search">Искать в интернете</strong><span data-i18n="sw.search.h">Свежие факты с источниками, когда это нужно задаче</span></span>
-          <span class="switch"><input type="checkbox" id="swSearch" checked><i></i></span>
-        </label>
-        <label class="switch-row">
-          <span class="sw-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></span>
-          <span class="sw-text"><strong data-i18n="sw.voice">Голосовые ответы</strong><span data-i18n="sw.voice.h">Яма озвучивает ответы вслух</span></span>
-          <span class="switch"><input type="checkbox" id="swVoice"><i></i></span>
-        </label>
-        <label class="switch-row">
-          <span class="sw-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 5v7a4 4 0 0 1-4 4H6"/><path d="m10 12-4 4 4 4"/></svg></span>
-          <span class="sw-text"><strong data-i18n="sw.enter">Отправка по Enter</strong><span data-i18n="sw.enter.h">На телефоне выключено: Enter ставит новую строку. Включи, если отправляешь с физической клавиатуры</span></span>
-          <span class="switch"><input type="checkbox" id="swEnter"><i></i></span>
-        </label>
+        <div class="sheet-sec" data-i18n="g.features">Возможности</div>
+
+        <div class="acc" id="accFeat">
+          <button class="acc-head" type="button" aria-expanded="false">
+            <span class="acc-title" data-i18n="feat.title">Поиск, голос и Enter</span>
+            <span class="pill-soon" data-i18n="st.soon">Скоро</span>
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="acc-body">
+            <div class="acc-inner">
+              <label class="switch-row">
+                <span class="sw-text"><strong data-i18n="sw.search">Искать в интернете</strong><span data-i18n="sw.search.h">Свежие факты с источниками, когда это нужно задаче</span></span>
+                <span class="switch"><input type="checkbox" id="swSearch" checked><i></i></span>
+              </label>
+              <label class="switch-row">
+                <span class="sw-text"><strong data-i18n="sw.voice">Голосовые ответы</strong><span data-i18n="sw.voice.h">Яма озвучивает ответы вслух</span></span>
+                <span class="switch"><input type="checkbox" id="swVoice"><i></i></span>
+              </label>
+              <label class="switch-row">
+                <span class="sw-text"><strong data-i18n="sw.enter">Отправка по Enter</strong><span data-i18n="sw.enter.h">На телефоне выключено: Enter ставит новую строку. Включи, если отправляешь с физической клавиатуры</span></span>
+                <span class="switch"><input type="checkbox" id="swEnter"><i></i></span>
+              </label>
+              <p class="acc-note" data-i18n="feat.note">Переключатели запоминаются сразу, а поиск и голос заработают, когда подключим модели.</p>
+            </div>
+          </div>
+        </div>
 
         <div class="group-title" data-i18n="g.app">Приложение</div>
         <button class="install-wide" data-install type="button">
@@ -1176,7 +1253,7 @@
             </span>
           </button>
           <div class="sheet-card-meta">
-            <strong id="profileNameBig">Мой Yama Ai</strong>
+            <input class="profile-name" id="memName" type="text" maxlength="40" placeholder="Твоё имя" data-i18n-ph="profile.name.ph" autocomplete="off" enterkeyhint="done">
             <span id="profileNote" data-i18n="profile.note">Локальная фотография. Аккаунта нет — данные живут только на этом устройстве.</span>
           </div>
           <button class="sheet-btn" id="avatarClear" type="button" hidden data-i18n="btn.clear">Убрать</button>
@@ -1184,10 +1261,6 @@
         <input type="file" id="avatarInput" accept="image/*" hidden>
 
         <div class="sheet-sec" data-i18n="sec.about">О тебе</div>
-        <label class="sheet-field">
-          <span data-i18n="about.name">Имя</span>
-          <input class="field" id="memName" type="text" placeholder="Имя" data-i18n-ph="m.name" autocomplete="off">
-        </label>
         <label class="sheet-field">
           <span data-i18n="about.me">О себе</span>
           <textarea class="field" id="memAbout" placeholder="Чем занимаешься, любимые темы, чего не предлагать…" data-i18n-ph="m.about"></textarea>
@@ -1543,7 +1616,30 @@
     });
     d.appendChild(document.createTextNode(text));
     if (role === "agent") d.appendChild(msgActions(text));
+    if (role === "user"){
+      var ubar = document.createElement("div");
+      ubar.className = "msg-actions user-actions";
+      var ucopy = document.createElement("button");
+      ucopy.type = "button";
+      ucopy.setAttribute("aria-label", "Копировать сообщение");
+      ucopy.innerHTML = ICO.copy;
+      ucopy.addEventListener("click", function(ev){
+        ev.stopPropagation();
+        if (!navigator.clipboard) return;
+        navigator.clipboard.writeText(text).then(function(){
+          ucopy.innerHTML = ICO.done;
+          setTimeout(function(){ ucopy.innerHTML = ICO.copy; }, 1500);
+        }, function(){});
+      });
+      ubar.appendChild(ucopy);
+      d.addEventListener("click", function(){
+        var was = ubar.classList.contains("show");
+        $$(".msg-actions.user-actions.show").forEach(function(x){ x.classList.remove("show"); });
+        if (!was) ubar.classList.add("show");
+      });
+    }
     messages.appendChild(d);
+    if (role === "user") messages.appendChild(ubar);
     scrollBottom();
     return d;
   }
@@ -2088,6 +2184,22 @@
       "profile.note": "Локальная фотография. Аккаунта нет — данные живут только на этом устройстве.",
       "profile.settings": "Настройки",
       "sec.about": "О тебе",
+      "profile.name.ph": "Твоё имя",
+      "g.tone": "Характер",
+      "tone.title": "Стиль и тон",
+      "t.def": "По умолчанию",
+      "t.pro": "Профессиональный",
+      "t.friendly": "Дружелюбный",
+      "t.frank": "Откровенный",
+      "t.quirky": "Причудливый",
+      "t.efficient": "Эффективный",
+      "t.cynical": "Циничный",
+      "feat.title": "Поиск, голос и Enter",
+      "feat.note": "Переключатели запоминаются сразу, а поиск и голос заработают, когда подключим модели.",
+      "s.freedom.h": "Насколько свободно Яма держится в болтовне и неформальных темах.",
+      "s.creative.h": "От точных ответов — до дерзких идей.",
+      "s.spice.h": "От вежливого помощника до рубящего правду собеседника.",
+      "s.length.h": "Коротко и по делу — или развёрнуто, с деталями.",
       "about.name": "Имя",
       "about.me": "О себе",
       "about.hint": "Яма прочитает это, когда подключим модели, — и будет учитывать в каждом ответе.",
@@ -2144,6 +2256,22 @@
       "profile.note": "A local photo. There is no account — everything stays on this device.",
       "profile.settings": "Settings",
       "sec.about": "About you",
+      "profile.name.ph": "Your name",
+      "g.tone": "Character",
+      "tone.title": "Style and tone",
+      "t.def": "Default",
+      "t.pro": "Professional",
+      "t.friendly": "Friendly",
+      "t.frank": "Candid",
+      "t.quirky": "Quirky",
+      "t.efficient": "Efficient",
+      "t.cynical": "Cynical",
+      "feat.title": "Search, voice and Enter",
+      "feat.note": "Toggles are saved right away; search and voice will work once models are connected.",
+      "s.freedom.h": "How relaxed Yama is in small talk and informal topics.",
+      "s.creative.h": "From precise answers to bold ideas.",
+      "s.spice.h": "From a polite assistant to a person who tells it straight.",
+      "s.length.h": "Short and to the point — or long, with details.",
       "about.name": "Name",
       "about.me": "About me",
       "about.hint": "Yama will read this once models are connected and keep it in mind in every answer.",
@@ -2952,6 +3080,7 @@
       localStorage.setItem("yama-settings-v1", JSON.stringify({
         ranges: ranges.map(function(r){ return parseInt(document.getElementById(r.id).value, 10); }),
         preset: act ? act.getAttribute("data-preset") : null,
+        tone: (typeof toneOf === "function" ? toneOf() : "default"),
         search: swS ? swS.checked : true,
         voice: swV ? swV.checked : false,
         enter: swE ? swE.checked : enterToSend,
@@ -2974,6 +3103,13 @@
     if (s.preset) $$(".preset").forEach(function(p){
       p.classList.toggle("active", p.getAttribute("data-preset") === s.preset);
     });
+    if (s.tone){
+      var to = document.querySelector('#toneList .acc-opt[data-tone="' + s.tone + '"]');
+      if (to){
+        $$("#toneList .acc-opt").forEach(function(o){ o.classList.remove("on"); });
+        to.classList.add("on");
+      }
+    }
     var swS = document.getElementById("swSearch"); if (swS && typeof s.search === "boolean") swS.checked = s.search;
     var swV = document.getElementById("swVoice"); if (swV && typeof s.voice === "boolean") swV.checked = s.voice;
     var swE = document.getElementById("swEnter");
@@ -2989,6 +3125,7 @@
     }
   }
   loadSettings();
+  if (typeof paintTone === "function") paintTone();
   ranges.forEach(function(r){
     var el = document.getElementById(r.id);
     el.addEventListener("input", function(){
@@ -3016,6 +3153,45 @@
       saveSettings();
     });
   });
+  /* свёрнутые строки настроек */
+  $$(".acc").forEach(function(acc){
+    var head = acc.querySelector(".acc-head");
+    if (!head) return;
+    head.addEventListener("click", function(){
+      var open = acc.classList.toggle("open");
+      head.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  });
+  function toneOf(){
+    var o = document.querySelector("#toneList .acc-opt.on");
+    return o ? o.getAttribute("data-tone") : "default";
+  }
+  function paintTone(){
+    var o = document.querySelector("#toneList .acc-opt.on") || document.querySelector("#toneList .acc-opt");
+    var tv = document.getElementById("toneVal");
+    if (!o || !tv) return;
+    var sp = o.querySelector("span");
+    if (sp && sp.getAttribute("data-i18n")) tv.setAttribute("data-i18n", sp.getAttribute("data-i18n"));
+    tv.textContent = sp ? sp.textContent : "";
+  }
+  $$("#toneList .acc-opt").forEach(function(opt){
+    opt.addEventListener("click", function(){
+      $$("#toneList .acc-opt").forEach(function(o){ o.classList.remove("on"); });
+      opt.classList.add("on");
+      paintTone();
+      saveSettings();
+      /* как в ChatGPT: выбрал — список закрылся */
+      setTimeout(function(){
+        var acc = opt.closest(".acc");
+        if (acc){
+          acc.classList.remove("open");
+          var h = acc.querySelector(".acc-head");
+          if (h) h.setAttribute("aria-expanded", "false");
+        }
+      }, 170);
+    });
+  });
+
   ["swSearch", "swVoice", "swEnter"].forEach(function(id){
     var el = document.getElementById(id);
     if (el) el.addEventListener("change", saveSettings);
