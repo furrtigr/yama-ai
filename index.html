@@ -363,7 +363,7 @@
     .voice-wrap.paused .voice-live{color:var(--muted-2)}
     .voice-hint{text-align:center;color:var(--muted-2);font-size:10.5px;margin:6px 0 0;line-height:1.4}
     .soon-pill{
-      position:fixed;z-index:70;display:flex;align-items:center;gap:7px;white-space:nowrap;
+      position:fixed;z-index:120;display:flex;align-items:center;gap:7px;white-space:nowrap;
       background:var(--solid);color:var(--solid-text);font-size:14px;font-weight:600;padding:9px 14px;border-radius:11px;
       box-shadow:none;opacity:0;transform:translateY(5px);pointer-events:none;
       transition:opacity .18s ease,transform .18s ease;
@@ -1187,7 +1187,53 @@
     .steps li{font-size:calc(14px * var(--fs))}
     .sys-line{font-size:calc(13px * var(--fs))}
     html[data-theme="light"] .logo-mark{filter:invert(1)}
-  </style>
+  
+/* ---------- настройки: компактный вид ---------- */
+#settingsSheet .sheet-tabs{display:flex;gap:4px;margin:0 16px 10px;padding:4px;border-radius:14px;background:rgba(var(--wh),.05)}
+#settingsSheet.tune-mode .sheet-tabs{display:none}
+#settingsSheet .sheet-tab{flex:1;justify-content:center;margin:0;padding:8px 4px;border:0;border-radius:10px;font-size:13px}
+#settingsSheet .sheet-tab svg{display:none}
+#settingsSheet .sheet-sec{margin:14px 4px 6px}
+#settingsSheet .st-group,#settingsSheet #tab-features .acc{border:1px solid var(--line-soft);border-radius:16px;background:var(--panel);overflow:hidden;margin:0 0 8px}
+#settingsSheet .st-group>*+*{border-top:1px solid var(--line-soft)}
+#settingsSheet .st-line{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 8px 7px 14px}
+#settingsSheet .st-line .app-label{font-size:14px;font-weight:600;margin:0}
+#settingsSheet .st-line .seg,#settingsSheet .theme-row{display:flex;gap:2px;padding:3px;border-radius:12px;border:0;background:rgba(var(--wh),.06)}
+#settingsSheet .st-line .seg button,#settingsSheet .theme-card{flex:0 0 auto;width:auto;padding:6px 10px;border:0;border-radius:9px;font-size:12.5px}
+#settingsSheet .theme-card.on{background:var(--seg-on);color:var(--text)}
+#settingsSheet .tc-prev{display:none}
+#settingsSheet .st-block{padding:10px 14px}
+#settingsSheet .app-size-val{margin:0;font-size:14px}
+#settingsSheet .fs-slider{height:34px}
+#settingsSheet .fs-rail,#settingsSheet .fs-fill{height:12px}
+#settingsSheet .fs-slider input[type=range]::-webkit-slider-runnable-track{height:34px}
+#settingsSheet .fs-slider input[type=range]::-webkit-slider-thumb{height:30px;margin-top:2px}
+#settingsSheet .fs-slider input[type=range]::-moz-range-thumb{height:30px}
+#settingsSheet .pv-card{margin:2px 0 0;padding:0;border:0;background:none;min-height:0}
+#settingsSheet .pv-bubble{display:none}
+#settingsSheet .pv-text{margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#settingsSheet .sheet-panel .switch-row{margin:0;padding:10px 12px 10px 14px;border-radius:0;gap:10px}
+#settingsSheet .st-group .switch-row{border-width:1px 0 0;border-color:var(--line-soft);background:none}
+#settingsSheet .st-group .switch-row:first-child{border-top:0}
+#settingsSheet .switch-row .sw-text strong{display:inline;font-size:14px}
+#settingsSheet .switch-row .sw-text>span:not(.soon-tag){display:block;font-size:11.5px;line-height:1.35}
+#settingsSheet .switch-row .sw-text>.soon-tag{display:inline-block;margin:0 0 0 6px;font-size:9px;vertical-align:2px}
+#settingsSheet .switch{width:44px;height:26px}
+#settingsSheet .switch i::after{width:18px;height:18px;margin-top:-9px;left:3px}
+#settingsSheet .switch input:checked + i::after{transform:translateX(17px)}
+#settingsSheet .tool-head{padding:10px 14px 2px;font-size:14px}
+#settingsSheet .tool-opt{padding:8px 14px}
+#settingsSheet .tool-opt strong{font-size:13.5px;margin:0}
+#settingsSheet .tool-opt .t-main span{font-size:11.5px}
+#settingsSheet .sheet-hint{margin:0 4px}
+/* «Скоро»: переключатели неактивны */
+#settingsSheet .switch-row.is-soon{cursor:default}
+#settingsSheet .switch-row.is-soon .sw-ico{opacity:.38}
+#settingsSheet .switch-row.is-soon .sw-text strong,
+#settingsSheet .switch-row.is-soon .sw-text>span:not(.soon-tag){opacity:.58}
+#settingsSheet .switch-row.is-soon .switch{opacity:.34;pointer-events:none}
+#settingsSheet .switch input:disabled{cursor:default}
+</style>
 </head>
 <body>
 <div class="app" id="app">
@@ -1537,7 +1583,7 @@
       </button>
       <button class="sheet-tab" type="button" role="tab" data-tab="usage">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
-        <span data-i18n="tab.usage">Использование и лимиты</span>
+        <span data-i18n="tab.usage">Лимиты</span>
       </button>
       <button class="sheet-tab" type="button" role="tab" data-tab="features">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z"/></svg>
@@ -1546,8 +1592,7 @@
     </div>
     <div class="sheet-body" id="sheetBody">
       <div class="sheet-panel active" id="tab-general" role="tabpanel">
-        <div class="sheet-sec" data-i18n="sec.profile">Профиль</div>
-        <div class="sheet-card">
+<div class="sheet-card">
           <button class="ava-wrap" id="avatarPick" type="button" aria-label="Сменить фото профиля">
             <span class="profile-ava" id="profileAvaBig">Y</span>
             <span class="ava-pencil" aria-hidden="true">
@@ -1555,43 +1600,15 @@
             </span>
           </button>
           <div class="sheet-card-meta">
-            <span id="profileNote" data-i18n="profile.note">Локальная фотография. Аккаунта нет — данные живут только на этом устройстве.</span>
+            <span id="profileNote" data-i18n="profile.note">Фото профиля хранится только на этом устройстве</span>
           </div>
           <button class="sheet-btn" id="avatarClear" type="button" hidden data-i18n="btn.clear">Убрать</button>
         </div>
         <input type="file" id="avatarInput" accept="image/*" hidden>
 
         <div class="sheet-sec" data-i18n="sec.appearance">Внешний вид</div>
-        <div class="pv-card">
-          <div class="pv-bubble" data-i18n="app.preview.q">Почему небо голубое?</div>
-          <div class="pv-text" data-i18n="app.preview.a">Воздух рассеивает синий свет солнца сильнее, чем красный, поэтому небо кажется голубым.</div>
-        </div>
-
-        <div class="app-card">
-          <div class="app-size-val"><span data-i18n="app.textsize">Размер текста</span><b id="fsVal">100%</b></div>
-          <div class="fs-row">
-            <span class="fs-a" aria-hidden="true">A</span>
-            <div class="fs-slider" id="fsSlider">
-              <div class="fs-rail"></div>
-              <div class="fs-fill"></div>
-              <div class="fs-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-              <input type="range" id="rFs" min="0" max="4" step="1" value="2" aria-label="Размер текста">
-            </div>
-            <span class="fs-a fs-a-big" aria-hidden="true">A</span>
-          </div>
-        </div>
-
-        <div class="app-card">
-          <span class="app-label" data-i18n="app.font">Шрифт</span>
-          <div class="seg" id="fontSeg">
-            <button type="button" data-font="serif" class="active" data-i18n="app.font.serif">С засечками</button>
-            <button type="button" data-font="sans" data-i18n="app.font.sans">Системный</button>
-          </div>
-        </div>
-
-        <div class="app-card">
-          <span class="app-label" data-i18n="app.theme">Тема</span>
-          <div class="theme-row" id="themeRow">
+<div class="st-group">
+<div class="st-line"><span class="app-label" data-i18n="app.theme">Тема</span><div class="theme-row" id="themeRow">
             <button type="button" class="theme-card" data-theme="light">
               <span class="tc-prev tc-light" aria-hidden="true"><i></i><i></i><b></b></span>
               <span data-i18n="app.theme.light">Светлая</span>
@@ -1602,31 +1619,56 @@
             </button>
             <button type="button" class="theme-card" data-theme="system">
               <span class="tc-prev tc-system" aria-hidden="true"><i></i><i></i><b></b></span>
-              <span data-i18n="app.theme.system">Системная</span>
+              <span data-i18n="app.theme.system">Авто</span>
             </button>
           </div>
         </div>
+<div class="st-line"><span class="app-label" data-i18n="app.font">Шрифт</span><div class="seg" id="fontSeg">
+            <button type="button" data-font="serif" class="active" data-i18n="app.font.serif">С засечками</button>
+            <button type="button" data-font="sans" data-i18n="app.font.sans">Системный</button>
+          </div></div>
+<div class="st-block"><div class="app-size-val"><span data-i18n="app.textsize">Размер текста</span><b id="fsVal">100%</b></div>
+          <div class="fs-row">
+            <span class="fs-a" aria-hidden="true">A</span>
+            <div class="fs-slider" id="fsSlider">
+              <div class="fs-rail"></div>
+              <div class="fs-fill"></div>
+              <div class="fs-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+              <input type="range" id="rFs" min="0" max="4" step="1" value="2" aria-label="Размер текста">
+            </div>
+            <span class="fs-a fs-a-big" aria-hidden="true">A</span>
+          </div>
+        <div class="pv-card">
+          <div class="pv-bubble" data-i18n="app.preview.q">Почему небо голубое?</div>
+          <div class="pv-text" data-i18n="app.preview.a">Воздух рассеивает синий свет солнца сильнее, чем красный, поэтому небо кажется голубым.</div>
+        </div>
 
-        <div class="sheet-sec" data-i18n="sec.a11y">Специальные возможности</div>
-        <label class="switch-row">
-          <span class="sw-text"><strong data-i18n="a11y.sticky">Оставлять всплывающие сообщения на экране</strong></span>
-          <span class="switch"><input type="checkbox" id="swSticky"><i></i></span>
-        </label>
-        <p class="sheet-hint app-hint" data-i18n="a11y.sticky.h">Всплывающие сообщения остаются на экране, пока вы их не закроете, а не исчезают через несколько секунд.</p>
-        <label class="switch-row">
-          <span class="sw-text"><strong data-i18n="a11y.scroll">Прокручивать вниз при отправке</strong></span>
-          <span class="switch"><input type="checkbox" id="swScroll" checked><i></i></span>
-        </label>
-        <p class="sheet-hint app-hint" data-i18n="a11y.scroll.h">При отправке нового сообщения экран прокручивается вниз к нему. Отключите, чтобы оставаться на том месте, где вы читаете.</p>
-
-        <div class="sheet-sec" data-i18n="sec.lang">Язык интерфейса</div>
-        <div class="seg" id="langSeg">
+        </div>
+</div>
+<div class="sheet-sec" data-i18n="sec.a11y">Чат</div>
+<div class="st-group">
+<label class="switch-row"><span class="sw-text"><strong data-i18n="a11y.scroll">Прокручивать вниз при отправке</strong><span data-i18n="a11y.scroll.h">Сразу показывать новое сообщение</span></span><span class="switch"><input type="checkbox" id="swScroll" checked><i></i></span></label>
+<label class="switch-row"><span class="sw-text"><strong data-i18n="a11y.sticky">Не скрывать уведомления</strong><span data-i18n="a11y.sticky.h">Пока не закроешь сам</span></span><span class="switch"><input type="checkbox" id="swSticky"><i></i></span></label>
+<label class="switch-row">
+              
+              <span class="sw-text"><strong data-i18n="sw.enter">Отправка по Enter</strong><span data-i18n="sw.enter.h">Для физической клавиатуры</span></span>
+              <span class="switch"><input type="checkbox" id="swEnter"><i></i></span>
+            </label>
+<label class="switch-row">
+              
+              <span class="sw-text"><strong data-i18n="sw.voice">Голосовые ответы</strong><span data-i18n="sw.voice.h">Читать ответы вслух</span></span>
+              <span class="switch"><input type="checkbox" id="swVoice"><i></i></span>
+            </label>
+</div>
+<div class="st-group">
+<div class="st-line"><span class="app-label" data-i18n="sec.lang">Язык</span><div class="seg" id="langSeg">
           <button type="button" data-lang="ru" class="active">Русский</button>
           <button type="button" data-lang="en">English</button>
-        </div>
-        <p class="sheet-hint" id="langHint" data-i18n="lang.hint">Яма отвечает на языке, на котором ты пишешь. Этот выбор меняет только интерфейс.</p>
-        <button class="ghost-btn" id="resetGeneral" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6"/><path d="M4.6 14a8 8 0 1 0 2.2-7.6L4 10"/></svg><span data-i18n="btn.default">По умолчанию</span></button>
-      </div>
+        </div></div>
+</div>
+<p class="sheet-hint" id="langHint" data-i18n="lang.hint">Отвечает Яма на том языке, на котором пишешь.</p>
+<button class="ghost-btn" id="resetGeneral" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6"/><path d="M4.6 14a8 8 0 1 0 2.2-7.6L4 10"/></svg><span data-i18n="btn.default">По умолчанию</span></button>
+</div>
       <div class="sheet-panel" id="tab-usage" role="tabpanel"></div>
       <div class="sheet-panel" id="tab-tune" role="tabpanel"></div>
       <div class="sheet-panel" id="tab-features" role="tabpanel">
@@ -1635,19 +1677,11 @@
           <div class="acc-inner">
             <label class="switch-row">
               <span class="sw-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.7-3.7"/></svg></span>
-              <span class="sw-text"><strong data-i18n="sw.search">Искать в интернете</strong><span class="soon-tag" data-i18n="st.soon">Скоро</span><span data-i18n="sw.search.h">Свежие факты с источниками, когда это нужно задаче</span></span>
-              <span class="switch"><input type="checkbox" id="swSearch" checked><i></i></span>
+              <span class="sw-text"><strong data-i18n="sw.search">Искать в интернете</strong><span class="soon-tag" data-i18n="st.soon">Скоро</span><span data-i18n="sw.search.h">Свежие факты с источниками</span></span>
+              <span class="switch"><input type="checkbox" id="swSearch" disabled><i></i></span>
             </label>
-            <label class="switch-row">
-              <span class="sw-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></span>
-              <span class="sw-text"><strong data-i18n="sw.voice">Голосовые ответы</strong><span data-i18n="sw.voice.h">Яма озвучивает ответы вслух</span></span>
-              <span class="switch"><input type="checkbox" id="swVoice"><i></i></span>
-            </label>
-            <label class="switch-row">
-              <span class="sw-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 5v7a4 4 0 0 1-4 4H6"/><path d="m10 12-4 4 4 4"/></svg></span>
-              <span class="sw-text"><strong data-i18n="sw.enter">Отправка по Enter</strong><span data-i18n="sw.enter.h">На телефоне выключено: Enter ставит новую строку. Включи, если отправляешь с физической клавиатуры</span></span>
-              <span class="switch"><input type="checkbox" id="swEnter"><i></i></span>
-            </label>
+            
+            
           </div>
         </div>
         <div class="sheet-sec" data-i18n="sec.tools">Инструменты</div>
@@ -1655,18 +1689,18 @@
           <div class="acc-inner">
             <label class="switch-row">
               <span class="sw-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19h16"/><path d="m4 15 5-5 4 3 7-8"/></svg></span>
-              <span class="sw-text"><strong data-i18n="sw.charts">Графики и диаграммы в чате</strong><span class="soon-tag" data-i18n="st.soon">Скоро</span><span data-i18n="sw.charts.h">Яма сможет создавать интерактивные графики и диаграммы прямо в чате.</span></span>
-              <span class="switch"><input type="checkbox" id="swCharts" checked><i></i></span>
+              <span class="sw-text"><strong data-i18n="sw.charts">Графики и диаграммы в чате</strong><span class="soon-tag" data-i18n="st.soon">Скоро</span><span data-i18n="sw.charts.h">Интерактивные, прямо в чате</span></span>
+              <span class="switch"><input type="checkbox" id="swCharts" disabled><i></i></span>
             </label>
             <label class="switch-row">
               <span class="sw-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></span>
-              <span class="sw-text"><strong data-i18n="sw.files">Создание и редактирование файлов</strong><span class="soon-tag" data-i18n="st.soon">Скоро</span><span data-i18n="sw.files.h">Разрешить Яме создавать и редактировать файлы, которые можно скачать: документы, таблицы, презентации, PDF и отчёты на основе данных. Для работы Skills этот параметр должен быть включён.</span></span>
-              <span class="switch"><input type="checkbox" id="swFiles" checked><i></i></span>
+              <span class="sw-text"><strong data-i18n="sw.files">Создание и редактирование файлов</strong><span class="soon-tag" data-i18n="st.soon">Скоро</span><span data-i18n="sw.files.h">Документы, таблицы, PDF. Нужно для Skills</span></span>
+              <span class="switch"><input type="checkbox" id="swFiles" disabled><i></i></span>
             </label>
             <label class="switch-row">
               <span class="sw-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 18a5 5 0 0 1-.8-9.94 6.5 6.5 0 0 1 12.4 1.64A4.2 4.2 0 0 1 17.5 18Z"/></svg></span>
-              <span class="sw-text"><strong data-i18n="sw.fileNet">Использовать интернет при создании файлов</strong><span class="soon-tag" data-i18n="st.soon">Скоро</span><span data-i18n="sw.fileNet.h">Разрешить Яме доступ к распространённым менеджерам пакетов для установки библиотек, нужных для анализа данных, визуализаций и обработки файлов. Внимательно следите за чатами — это сопряжено с рисками для безопасности.</span></span>
-              <span class="switch"><input type="checkbox" id="swFileNet" checked><i></i></span>
+              <span class="sw-text"><strong data-i18n="sw.fileNet">Использовать интернет при создании файлов</strong><span class="soon-tag" data-i18n="st.soon">Скоро</span><span data-i18n="sw.fileNet.h">Установка библиотек. Есть риски безопасности</span></span>
+              <span class="switch"><input type="checkbox" id="swFileNet" disabled><i></i></span>
             </label>
           </div>
         </div>
@@ -1680,11 +1714,11 @@
               <svg class="tick" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg>
             </button>
             <button class="tool-opt" type="button" data-tools="onrequest">
-              <span class="t-main"><strong data-i18n="tools.onrequest">По запросу</strong><span data-i18n="tools.onrequest.h">Загружается по запросу. Больше сообщений, ниже точность.</span></span>
+              <span class="t-main"><strong data-i18n="tools.onrequest">По запросу</strong><span data-i18n="tools.onrequest.h">Больше сообщений, ниже точность</span></span>
               <svg class="tick" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg>
             </button>
             <button class="tool-opt" type="button" data-tools="always">
-              <span class="t-main"><strong data-i18n="tools.always">Всегда доступно</strong><span data-i18n="tools.always.h">Готово с самого начала. Меньше сообщений, выше точность.</span></span>
+              <span class="t-main"><strong data-i18n="tools.always">Всегда доступно</strong><span data-i18n="tools.always.h">Меньше сообщений, выше точность</span></span>
               <svg class="tick" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg>
             </button>
           </div>
@@ -1693,7 +1727,7 @@
           <div class="acc-inner">
             <label class="switch-row">
               <span class="sw-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/></svg></span>
-              <span class="sw-text"><strong data-i18n="sw.modelSwitch">Переключать модель, если сообщение помечено</strong><span data-i18n="sw.modelSwitch.h">Если механизмы защиты помечают сообщение, чат автоматически переключается на другую модель, чтобы общение могло продолжиться. Если параметр отключён, чат будет приостановлен.</span></span>
+              <span class="sw-text"><strong data-i18n="sw.modelSwitch">Переключать модель, если сообщение помечено</strong><span data-i18n="sw.modelSwitch.h">Если защита пометит сообщение. Иначе чат остановится</span></span>
               <span class="switch"><input type="checkbox" id="swModelSwitch" checked><i></i></span>
             </label>
           </div>
@@ -2750,7 +2784,7 @@
     ru: {
       "sheet.title": "Настройки",
       "tab.general": "Общие",
-      "tab.usage": "Использование и лимиты",
+      "tab.usage": "Лимиты",
       "tab.tune": "Настроить Yama",
       "tab.features": "Возможности",
       "sec.features": "Что умеет Яма",
@@ -2759,12 +2793,12 @@
       "tri.lists": "Заголовки и списки",
       "tri.emoji": "Эмодзи",
       "sec.profile": "Профиль",
-      "sec.lang": "Язык интерфейса",
+      "sec.lang": "Язык",
       "btn.photo": "Фото",
       "btn.clear": "Убрать",
       "btn.default": "По умолчанию",
       "btn.close": "Закрыть",
-      "profile.note": "Локальная фотография. Аккаунта нет — данные живут только на этом устройстве.",
+      "profile.note": "Фото профиля хранится только на этом устройстве",
       "profile.settings": "Настройки",
       "sec.about": "О тебе",
       "profile.name.ph": "Твоё имя",
@@ -2797,12 +2831,12 @@
       "app.theme": "Тема",
       "app.theme.light": "Светлая",
       "app.theme.dark": "Тёмная",
-      "app.theme.system": "Системная",
-      "sec.a11y": "Специальные возможности",
-      "a11y.sticky": "Оставлять всплывающие сообщения на экране",
-      "a11y.sticky.h": "Всплывающие сообщения остаются на экране, пока вы их не закроете, а не исчезают через несколько секунд.",
+      "app.theme.system": "Авто",
+      "sec.a11y": "Чат",
+      "a11y.sticky": "Не скрывать уведомления",
+      "a11y.sticky.h": "Пока не закроешь сам",
       "a11y.scroll": "Прокручивать вниз при отправке",
-      "a11y.scroll.h": "При отправке нового сообщения экран прокручивается вниз к нему. Отключите, чтобы оставаться на том месте, где вы читаете.",
+      "a11y.scroll.h": "Сразу показывать новое сообщение",
       "sec.gender": "Род Агента",
       "gender.m": "Мужской",
       "gender.f": "Женский",
@@ -2810,7 +2844,7 @@
       "crop.title": "Фото профиля",
       "crop.sub": "Двигай фото пальцем и подгони масштаб — в круге видно, как будет выглядеть аватар.",
       "crop.done": "Готово",
-      "lang.hint": "Яма отвечает на языке, на котором ты пишешь. Этот выбор меняет только интерфейс.",
+      "lang.hint": "Отвечает Яма на том языке, на котором пишешь.",
       "nav.search": "Поиск",
       "nav.tune": "Настроить",
       "nav.models": "Мозги и лимиты",
@@ -2883,19 +2917,19 @@
       "g.sliders": "Слайдеры",
       "s.freedom": "Свобода общения", "s.creative": "Креативность", "s.spice": "Дерзость тона", "s.length": "Длина ответов",
       "g.features": "Возможности",
-      "sw.search": "Искать в интернете", "sw.search.h": "Свежие факты с источниками, когда это нужно задаче",
-      "sw.voice": "Голосовые ответы", "sw.voice.h": "Яма озвучивает ответы вслух",
-      "sw.enter": "Отправка по Enter", "sw.enter.h": "На телефоне выключено: Enter ставит новую строку. Включи, если отправляешь с физической клавиатуры",
+      "sw.search": "Искать в интернете", "sw.search.h": "Свежие факты с источниками",
+      "sw.voice": "Голосовые ответы", "sw.voice.h": "Читать ответы вслух",
+      "sw.enter": "Отправка по Enter", "sw.enter.h": "Для физической клавиатуры",
       "sec.tools": "Инструменты",
-      "sw.charts": "Графики и диаграммы в чате", "sw.charts.h": "Яма сможет создавать интерактивные графики и диаграммы прямо в чате.",
-      "sw.files": "Создание и редактирование файлов", "sw.files.h": "Разрешить Яме создавать и редактировать файлы, которые можно скачать: документы, таблицы, презентации, PDF и отчёты на основе данных. Для работы Skills этот параметр должен быть включён.",
-      "sw.fileNet": "Использовать интернет при создании файлов", "sw.fileNet.h": "Разрешить Яме доступ к распространённым менеджерам пакетов для установки библиотек, нужных для анализа данных, визуализаций и обработки файлов. Внимательно следите за чатами — это сопряжено с рисками для безопасности.",
+      "sw.charts": "Графики и диаграммы в чате", "sw.charts.h": "Интерактивные, прямо в чате",
+      "sw.files": "Создание и редактирование файлов", "sw.files.h": "Документы, таблицы, PDF. Нужно для Skills",
+      "sw.fileNet": "Использовать интернет при создании файлов", "sw.fileNet.h": "Установка библиотек. Есть риски безопасности",
       "sec.extra": "Дополнительно",
       "tools.title": "Доступ к инструментам",
       "tools.auto": "Авто", "tools.auto.h": "Яма выбирает за вас",
-      "tools.onrequest": "По запросу", "tools.onrequest.h": "Загружается по запросу. Больше сообщений, ниже точность.",
-      "tools.always": "Всегда доступно", "tools.always.h": "Готово с самого начала. Меньше сообщений, выше точность.",
-      "sw.modelSwitch": "Переключать модель, если сообщение помечено", "sw.modelSwitch.h": "Если механизмы защиты помечают сообщение, чат автоматически переключается на другую модель, чтобы общение могло продолжиться. Если параметр отключён, чат будет приостановлен.",
+      "tools.onrequest": "По запросу", "tools.onrequest.h": "Больше сообщений, ниже точность",
+      "tools.always": "Всегда доступно", "tools.always.h": "Меньше сообщений, выше точность",
+      "sw.modelSwitch": "Переключать модель, если сообщение помечено", "sw.modelSwitch.h": "Если защита пометит сообщение. Иначе чат остановится",
       "g.memory": "Что Яма знает обо мне",
       "m.name": "Имя", "m.topics": "Любимые темы: технологии, спорт, игры…", "m.ban": "Не предлагать: …",
       "g.app": "Приложение",
@@ -2906,7 +2940,7 @@
     en: {
       "sheet.title": "Settings",
       "tab.general": "General",
-      "tab.usage": "Usage & limits",
+      "tab.usage": "Limits",
       "tab.tune": "Customize Yama",
       "tab.features": "Features",
       "sec.features": "What Yama can do",
@@ -2915,12 +2949,12 @@
       "tri.lists": "Headings and lists",
       "tri.emoji": "Emoji",
       "sec.profile": "Profile",
-      "sec.lang": "Interface language",
+      "sec.lang": "Language",
       "btn.photo": "Photo",
       "btn.clear": "Remove",
       "btn.default": "Default",
       "btn.close": "Close",
-      "profile.note": "A local photo. There is no account — everything stays on this device.",
+      "profile.note": "Profile photo stays on this device",
       "profile.settings": "Settings",
       "sec.about": "About you",
       "profile.name.ph": "Your name",
@@ -2953,12 +2987,12 @@
       "app.theme": "Theme",
       "app.theme.light": "Light",
       "app.theme.dark": "Dark",
-      "app.theme.system": "System",
-      "sec.a11y": "Accessibility",
-      "a11y.sticky": "Keep notifications on screen",
-      "a11y.sticky.h": "Notifications stay on screen until you dismiss them instead of disappearing after a few seconds.",
+      "app.theme.system": "Auto",
+      "sec.a11y": "Chat",
+      "a11y.sticky": "Keep notifications",
+      "a11y.sticky.h": "Until you close them",
       "a11y.scroll": "Scroll down on send",
-      "a11y.scroll.h": "When you send a new message, the view scrolls down to it. Turn off to stay where you're reading.",
+      "a11y.scroll.h": "Jump to your new message",
       "sec.gender": "Agent gender",
       "gender.m": "Male",
       "gender.f": "Female",
@@ -2966,7 +3000,7 @@
       "crop.title": "Profile photo",
       "crop.sub": "Drag the photo and adjust the zoom — the circle shows how your avatar will look.",
       "crop.done": "Done",
-      "lang.hint": "Yama replies in the language you write in. This choice only changes the interface.",
+      "lang.hint": "Yama replies in the language you write in.",
       "nav.search": "Search",
       "nav.tune": "Customize",
       "nav.models": "Brains & limits",
@@ -3039,19 +3073,19 @@
       "g.sliders": "Sliders",
       "s.freedom": "Freedom of speech", "s.creative": "Creativity", "s.spice": "Boldness", "s.length": "Answer length",
       "g.features": "Features",
-      "sw.search": "Search the web", "sw.search.h": "Fresh facts with sources when the task needs them",
-      "sw.voice": "Spoken answers", "sw.voice.h": "Yama reads answers out loud",
-      "sw.enter": "Send with Enter", "sw.enter.h": "Off on phones: Enter makes a new line. Turn on if you use a physical keyboard",
+      "sw.search": "Search the web", "sw.search.h": "Fresh facts with sources",
+      "sw.voice": "Spoken answers", "sw.voice.h": "Read replies aloud",
+      "sw.enter": "Send with Enter", "sw.enter.h": "For hardware keyboards",
       "sec.tools": "Tools",
-      "sw.charts": "Charts and diagrams in chat", "sw.charts.h": "Yama can create interactive charts and diagrams right in the chat.",
-      "sw.files": "Create and edit files", "sw.files.h": "Let Yama create and edit files you can download: documents, spreadsheets, presentations, PDFs and reports based on data. Skills require this setting to be on.",
-      "sw.fileNet": "Use the internet when creating files", "sw.fileNet.h": "Allow Yama to reach common package managers to install libraries needed for data analysis, visualizations and file processing. Watch chats closely — this carries security risks.",
+      "sw.charts": "Charts and diagrams in chat", "sw.charts.h": "Interactive, right in chat",
+      "sw.files": "Create and edit files", "sw.files.h": "Documents, sheets, PDF. Required for Skills",
+      "sw.fileNet": "Use the internet when creating files", "sw.fileNet.h": "Installs libraries. Has security risks",
       "sec.extra": "Additional",
       "tools.title": "Access to tools",
       "tools.auto": "Auto", "tools.auto.h": "Yama picks for you",
-      "tools.onrequest": "On request", "tools.onrequest.h": "Loaded on request. More messages, lower accuracy.",
-      "tools.always": "Always available", "tools.always.h": "Ready from the start. Fewer messages, higher accuracy.",
-      "sw.modelSwitch": "Switch model if a message is flagged", "sw.modelSwitch.h": "If safety systems flag a message, the chat automatically switches to another model so the conversation can continue. If this setting is off, the chat pauses.",
+      "tools.onrequest": "On request", "tools.onrequest.h": "More messages, lower accuracy",
+      "tools.always": "Always available", "tools.always.h": "Fewer messages, higher accuracy",
+      "sw.modelSwitch": "Switch model if a message is flagged", "sw.modelSwitch.h": "If safeguards flag a message. Otherwise the chat pauses",
       "g.memory": "What Yama knows about me",
       "m.name": "Name", "m.topics": "Favourite topics: tech, sports, games…", "m.ban": "Never suggest: …",
       "g.app": "App",
@@ -4006,16 +4040,16 @@
         to.classList.add("on");
       }
     }
-    var swS = document.getElementById("swSearch"); if (swS && typeof s.search === "boolean") swS.checked = s.search;
     var swV = document.getElementById("swVoice"); if (swV && typeof s.voice === "boolean") swV.checked = s.voice;
     var swE = document.getElementById("swEnter");
     if (swE){
       if (typeof s.enter === "boolean"){ swE.checked = s.enter; enterToSend = s.enter; }
       else swE.checked = enterToSend;
     }
-    var swC = document.getElementById("swCharts"); if (swC && typeof s.charts === "boolean") swC.checked = s.charts;
-    var swF = document.getElementById("swFiles"); if (swF && typeof s.files === "boolean") swF.checked = s.files;
-    var swFN = document.getElementById("swFileNet"); if (swFN && typeof s.fileNet === "boolean") swFN.checked = s.fileNet;
+    /* «Скоро»: функции ещё не работают — переключатели заблокированы и всегда выключены */
+    ["swSearch", "swCharts", "swFiles", "swFileNet"].forEach(function(id){
+      var el = document.getElementById(id); if (el) el.checked = false;
+    });
     var swM = document.getElementById("swModelSwitch"); if (swM && typeof s.modelSwitch === "boolean") swM.checked = s.modelSwitch;
     if (s.tools) $$("#toolsAccess .tool-opt").forEach(function(o){ o.classList.toggle("on", o.getAttribute("data-tools") === s.tools); });
     if (typeof s.name === "string" && document.getElementById("memName")) document.getElementById("memName").value = s.name;
@@ -4191,6 +4225,20 @@
     var el = document.getElementById(id);
     if (el) el.addEventListener("change", saveSettings);
   });
+  /* «Скоро»: переключатель неактивен, тап по строке показывает «Скоро будет» */
+  ["swSearch", "swCharts", "swFiles", "swFileNet"].forEach(function(id){
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.disabled = true; el.checked = false;
+    var row = el.closest(".switch-row");
+    if (!row) return;
+    row.classList.add("is-soon");
+    row.addEventListener("click", function(ev){
+      ev.preventDefault();
+      var anchor = row.querySelector(".switch") || row;
+      if (typeof showSoon === "function") showSoon(anchor);
+    });
+  });
   $$("#toolsAccess .tool-opt").forEach(function(opt){
     opt.addEventListener("click", function(){
       $$("#toolsAccess .tool-opt").forEach(function(o){ o.classList.remove("on"); });
@@ -4217,19 +4265,19 @@
   function resetGeneralDefaults(){
     appState.theme = "dark"; appState.font = "serif"; appState.fs = 2;
     appState.sticky = false; appState.scroll = true;
+    var vo = document.getElementById("swVoice"); if (vo){ vo.checked = false; vo.dispatchEvent(new Event("change")); }
     if (typeof applyAppearance === "function") applyAppearance();
     if (typeof setLang === "function") setLang("ru");
     saveSettings();
   }
   function resetFeaturesDefaults(){
-    var s = document.getElementById("swSearch"), v = document.getElementById("swVoice"), e = document.getElementById("swEnter");
-    if (s) s.checked = true;
+    var v = document.getElementById("swVoice"), e = document.getElementById("swEnter");
     if (v) v.checked = false;
     if (e) e.checked = enterToSend;
-    ["swCharts", "swFiles", "swFileNet", "swModelSwitch"].forEach(function(id){
-      var el = document.getElementById(id);
-      if (el) el.checked = true;
+    ["swSearch", "swCharts", "swFiles", "swFileNet"].forEach(function(id){
+      var el = document.getElementById(id); if (el) el.checked = false;
     });
+    var sm = document.getElementById("swModelSwitch"); if (sm) sm.checked = true;
     $$("#toolsAccess .tool-opt").forEach(function(o){ o.classList.toggle("on", o.getAttribute("data-tools") === "auto"); });
     saveSettings();
   }
@@ -4268,7 +4316,7 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v54";
+  var YAMA_BUILD_SW = "yama-pwa-v55";
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
     var reloadingForUpdate = false;
