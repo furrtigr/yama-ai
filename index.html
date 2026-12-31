@@ -1680,13 +1680,33 @@
   var plusMenu = $("#plusMenu"), sheetScrim = $("#sheetScrim");
   var stopBtn = $("#stopBtn"), stopRequested = false, runSeq = 0;
 
+  var chatDrafts = {}, attDrafts = {};
+  try { chatDrafts = JSON.parse(localStorage.getItem("yama-drafts-v2") || "{}") || {}; } catch(e){ chatDrafts = {}; }
+  try {
+    var legacyDraft = localStorage.getItem("yama-draft-v1");
+    if (legacyDraft && !chatDrafts["__new"]) chatDrafts["__new"] = legacyDraft;
+  } catch(e){}
+  function draftKey(){ return (typeof currentChatId !== "undefined" && currentChatId) ? currentChatId : "__new"; }
+  function stashDraft(){
+    try {
+      chatDrafts[draftKey()] = input.value;
+      attDrafts[draftKey()] = attachments.slice();
+      localStorage.setItem("yama-drafts-v2", JSON.stringify(chatDrafts));
+    } catch(e){}
+  }
+  function restoreDraft(){
+    var v = chatDrafts[draftKey()] || "";
+    if (input.value !== v) input.value = v;
+    attachments = attDrafts[draftKey()] ? attDrafts[draftKey()].slice() : [];
+    renderAttach();
+  }
   function autosize(){
     if (input.offsetHeight){
       input.style.height = "auto";
       var cap = Math.round(Math.min(window.innerHeight * 0.42, 420)) || 130;
       input.style.height = Math.min(input.scrollHeight, Math.max(cap, 130)) + "px";
     }
-        try { localStorage.setItem("yama-draft-v1", input.value); } catch(e){}
+        try { chatDrafts[draftKey()] = input.value; localStorage.setItem("yama-drafts-v2", JSON.stringify(chatDrafts)); } catch(e){}
     var hasAtt = false;
     try { hasAtt = !!(attachments && attachments.length); } catch(e){}
     sendBtn.disabled = !input.value.trim() && !hasAtt;
@@ -1769,9 +1789,9 @@
     t.textContent = tag || (role === "user" ? t("tag.you") : "Yama");
     d.appendChild(t);
     if (attList) attList.forEach(function(a){
-      if (a.kind === "image" && a.url){
+      if (a.kind === "image" && (a.url || a.thumb)){
         var im = document.createElement("img");
-        im.className = "msg-attach-img"; im.src = a.url; im.alt = a.name || t("attach.alt");
+        im.className = "msg-attach-img"; im.src = a.url || a.thumb; im.alt = a.name || t("attach.alt");
         d.appendChild(im);
       } else {
         var nm = document.createElement("span");
@@ -1839,7 +1859,7 @@
   function appendStored(role, text, attList){
     var c = chatById(currentChatId); if (!c) return;
     var storedAtt = null;
-    if (attList && attList.length) storedAtt = attList.map(function(a){ return { name: a.name, kind: a.kind }; });
+    if (attList && attList.length) storedAtt = attList.map(function(a){ return { name: a.name, kind: a.kind, thumb: a.thumb || null }; });
     c.messages.push({ role: role, text: text, attach: storedAtt });
     c.ts = Date.now();
     chats = chats.filter(function(x){ return x.id !== c.id; });
@@ -1901,6 +1921,7 @@
   }
   function openChat(id){
     var c = chatById(id); if (!c) return;
+    stashDraft();
     stopRequested = true; runSeq++;
     sending = false;
     form.classList.remove("processing");
@@ -1914,7 +1935,7 @@
     markChatState(id, null);
     renderSide();
     updateChatHead(); setChatStatus(null);
-    attachments = []; renderAttach();
+    restoreDraft();
     c.messages.forEach(function(m){
       addMsg(m.role, m.text, m.role === "user" ? t("tag.you") : "Yama", m.attach || null);
     });
@@ -2032,6 +2053,7 @@
     if (!text || sending) return;
     sending = true;
     var ctx = await collectAttachContext(sentAtt);
+    await prepareThumbs(sentAtt);
     input.value = "";
     attachments = [];
     renderAttach();
@@ -2457,6 +2479,7 @@
       "prov.or": "25+ свободных моделей одним ключом · ключ позже",
       "prov.note": "<strong>Как это работает:</strong> лимиты каждого провайдера складываются в общий пул. Один мозг упёрся в лимит — Яма молча переключается на следующий.",
       "st.soon": "Скоро",
+      "aria.removeatt": "Убрать вложение",
       "soon.pill": "Скоро будет",
       "modal.rename.sub": "От 1 до 100 символов.",
       "modal.err.long": "Не больше 100 символов.",
@@ -2582,6 +2605,7 @@
       "prov.or": "25+ free models with one key · key later",
       "prov.note": "<strong>How it works:</strong> every provider's limits add up to one shared pool. If one brain hits its limit, Yama silently moves to the next.",
       "st.soon": "Soon",
+      "aria.removeatt": "Remove attachment",
       "soon.pill": "Coming soon",
       "modal.rename.sub": "1 to 100 characters.",
       "modal.err.long": "No more than 100 characters.",
@@ -2827,6 +2851,7 @@
     runSeq++;
     sending = false;
     form.classList.remove("processing");
+    stashDraft();
     attachments = [];
     renderAttach();
     revokeMsgImages();
@@ -2837,8 +2862,7 @@
     updateChatHead(); setChatStatus(null);
     agentCard.hidden = true;
     hero.classList.remove("hidden");
-    input.value = "";
-    autosize();
+    restoreDraft();
     setTiles(false, true); sheetScrim.hidden = true;
     switchView("chat");
   });
@@ -2908,6 +2932,7 @@
     if (e.key !== "Escape") return;
     if (voiceMode){ exitVoice(true); return; }
     if (!plusMenu.hidden){ closeSheet(); $("#plusBtn").focus(); return; }
+    if (typeof settingsSheet !== "undefined" && settingsSheet && !settingsSheet.hidden){ closeSettings(); return; }
     if (drawer.classList.contains("open")){ closeDrawer(); $("#sidebarBtn").focus(); }
   });
 
@@ -3230,6 +3255,35 @@
     if (commit) setTimeout(function(){ input.focus(); }, 60);
     return text;
   }
+  /* миниатюры фото для истории: оригинал (blob:) живёт только до перезапуска */
+  function makeThumb(a){
+    return new Promise(function(resolve){
+      var tmpUrl = "";
+      var src = a.url || "";
+      if (!src && a.file){ tmpUrl = URL.createObjectURL(a.file); src = tmpUrl; }
+      if (!src){ resolve(null); return; }
+      var im = new Image();
+      im.onload = function(){
+        try {
+          var sc = Math.min(1, 256 / Math.max(im.width, im.height));
+          var c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round(im.width * sc));
+          c.height = Math.max(1, Math.round(im.height * sc));
+          c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+          if (tmpUrl) URL.revokeObjectURL(tmpUrl);
+          resolve(c.toDataURL("image/jpeg", 0.78));
+        } catch(e){ resolve(null); }
+      };
+      im.onerror = function(){ resolve(null); };
+      im.src = src;
+    });
+  }
+  async function prepareThumbs(sentAtt){
+    for (var i = 0; i < sentAtt.length; i++){
+      var a = sentAtt[i];
+      if (a.kind === "image" && !a.thumb) a.thumb = await makeThumb(a);
+    }
+  }
   async function collectAttachContext(sentAtt){
     var ctx = "";
     for (var i = 0; i < sentAtt.length; i++){
@@ -3251,6 +3305,7 @@
     if (!text){ showSys(t("voice.err.empty")); return; }
     var sentAtt = attachments.slice();
     var ctx = await collectAttachContext(sentAtt);
+    await prepareThumbs(sentAtt);
     input.value = "";
     attachments = [];
     renderAttach();
@@ -3360,7 +3415,7 @@
       var x = document.createElement("button");
       x.type = "button";
       x.className = "att-x";
-      x.setAttribute("aria-label", "Убрать вложение");
+      x.setAttribute("aria-label", t("aria.removeatt"));
       x.innerHTML = '<span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></span>';
       x.addEventListener("click", function(){
         chip.classList.add("out");
@@ -3382,7 +3437,7 @@
     Array.prototype.forEach.call(list, function(f){
       if (attachments.length >= 4) return;
       attachments.push({
-        name: f.name || (kind === "image" ? "Фото" : "Файл"),
+        name: f.name || (kind === "image" ? (lang === "en" ? "Photo" : "Фото") : (lang === "en" ? "File" : "Файл")),
         kind: kind,
         file: f,
         url: kind === "image" ? URL.createObjectURL(f) : null
@@ -3409,7 +3464,7 @@
   });
 
   /* ---------- tuning sliders & presets ---------- */
-  try { var savedDraft = localStorage.getItem("yama-draft-v1"); if (savedDraft) input.value = savedDraft; } catch(e){}
+  restoreDraft();
   try {
     var vs = JSON.parse(localStorage.getItem("yama-voice-draft-v1") || "null");
     if (vs && (vs.f || vs.i)){
@@ -3623,6 +3678,29 @@
       head.setAttribute("aria-expanded", open ? "true" : "false");
     });
   });
+  /* пресеты «Стиль и тон»: применяют три-свитчи и слайдеры, а не только подпись */
+  var TONE_PRESETS = {
+    default:   { tri: { warm: 1, excite: 1, lists: 2, emoji: 1 }, ranges: [65, 60, 35, 45] },
+    pro:       { tri: { warm: 0, excite: 0, lists: 2, emoji: 0 }, ranges: [35, 30, 10, 70] },
+    friendly:  { tri: { warm: 2, excite: 2, lists: 1, emoji: 2 }, ranges: [65, 60, 20, 45] },
+    frank:     { tri: { warm: 1, excite: 1, lists: 1, emoji: 0 }, ranges: [70, 50, 80, 50] },
+    quirky:    { tri: { warm: 2, excite: 2, lists: 0, emoji: 2 }, ranges: [75, 90, 55, 45] },
+    efficient: { tri: { warm: 0, excite: 0, lists: 2, emoji: 0 }, ranges: [40, 35, 5, 20] },
+    cynical:   { tri: { warm: 0, excite: 1, lists: 1, emoji: 1 }, ranges: [60, 55, 95, 40] }
+  };
+  function applyTonePreset(name){
+    var pr = TONE_PRESETS[name];
+    if (!pr) return;
+    $$(".tri").forEach(function(el){
+      var k = el.getAttribute("data-tri");
+      if (pr.tri[k] !== undefined){ el.setAttribute("data-val", pr.tri[k]); paintTri(el); }
+    });
+    ranges.forEach(function(r, i){
+      var el = document.getElementById(r.id);
+      if (el){ el.value = pr.ranges[i]; paintRange(r); }
+    });
+    $$(".preset").forEach(function(x){ x.classList.remove("active"); });
+  }
   function toneOf(){
     var o = document.querySelector("#toneList .acc-opt.on");
     return o ? o.getAttribute("data-tone") : "default";
@@ -3640,6 +3718,7 @@
       $$("#toneList .acc-opt").forEach(function(o){ o.classList.remove("on"); });
       opt.classList.add("on");
       paintTone();
+      applyTonePreset(opt.getAttribute("data-tone"));
       saveSettings();
       /* как в ChatGPT: выбрал — список закрылся */
       setTimeout(function(){
@@ -3695,7 +3774,7 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v43";
+  var YAMA_BUILD_SW = "yama-pwa-v44";
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
     var reloadingForUpdate = false;
