@@ -562,6 +562,134 @@
     .side-row .side-del{flex:0 0 auto;min-width:40px;height:40px;color:var(--muted-2);font-size:19px}
     .side-row .side-del.sure{padding:0 12px;font-size:13px;color:var(--text);font-weight:600}
     .side-foot{flex:0 0 auto;border-top:1px solid var(--line-soft);padding-top:6px}
+
+    /* ---------- САЙДБАР v2 (референс Arena) ---------- */
+    .side-actions{flex:0 0 auto;display:flex;flex-direction:column;gap:2px;margin:0 0 4px}
+    .side-act{
+      display:flex;align-items:center;gap:13px;width:100%;height:46px;padding:0 10px;
+      border:0;border-radius:12px;background:none;color:var(--text);
+      font:inherit;font-size:16px;text-align:left;cursor:pointer;
+      transition:background .15s ease;
+    }
+    .side-act:hover{background:rgba(255,255,255,.06)}
+    .side-act:active{transform:scale(.99)}
+    .side-act svg{
+      width:21px;height:21px;flex:0 0 auto;color:var(--muted);
+      fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;
+    }
+    .side-act.on{background:rgba(255,255,255,.08)}
+    .side-act.on svg{color:var(--text)}
+    .side-find{padding:0 2px 8px;overflow:hidden}
+    .side-find[hidden]{display:none}
+    .side-find .side-search{margin-top:0;height:44px;font-size:16px}
+    .side-list h2{
+      text-transform:uppercase;letter-spacing:.6px;font-size:11.5px;
+      margin:16px 12px 6px;color:var(--muted-2);
+    }
+    .side-row{display:flex;align-items:center;border-radius:12px;transition:background .15s ease}
+    .side-row:hover{background:rgba(255,255,255,.05)}
+    .side-row.current{background:rgba(255,255,255,.10)}
+    .side-ico{flex:0 0 auto;width:20px;height:20px;margin-left:11px;display:grid;place-items:center;color:var(--muted-2)}
+    .side-row.current .side-ico{color:var(--text)}
+    .side-ico svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+    .side-open{
+      flex:1 1 auto;min-width:0;text-align:left;padding:12px 6px 12px 11px;
+      border:0;background:none;font:inherit;font-size:15.5px;color:var(--text);
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;
+    }
+    .side-more{
+      flex:0 0 auto;width:40px;height:40px;margin-right:2px;display:grid;place-items:center;
+      border:0;border-radius:50%;background:none;color:var(--muted-2);cursor:pointer;
+      transition:background .15s ease,color .15s ease;
+    }
+    .side-more:hover{background:rgba(255,255,255,.09);color:var(--text)}
+    .side-more svg{width:19px;height:19px;fill:currentColor;stroke:none}
+
+    /* поповер строки чата */
+    .row-menu{
+      position:fixed;z-index:70;min-width:214px;padding:6px;border-radius:15px;
+      background:#2c2c2c;border:1px solid rgba(255,255,255,.12);
+      box-shadow:0 20px 48px rgba(0,0,0,.6);
+      animation:popIn .16s cubic-bezier(.2,.9,.3,1);
+    }
+    .row-menu[hidden]{display:none}
+    .row-menu button{
+      display:flex;align-items:center;gap:12px;width:100%;height:46px;padding:0 12px;
+      border:0;border-radius:11px;background:none;color:var(--text);
+      font:inherit;font-size:15.5px;text-align:left;cursor:pointer;
+    }
+    .row-menu button:hover{background:rgba(255,255,255,.07)}
+    .row-menu button svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .row-menu button.danger{color:#ef6b5c}
+    @keyframes popIn{from{opacity:0;transform:translateY(-5px) scale(.96)}to{opacity:1;transform:none}}
+
+    /* модальное окно переименования / удаления */
+    .modal-back{
+      position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:18px;
+      background:rgba(0,0,0,.55);
+    }
+    .modal-back[hidden]{display:none}
+    .modal{
+      width:100%;max-width:358px;padding:22px 20px 18px;border-radius:22px;
+      background:#272727;border:1px solid rgba(255,255,255,.1);
+      box-shadow:0 34px 80px rgba(0,0,0,.66);
+      animation:modalIn .2s cubic-bezier(.2,.9,.3,1);
+    }
+    @keyframes modalIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+    .modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:0 0 8px}
+    .modal h3{
+      margin:0;font-family:Georgia,"Times New Roman",Times,serif;
+      font-weight:400;font-size:25px;line-height:1.2;letter-spacing:.2px;color:var(--text);
+    }
+    .modal-x{
+      flex:0 0 auto;width:36px;height:36px;margin:-6px -8px 0 0;display:grid;place-items:center;
+      border:0;border-radius:50%;background:none;color:var(--muted);cursor:pointer;
+    }
+    .modal-x:hover{background:rgba(255,255,255,.08);color:var(--text)}
+    .modal-x svg{width:18px;height:18px}
+    .modal-sub{margin:0 0 18px;color:var(--muted);font-size:14px;line-height:1.45}
+    .modal-label{display:block;margin:0 0 9px;font-size:14px;font-weight:600;color:var(--text)}
+    .modal input{
+      width:100%;box-sizing:border-box;height:52px;padding:0 14px;border-radius:12px;
+      border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);
+      color:var(--text);font:inherit;font-size:16px;
+    }
+    .modal input:focus{outline:0;border-color:rgba(255,255,255,.55)}
+    .modal-err{margin:9px 0 0;font-size:13.5px;line-height:1.4;color:#ef6b5c}
+    .modal-err[hidden]{display:none}
+    .modal-btn{
+      display:block;width:100%;height:52px;margin-top:18px;border:0;border-radius:14px;
+      background:#ececec;color:#1b1b1b;font:inherit;font-size:16px;font-weight:600;cursor:pointer;
+      transition:background .15s ease,transform .1s ease;
+    }
+    .modal-btn:active{transform:scale(.99)}
+    .modal-btn:disabled{background:#6e6e6e;color:#1d1d1d;cursor:default}
+    .modal-btn.ghost{margin-top:10px;background:transparent;border:1px solid rgba(255,255,255,.2);color:var(--text);font-weight:500}
+    .modal-btn.ghost:disabled{background:transparent;color:var(--muted-2)}
+    .modal-btn.danger{background:#ef6b5c;color:#1b1b1b}
+
+    /* название чата и индикатор в верхней панели */
+    .chat-head{flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:center;gap:9px;height:44px;padding:0 4px}
+    .chat-head-title{
+      min-width:0;max-width:72%;font-size:15px;font-weight:500;color:var(--text);
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    }
+    .chat-status{flex:0 0 auto;width:16px;height:16px;position:relative;display:grid;place-items:center}
+    .chat-status[hidden]{display:none}
+    .chat-status .cs-dot{
+      position:absolute;width:9px;height:9px;border-radius:50%;background:#fff;
+      transition:opacity .2s ease,width .2s ease,height .2s ease,background .2s ease;
+    }
+    .chat-status .cs-check{
+      width:16px;height:16px;opacity:0;transform:scale(.5);color:#4f9dff;
+      fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;
+      transition:opacity .2s ease,transform .2s ease;
+    }
+    .chat-status.working .cs-dot{animation:dotPulse 1.05s ease-in-out infinite}
+    .chat-status.done .cs-dot{opacity:0}
+    .chat-status.done .cs-check{opacity:1;transform:none}
+    .chat-status.error .cs-dot{background:#ef6b5c;animation:none;width:10px;height:10px}
+    @keyframes dotPulse{0%,100%{transform:scale(.62);opacity:.4}50%{transform:scale(1);opacity:1}}
   </style>
 </head>
 <body>
@@ -571,6 +699,13 @@
     <button class="top-icon" id="sidebarBtn" type="button" aria-label="Меню" aria-expanded="false" aria-controls="drawer">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/><path d="m6.2 10.2 1.6 1.8-1.6 1.8"/></svg>
     </button>
+    <div class="chat-head">
+      <span class="chat-head-title" id="chatHeadTitle"></span>
+      <span class="chat-status" id="chatStatus" hidden aria-hidden="true">
+        <span class="cs-dot"></span>
+        <svg class="cs-check" viewBox="0 0 16 16"><path d="M3.4 8.4 6.4 11.4 12.6 4.8"/></svg>
+      </span>
+    </div>
     <button class="top-icon" id="newChatBtn" type="button" aria-label="Новый чат" title="Новый чат">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
     </button>
@@ -832,14 +967,24 @@
       <span class="logo-mark logo-sm" aria-hidden="true"></span>
       <strong>Yama Ai</strong>
       <button class="drawer-close" id="drawerClose" type="button" aria-label="Закрыть меню">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/><path d="m6.2 10.2 1.6 1.8-1.6 1.8"/></svg>
       </button>
     </div>
-    <button class="side-new" id="sideNew" type="button">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-      Новый чат
-    </button>
-    <input class="side-search" id="sideSearch" type="search" placeholder="Поиск по чатам" aria-label="Поиск по чатам">
+
+    <div class="side-actions">
+      <button class="side-act" id="sideNew" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8.3v7.4M8.3 12h7.4"/></svg>
+        <span>Новый чат</span>
+      </button>
+      <button class="side-act" id="sideSearchBtn" type="button" aria-expanded="false" aria-controls="sideFind">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.7-3.7"/></svg>
+        <span>Поиск</span>
+      </button>
+      <div class="side-find" id="sideFind" hidden>
+        <input class="side-search" id="sideSearch" type="search" placeholder="Название или текст чата" aria-label="Поиск по чатам">
+      </div>
+    </div>
+
     <div class="side-list" id="sideList"></div>
     <nav class="side-foot">
       <button class="nav-item" type="button" data-nav="models">
@@ -864,6 +1009,36 @@
   Coming Soon
 </div>
 
+<!-- меню строки чата: переименовать / удалить -->
+<div class="row-menu" id="rowMenu" hidden role="menu">
+  <button type="button" id="rowRename" role="menuitem">
+    <svg viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Z"/><path d="M13.5 6.5l3 3"/></svg>
+    Переименовать
+  </button>
+  <button type="button" id="rowDelete" class="danger" role="menuitem">
+    <svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M6 7l1 12h10l1-12"/><path d="M10 11v5M14 11v5"/></svg>
+    Удалить
+  </button>
+</div>
+
+<!-- модальное окно: переименование и подтверждение удаления -->
+<div class="modal-back" id="modalBack" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <h3 id="modalTitle">Переименовать чат</h3>
+      <button class="modal-x" id="modalX" type="button" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <p class="modal-sub" id="modalSub">От 1 до 100 символов.</p>
+    <label class="modal-label" id="modalLabel" for="modalInput">Название чата</label>
+    <input id="modalInput" type="text" maxlength="100" autocomplete="off" enterkeyhint="done">
+    <p class="modal-err" id="modalErr" hidden></p>
+    <button class="modal-btn" id="modalOk" type="button">Переименовать</button>
+    <button class="modal-btn ghost" id="modalCancel" type="button">Отмена</button>
+  </div>
+</div>
+
 <script>
 (function(){
   "use strict";
@@ -884,7 +1059,7 @@
   /* ---------- drawer + navigation (no modes, no tabbar) ---------- */
   var drawer = $("#drawer"), scrim = $("#scrim");
   var composerWrap = $("#composerWrap");
-  function openDrawer(){ drawer.classList.add("open"); scrim.classList.add("show"); $("#sidebarBtn").setAttribute("aria-expanded","true"); }
+  function openDrawer(){ drawer.classList.add("open"); scrim.classList.add("show"); $("#sidebarBtn").setAttribute("aria-expanded","true"); if (typeof renderSide === "function") renderSide(); }
   function closeDrawer(){ drawer.classList.remove("open"); scrim.classList.remove("show"); $("#sidebarBtn").setAttribute("aria-expanded","false"); }
   $("#sidebarBtn").addEventListener("click", openDrawer);
   $("#drawerClose").addEventListener("click", closeDrawer);
@@ -1001,7 +1176,9 @@
     applyingBack = false;
   }
   function handleAppBack(){
-    if (soonPill && !soonPill.hidden) hideSoon(true);
+    if (modalBack && !modalBack.hidden){ closeModal(); }
+    else if (rowMenu && !rowMenu.hidden){ closeRowMenu(); }
+    else if (soonPill && !soonPill.hidden) hideSoon(true);
     else if (voiceMode) exitVoice(true);
     else if (drawer && drawer.classList.contains("open")) closeDrawer();
     else if (plusMenu && !plusMenu.hidden){ setTiles(false); sheetScrim.hidden = true; }
@@ -1172,6 +1349,7 @@
     if (c) return c;
     c = { id: "c" + Date.now(), title: (firstText || "Новый чат").slice(0, 42), ts: Date.now(), messages: [] };
     chats.unshift(c); currentChatId = c.id;
+    if (typeof updateChatHead === "function") updateChatHead();
     return c;
   }
   function appendStored(role, text, attList){
@@ -1247,6 +1425,7 @@
     revokeMsgImages();
     messages.innerHTML = "";
     currentChatId = id; chatScrollTop = 0;
+    updateChatHead(); setChatStatus(null);
     attachments = []; renderAttach();
     c.messages.forEach(function(m){
       addMsg(m.role, m.text, m.role === "user" ? "Ты" : "Yama", m.attach || null);
@@ -1275,6 +1454,7 @@
     sending = true;
     hero.classList.add("hidden");
     ensureChat(text);
+    updateChatHead(); setChatStatus("working");
     addMsg("user", text, "Ты", sentAtt || null);
     appendStored("user", text, sentAtt || null);
 
@@ -1307,6 +1487,7 @@
     agentCard.hidden = true;
     form.classList.remove("processing");
     if (stopRequested){
+      setChatStatus(null);
       addMsg("agent", "Остановлено по запросу.", "Yama");
       appendStored("agent", "Остановлено по запросу.", null);
       sending = false;
@@ -1328,6 +1509,8 @@
     }
     addMsg("agent", answer, "Yama");
     appendStored("agent", answer, null);
+    setChatStatus("done");
+    renderSide();
     var voiceEl = document.getElementById("swVoice");
     if (voiceEl && voiceEl.checked && "speechSynthesis" in window){
       try {
@@ -1370,11 +1553,120 @@
     if (d === "вчера") return "Вчера";
     return Date.now() - ts < 7 * 86400000 ? "За неделю" : "Раньше";
   }
+  /* ---------- сайдбар: список чатов, меню строки, модалки ---------- */
+  var sideFind = $("#sideFind"), sideSearchBtn = $("#sideSearchBtn");
+  var rowMenu = $("#rowMenu"), menuChat = null;
+  var modalBack = $("#modalBack"), modalTitle = $("#modalTitle"), modalSub = $("#modalSub"),
+      modalLabel = $("#modalLabel"), modalInput = $("#modalInput"), modalErr = $("#modalErr"),
+      modalOk = $("#modalOk"), modalCancel = $("#modalCancel");
+  var modalMode = "rename", modalChat = null;
+  var chatHeadTitle = $("#chatHeadTitle"), chatStatus = $("#chatStatus");
+
+  function chatTitleOf(c){ return (c && c.title) ? c.title : "Чат"; }
+
+  /* ---- заголовок чата и индикатор в верхней панели ---- */
+  function updateChatHead(){
+    var c = currentChatId ? chatById(currentChatId) : null;
+    chatHeadTitle.textContent = c ? chatTitleOf(c) : "";
+    chatHeadTitle.style.display = c ? "" : "none";
+  }
+  function setChatStatus(state){
+    if (!state){ chatStatus.hidden = true; chatStatus.className = "chat-status"; return; }
+    chatStatus.hidden = false;
+    chatStatus.className = "chat-status " + state;
+  }
+
+  /* ---- меню строки чата ---- */
+  function closeRowMenu(){ rowMenu.hidden = true; menuChat = null; }
+  function openRowMenu(btn, chat){
+    menuChat = chat;
+    rowMenu.hidden = false;
+    var r = btn.getBoundingClientRect();
+    var mw = rowMenu.offsetWidth, mh = rowMenu.offsetHeight;
+    var left = Math.min(Math.max(8, r.right - mw), window.innerWidth - mw - 8);
+    var top = r.bottom + 6;
+    if (top + mh > window.innerHeight - 8) top = r.top - mh - 6;
+    rowMenu.style.left = Math.round(left) + "px";
+    rowMenu.style.top = Math.round(Math.max(8, top)) + "px";
+  }
+  $("#rowRename").addEventListener("click", function(){ var c = menuChat; closeRowMenu(); if (c) openModal("rename", c); });
+  $("#rowDelete").addEventListener("click", function(){ var c = menuChat; closeRowMenu(); if (c) openModal("delete", c); });
+  document.addEventListener("click", function(e){
+    if (!rowMenu.hidden && !e.target.closest("#rowMenu") && !e.target.closest(".side-more")) closeRowMenu();
+  });
+  sideList.addEventListener("scroll", closeRowMenu, { passive: true });
+  window.addEventListener("resize", closeRowMenu);
+
+  /* ---- модальное окно ---- */
+  function validName(v){ v = (v || "").replace(/[\r\n\t]/g, " ").trim(); return v.length >= 1 && v.length <= 100; }
+  function openModal(mode, chat){
+    modalMode = mode; modalChat = chat;
+    modalErr.hidden = true;
+    if (mode === "rename"){
+      modalTitle.textContent = "Переименовать чат";
+      modalSub.textContent = "От 1 до 100 символов.";
+      modalLabel.hidden = false; modalInput.hidden = false;
+      modalInput.value = chatTitleOf(chat);
+      modalOk.textContent = "Переименовать";
+      modalOk.className = "modal-btn";
+      modalOk.disabled = !validName(chatTitleOf(chat));
+    } else {
+      modalTitle.textContent = "Удалить чат?";
+      modalSub.textContent = "«" + chatTitleOf(chat) + "» исчезнет с этого устройства. Вернуть его будет нельзя.";
+      modalLabel.hidden = true; modalInput.hidden = true;
+      modalOk.textContent = "Удалить";
+      modalOk.className = "modal-btn danger";
+      modalOk.disabled = false;
+    }
+    modalBack.hidden = false;
+    if (mode === "rename") setTimeout(function(){ try { modalInput.focus(); modalInput.select(); } catch(e){} }, 60);
+  }
+  function closeModal(){ modalBack.hidden = true; modalChat = null; }
+  modalInput.addEventListener("input", function(){
+    var v = modalInput.value;
+    modalOk.disabled = !validName(v);
+    if (v.length > 100){ modalErr.textContent = "Не больше 100 символов."; modalErr.hidden = false; }
+    else if (v.length && !v.trim()){ modalErr.textContent = "Название не может быть пустым."; modalErr.hidden = false; }
+    else modalErr.hidden = true;
+  });
+  modalInput.addEventListener("keydown", function(e){
+    if (e.key === "Enter"){ e.preventDefault(); if (!modalOk.disabled) modalOk.click(); }
+  });
+  modalCancel.addEventListener("click", closeModal);
+  $("#modalX").addEventListener("click", closeModal);
+  document.addEventListener("keydown", function(e){ if (e.key === "Escape" && !modalBack.hidden) closeModal(); });
+  modalBack.addEventListener("click", function(e){ if (e.target === modalBack) closeModal(); });
+  modalOk.addEventListener("click", function(){
+    if (modalMode === "rename"){
+      if (!validName(modalInput.value)) return;
+      modalChat.title = modalInput.value.replace(/[\r\n\t]/g, " ").trim().slice(0, 100);
+      saveChats(); renderHistory(); renderSide(); updateChatHead(); closeModal();
+    } else {
+      var c = modalChat; closeModal(); deleteChat(c);
+    }
+  });
+
+  function deleteChat(c){
+    if (!c) return;
+    var wasCurrent = c.id === currentChatId;
+    chats = chats.filter(function(x){ return x.id !== c.id; });
+    saveChats(); renderHistory();
+    if (wasCurrent){
+      var draft = input.value;
+      $("#newChatBtn").click();
+      input.value = draft; autosize();
+      openDrawer();
+      setTimeout(function(){ if (document.activeElement === input) input.blur(); }, 120);
+    }
+    renderSide();
+  }
+
   function renderSide(){
     var q = sideSearch.value.trim().toLowerCase(), last = "";
+    closeRowMenu();
     sideList.innerHTML = "";
     var found = chats.filter(function(c){
-      return !q || (c.title + " " + c.messages.map(function(m){ return m.text; }).join(" ")).toLowerCase().indexOf(q) >= 0;
+      return !q || ((c.title || "") + " " + c.messages.map(function(m){ return m.text; }).join(" ")).toLowerCase().indexOf(q) >= 0;
     });
     if (!found.length){
       var p = document.createElement("p");
@@ -1385,43 +1677,54 @@
     found.forEach(function(c){
       var g = dayGroup(c.ts);
       if (g !== last){ var h = document.createElement("h2"); h.textContent = last = g; sideList.appendChild(h); }
+
       var row = document.createElement("div");
       row.className = "side-row" + (c.id === currentChatId ? " current" : "");
+
+      var ico = document.createElement("span");
+      ico.className = "side-ico";
+      ico.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4 13.8 9.1 19.5 10.9 13.8 12.7 12 18.4 10.2 12.7 4.5 10.9 10.2 9.1Z"/></svg>';
+
       var open = document.createElement("button");
-      open.type = "button"; open.className = "side-open"; open.textContent = c.title || "Чат";
+      open.type = "button"; open.className = "side-open"; open.textContent = chatTitleOf(c);
       open.addEventListener("click", function(){
+        closeRowMenu();
         if (c.id === currentChatId) switchView("chat"); else openChat(c.id);
       });
-      var del = document.createElement("button");
-      del.type = "button"; del.className = "side-del"; del.textContent = "×";
-      del.setAttribute("aria-label", "Удалить чат «" + (c.title || "Чат") + "»");
-      del.addEventListener("click", function(){
-        if (!del.classList.contains("sure")){
-          del.classList.add("sure"); del.textContent = "Удалить";
-          del.removeAttribute("aria-label");
-          setTimeout(function(){ if (del.isConnected) renderSide(); }, 3000);
-          return;
-        }
-        var wasCurrent = c.id === currentChatId;
-        chats = chats.filter(function(x){ return x.id !== c.id; });
-        saveChats(); renderHistory();
-        if (wasCurrent){
-          var draft = input.value;
-          $("#newChatBtn").click();
-          input.value = draft; autosize();
-          openDrawer();
-          setTimeout(function(){ if (document.activeElement === input) input.blur(); }, 120);
-        }
-        renderSide();
+
+      var more = document.createElement("button");
+      more.type = "button"; more.className = "side-more";
+      more.setAttribute("aria-label", "Действия с чатом «" + chatTitleOf(c) + "»");
+      more.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>';
+      more.addEventListener("click", function(e){
+        e.stopPropagation();
+        if (menuChat && menuChat.id === c.id && !rowMenu.hidden){ closeRowMenu(); return; }
+        openRowMenu(more, c);
       });
-      row.appendChild(open); row.appendChild(del);
+
+      row.appendChild(ico); row.appendChild(open); row.appendChild(more);
       sideList.appendChild(row);
     });
   }
+
+  /* ---- кнопка «Поиск» раскрывает строку ввода ---- */
+  function setSearchOpen(open){
+    sideFind.hidden = !open;
+    sideSearchBtn.classList.toggle("on", open);
+    sideSearchBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open){
+      setTimeout(function(){ try { sideSearch.focus(); } catch(e){} }, 40);
+    } else {
+      sideSearch.value = "";
+      renderSide();
+    }
+  }
   sideSearch.addEventListener("input", renderSide);
-  $("#sidebarBtn").addEventListener("click", function(){ sideSearch.value = ""; renderSide(); });
+  sideSearchBtn.addEventListener("click", function(){ setSearchOpen(sideFind.hidden); });
+  $("#sidebarBtn").addEventListener("click", function(){ setSearchOpen(false); });
+
   $("#sideNew").addEventListener("click", function(){
-    /* пустой чат уже открыт: просто вернуться, не стирая черновик */
+    closeRowMenu();
     if (!currentChatId) switchView("chat"); else $("#newChatBtn").click();
   });
 
@@ -1435,6 +1738,7 @@
     revokeMsgImages();
     messages.innerHTML = "";
     currentChatId = null; chatScrollTop = 0;
+    updateChatHead(); setChatStatus(null);
     agentCard.hidden = true;
     hero.classList.remove("hidden");
     input.value = "";
