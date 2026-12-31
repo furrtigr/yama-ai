@@ -55,7 +55,7 @@ function oaMessages(system, messages, withImages) {
 }
 
 // Один запрос к OpenAI-совместимому эндпоинту. Возвращает {ok, reply?, status}.
-async function oaChat(url, key, model, system, messages, temperature, withImages, extraHeaders) {
+async function oaChat(url, key, model, system, messages, temperature, withImages, extraHeaders, effort) {
   const t = withTimeout(30000);
   try {
     const body = {
@@ -64,6 +64,12 @@ async function oaChat(url, key, model, system, messages, temperature, withImages
       temperature: temperature,
       max_tokens: 1800,
     };
+    // effort — только для Агента (Max); understanding зависит от провайдера
+    if (effort) {
+      if (url.indexOf("groq.com") >= 0) body.reasoning_effort = effort;
+      else if (url.indexOf("openrouter.ai") >= 0) body.reasoning = { effort: effort };
+      else if (url.indexOf("pollinations") >= 0) body.reasoning_effort = effort;
+    }
     const headers = Object.assign({
       "Content-Type": "application/json",
       "Authorization": "Bearer " + key,
@@ -90,7 +96,7 @@ async function oaChat(url, key, model, system, messages, temperature, withImages
 }
 
 // Один запрос к Google Gemini (нативный эндпоинт, умеет vision).
-async function geminiChat(key, model, system, messages, temperature) {
+async function geminiChat(key, model, system, messages, temperature, effort) {
   const t = withTimeout(30000);
   try {
     const contents = (messages || []).map(function (m) {
@@ -101,9 +107,17 @@ async function geminiChat(key, model, system, messages, temperature) {
       });
       return { role: m.role === "assistant" ? "model" : "user", parts: parts };
     });
+    const genCfg = { temperature: temperature, maxOutputTokens: 2048 };
+    if (effort) {
+      // thinking-бюджет под effort; maxOutputTokens растёт вместе с бюджетом,
+      // иначе размышления съедят весь лимит и ответ придёт пустым
+      if (effort === "high") { genCfg.thinkingConfig = { thinkingBudget: 8192 }; genCfg.maxOutputTokens = 8192; }
+      else if (effort === "medium") { genCfg.thinkingConfig = { thinkingBudget: 2048 }; genCfg.maxOutputTokens = 4096; }
+      else { genCfg.thinkingConfig = { thinkingBudget: 0 }; }
+    }
     const body = {
       contents: contents,
-      generationConfig: { temperature: temperature, maxOutputTokens: 2048 },
+      generationConfig: genCfg,
     };
     if (system) body.systemInstruction = { parts: [{ text: String(system) }] };
     const url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent";
@@ -436,12 +450,12 @@ export async function onRequestPost(context) {
   const polKeys = pool(env, "POLLINATIONS_API_KEYS");
   const arenaKeys = pool(env, "ARENA_API_KEYS");
 
-  const groqAttempt = function (withImages) {
+  const groqAttempt = function (withImages, effort) {
     return async function (key) {
       const models = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"];
       for (let i = 0; i < models.length; i++) {
         const r = await oaChat("https://api.groq.com/openai/v1/chat/completions", key, models[i],
-          system, messages, temperature, withImages);
+          system, messages, temperature, withImages, null, effort);
         r.model = models[i];
         if (r.ok) return r;
         if (r.status === 404) continue; // модель недоступна — следующая модель тем же ключом
@@ -450,32 +464,38 @@ export async function onRequestPost(context) {
       return { ok: false, status: 404 };
     };
   };
-  const googleAttempt = async function (key) {
-    const models = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-3.5-flash"];
-    for (let i = 0; i < models.length; i++) {
-      const r = await geminiChat(key, models[i], system, messages, temperature);
-      r.model = models[i];
-      if (r.ok) return r;
-      if (r.status === 404) continue;
-      return r;
-    }
-    return { ok: false, status: 404 };
+  const googleAttemptFor = function (effort) {
+    return async function (key) {
+      const models = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-3.5-flash"];
+      for (let i = 0; i < models.length; i++) {
+        const r = await geminiChat(key, models[i], system, messages, temperature, effort);
+        r.model = models[i];
+        if (r.ok) return r;
+        if (r.status === 404) continue;
+        return r;
+      }
+      return { ok: false, status: 404 };
+    };
   };
-  const orAttempt = function (withImages) {
+  const googleAttempt = googleAttemptFor(null);
+  const orAttempt = function (withImages, effort) {
     return async function (key) {
       const r = await oaChat("https://openrouter.ai/api/v1/chat/completions", key, "openrouter/free",
         system, messages, temperature, withImages,
-        { "HTTP-Referer": "https://yama-ai.pages.dev", "X-Title": "Yama AI" });
+        { "HTTP-Referer": "https://yama-ai.pages.dev", "X-Title": "Yama AI" }, effort);
       r.model = "openrouter/free";
       return r;
     };
   };
-  const polAttempt = async function (key) {
-    const r = await oaChat("https://gen.pollinations.ai/v1/chat/completions", key, "openai",
-      system, messages, temperature, false);
-    r.model = "openai";
-    return r;
+  const polAttemptFor = function (effort) {
+    return async function (key) {
+      const r = await oaChat("https://gen.pollinations.ai/v1/chat/completions", key, "openai",
+        system, messages, temperature, false, null, effort);
+      r.model = "openai";
+      return r;
+    };
   };
+  const polAttempt = polAttemptFor(null);
 
   // --- Arena: платный пул ($50 на ключах). Конкретные модели — только по явному
   // выбору в пикере; arena-auto встроен в Агента глубоким запасным шагом
@@ -566,10 +586,18 @@ export async function onRequestPost(context) {
   }
 
   // Одно-модельные попытки для ступеней Агента (см. taskTier ниже).
-  const groqModelAttempt = function (model) {
+  const groqModelAttempt = function (model, effort) {
     return async function (key) {
       const r = await oaChat("https://api.groq.com/openai/v1/chat/completions", key, model,
-        system, messages, temperature, false);
+        system, messages, temperature, false, null, effort);
+      r.model = model;
+      return r;
+    };
+  };
+  const polModelAttempt = function (model, effort) {
+    return async function (key) {
+      const r = await oaChat("https://gen.pollinations.ai/v1/chat/completions", key, model,
+        system, messages, temperature, false, null, effort);
       r.model = model;
       return r;
     };
@@ -698,40 +726,46 @@ export async function onRequestPost(context) {
     return null;
   }
 
+  // Effort — только Агент (Max), по сложности задачи: ступени taskTier 1/2/3
+  // превращаются в low/medium/high. Явно выбранной модели effort не навязываем.
+  const agentTier = modelRef ? 2 : taskTier();
+  const agentEffort = modelRef ? null : (agentTier === 1 ? "low" : agentTier === 3 ? "high" : "medium");
+
   let result = await tryPreferred();
   if (!result) result = await trySiblings();
   if (!result && hasImages) {
-    result = await tryPool(tried, "google", googleKeys, googleAttempt)
-      || await tryPool(tried, "openrouter", orKeys, orAttempt(true))
-      || await tryPool(tried, "groq", groqKeys, groqAttempt(false))
-      || await tryPool(tried, "pollinations", polKeys, polAttempt)
+    result = await tryPool(tried, "google", googleKeys, googleAttemptFor(agentEffort))
+      || await tryPool(tried, "openrouter", orKeys, orAttempt(true, agentEffort))
+      || await tryPool(tried, "groq", groqKeys, groqAttempt(false, agentEffort))
+      || await tryPool(tried, "pollinations", polKeys, polAttemptFor(agentEffort))
       || await tryPool(tried, "cfai", ["ai"], cfaiAttempt("@cf/meta/llama-3.3-70b-instruct-fp8-fast"))
       || await tryPool(tried, "arena", arenaKeys, arenaAutoAttempt);
   } else if (!result) {
     // Агент (Max): старт цепочки — по сложности задачи (taskTier).
     // arena-auto — встроенный роутер Агента: на сложных задачах идёт раньше,
     // на простых/обычных — глубоким последним запасом (баланс $50 не жжём).
-    const tier = taskTier();
+    const tier = agentTier;
     if (tier === 1) {
-      result = await tryPool(tried, "groq", groqKeys, groqModelAttempt("openai/gpt-oss-20b"))
+      result = await tryPool(tried, "groq", groqKeys, groqModelAttempt("openai/gpt-oss-20b", agentEffort))
         || await tryPool(tried, "cfai", ["ai"], cfaiAttempt("@cf/meta/llama-3.3-70b-instruct-fp8-fast"))
-        || await tryPool(tried, "groq", groqKeys, groqAttempt(false))
-        || await tryPool(tried, "google", googleKeys, googleAttempt)
-        || await tryPool(tried, "openrouter", orKeys, orAttempt(false))
-        || await tryPool(tried, "pollinations", polKeys, polAttempt)
+        || await tryPool(tried, "groq", groqKeys, groqAttempt(false, agentEffort))
+        || await tryPool(tried, "google", googleKeys, googleAttemptFor(agentEffort))
+        || await tryPool(tried, "openrouter", orKeys, orAttempt(false, agentEffort))
+        || await tryPool(tried, "pollinations", polKeys, polAttemptFor(agentEffort))
         || await tryPool(tried, "arena", arenaKeys, arenaAutoAttempt);
     } else if (tier === 3) {
-      result = await tryPool(tried, "google", googleKeys, googleAttempt)
-        || await tryPool(tried, "openrouter", orKeys, orAttempt(false))
-        || await tryPool(tried, "groq", groqKeys, groqAttempt(false))
+      result = await tryPool(tried, "google", googleKeys, googleAttemptFor(agentEffort))
+        || await tryPool(tried, "openrouter", orKeys, orAttempt(false, agentEffort))
+        || await tryPool(tried, "groq", groqKeys, groqAttempt(false, agentEffort))
         || await tryPool(tried, "arena", arenaKeys, arenaAutoAttempt)
-        || await tryPool(tried, "pollinations", polKeys, polAttempt)
+        || await tryPool(tried, "pollinations", polKeys, polModelAttempt("x-ai/grok-4.7", agentEffort))
+        || await tryPool(tried, "pollinations", polKeys, polAttemptFor(agentEffort))
         || await tryPool(tried, "cfai", ["ai"], cfaiAttempt("@cf/meta/llama-3.3-70b-instruct-fp8-fast"));
     } else {
-      result = await tryPool(tried, "groq", groqKeys, groqAttempt(false))
-        || await tryPool(tried, "google", googleKeys, googleAttempt)
-        || await tryPool(tried, "openrouter", orKeys, orAttempt(false))
-        || await tryPool(tried, "pollinations", polKeys, polAttempt)
+      result = await tryPool(tried, "groq", groqKeys, groqAttempt(false, agentEffort))
+        || await tryPool(tried, "google", googleKeys, googleAttemptFor(agentEffort))
+        || await tryPool(tried, "openrouter", orKeys, orAttempt(false, agentEffort))
+        || await tryPool(tried, "pollinations", polKeys, polAttemptFor(agentEffort))
         || await tryPool(tried, "cfai", ["ai"], cfaiAttempt("@cf/meta/llama-3.3-70b-instruct-fp8-fast"))
         || await tryPool(tried, "arena", arenaKeys, arenaAutoAttempt);
     }
@@ -741,11 +775,11 @@ export async function onRequestPost(context) {
   }
   if (cacheReq) {
     try {
-      const payload = JSON.stringify({ reply: result.reply, provider: result.provider, model: result.model, search: 0 });
+      const payload = JSON.stringify({ reply: result.reply, provider: result.provider, model: result.model, search: 0, effort: agentEffort });
       await caches.default.put(cacheReq, new Response(payload, {
         headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=600" }
       }));
     } catch (e) { /* кэш — необязательная оптимизация */ }
   }
-  return json({ reply: result.reply, provider: result.provider, model: result.model, search: searchCount });
+  return json({ reply: result.reply, provider: result.provider, model: result.model, search: searchCount, effort: agentEffort });
 }
