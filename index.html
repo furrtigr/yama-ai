@@ -2564,6 +2564,7 @@
     paintProfile();
     renderSide();
     if (typeof ranges !== "undefined" && ranges.forEach) ranges.forEach(paintRange);
+    if (greetingBooted) applyGreeting();
   }
   $$("#langSeg button").forEach(function(b){ b.addEventListener("click", function(){ setLang(b.getAttribute("data-lang")); }); });
   setLang(lang);
@@ -3309,9 +3310,15 @@
   loadChats();
   renderHistory();
   var GREET_LAST = "yama-greeting-last-v1";
-  var greetingPicked = null;
+  var greetingPicked = null, greetingPickedLang = null, greetingBooted = false;
   function greetingPhrases(){
     var h = new Date().getHours();
+    if (lang === "en"){
+      if (h >= 5 && h < 12) return ["Good morning! What shall we do today?", "Good morning! What shall we make today?", "Morning! How can I help?"];
+      if (h >= 12 && h < 17) return ["Hello! How can I help?", "Good afternoon! What shall we do today?", "Hello! What would you like to do?"];
+      if (h >= 17 && h < 23) return ["Good evening! What shall we do today?", "Good evening! How can I help?", "Hello! What shall we make today?"];
+      return ["Good night! How can I help?", "Hello! What are we doing tonight?", "Good night! What needs doing?"];
+    }
     if (h >= 5 && h < 12) return ["Доброе утро! Чем займёмся сегодня?", "Доброе утро! Что сделаем сегодня?", "С добрым утром! Чем могу помочь?"];
     if (h >= 12 && h < 17) return ["Здравствуйте! Чем могу помочь?", "Добрый день! Чем займёмся сегодня?", "Здравствуйте! Что хочешь сделать?"];
     if (h >= 17 && h < 23) return ["Добрый вечер! Чем займёмся сегодня?", "Добрый вечер! Чем могу помочь?", "Здравствуйте! Что сделаем сегодня?"];
@@ -3321,14 +3328,14 @@
      дальше в рамках открытого приложения не меняется — новые чаты её не трогают.
      Прошлую фразу не повторяем. */
   function pickGreeting(){
-    if (greetingPicked) return greetingPicked;
+    if (greetingPicked && greetingPickedLang === lang) return greetingPicked;
     var list = greetingPhrases();
     var prev = null;
     try { prev = localStorage.getItem(GREET_LAST); } catch(e){}
     var pool = list.filter(function(x){ return x !== prev; });
     if (!pool.length) pool = list;
     var phrase = pool[Math.floor(Math.random() * pool.length)];
-    greetingPicked = phrase;
+    greetingPicked = phrase; greetingPickedLang = lang;
     try { localStorage.setItem(GREET_LAST, phrase); } catch(e){}
     return phrase;
   }
@@ -3355,7 +3362,7 @@
     };
     render();
   }
-  applyGreeting();
+  applyGreeting(); greetingBooted = true;
   var ranges = [
     { id: "rFreedom", out: "oFreedom", words: ["строго", "по ситуации", "свободно"], en: ["strict", "balanced", "free"] },
     { id: "rCreative", out: "oCreative", words: ["точно", "в меру", "дерзко"], en: ["precise", "balanced", "bold"] },
@@ -3569,7 +3576,7 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v37";
+  var YAMA_BUILD_SW = "yama-pwa-v38";
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
     var reloadingForUpdate = false;
