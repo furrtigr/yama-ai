@@ -1,5 +1,5 @@
-# Yama Ai v1.1.5 Beta
+# Yama Ai v1.1.6 Beta
 
-Chat-list actions fix: archiving instead of deleting from the main list, permanent delete only from the archive with confirmation, and a swipeable "moved to archive" bar. No AI integration or backend changes.
+Input alignment, smaller greeting and two remaining sliders: the composer hint is now vertically centered, the greeting font is reduced (greeting only), and the "Boldness" / "Answer length" sliders are removed — the agent will judge tone and completeness itself. No AI integration or backend changes.
 
 See `REVIEW.md` for details.
