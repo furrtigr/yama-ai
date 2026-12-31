@@ -2300,14 +2300,20 @@
     var img = new Image();
     img.onload = function(){
       cropSrc = img;
-      cropS = cropStage.clientWidth || 280;
-      var D0 = cropS * 0.78;
-      cropBase = Math.max(D0 / img.width, D0 / img.height);
-      cropZoomV = 1; cropDX = 0; cropDY = 0;
-      cropZoom.value = 1;
       cropImg.src = dataUrl;
       cropBack.hidden = false;
-      requestAnimationFrame(cropApply);
+      /* сцену мерим только после показа: до этого clientWidth = 0 и база уезжала в фолбэк 280px */
+      requestAnimationFrame(function(){
+        requestAnimationFrame(function(){
+          if (!cropSrc) return;
+          cropS = cropStage.clientWidth || cropS;
+          var D0 = cropS * 0.78;
+          cropBase = Math.max(D0 / img.width, D0 / img.height);
+          cropZoomV = 1; cropDX = 0; cropDY = 0;
+          cropZoom.value = 1;
+          cropApply();
+        });
+      });
     };
     img.src = dataUrl;
   }
@@ -3573,13 +3579,15 @@
         deferredPrompt = null;
         return;
       }
-      switchView("tuning");
+      /* подсказка — прямо здесь, в шторке настроек: уходить в старый экран tuning нельзя */
+      if (typeof openSettings === "function" && typeof settingsSheet !== "undefined" && settingsSheet.hidden) openSettings("tune");
       iosHint.classList.add("show");
+      setTimeout(function(){ try { iosHint.scrollIntoView({ behavior: "smooth", block: "center" }); } catch(e){} }, 60);
     });
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v41";
+  var YAMA_BUILD_SW = "yama-pwa-v42";
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
     var reloadingForUpdate = false;
