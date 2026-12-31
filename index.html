@@ -1926,7 +1926,7 @@
   <aside class="drawer" id="drawer" aria-label="Меню">
     <div class="drawer-head">
       <span class="logo-mark logo-sm" aria-hidden="true"></span>
-      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.1.7 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
+      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.1.8 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
       <button class="drawer-close" id="drawerClose" type="button" aria-label="Закрыть меню">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/><path d="m6.2 10.2 1.6 1.8-1.6 1.8"/></svg>
       </button>
@@ -2197,7 +2197,7 @@
 <div class="upd-back" id="updBack" hidden>
   <div class="upd" role="dialog" aria-modal="true" aria-labelledby="updTitle">
     <div class="upd-top">
-      <span class="drawer-ver" id="updVer">v1.1.7 Beta</span>
+      <span class="drawer-ver" id="updVer">v1.1.8 Beta</span>
       <button class="ss-close" id="updClose" type="button" aria-label="Закрыть">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
@@ -2781,6 +2781,93 @@
     });
   }
 
+  /* ---------- настоящий ИИ через серверный прокси Cloudflare ----------
+     Ключей в браузере нет: POST /api/chat на собственном сайте, ключи пулов
+     провайдеров живут только в серверных секретах Cloudflare. Если прокси
+     недоступен (GitHub Pages-зеркало без функций, офлайн) — вызывающий код
+     откатывается на шаблонный ответ. */
+  function yamaSystem(){
+    function rangeVal(id, dflt){
+      var el = document.getElementById(id);
+      var v = el ? parseInt(el.value, 10) : NaN;
+      return isNaN(v) ? dflt : v;
+    }
+    var rf = rangeVal("rFreedom", 65);
+    var tone = (typeof toneOf === "function") ? toneOf() : "default";
+    var toneTxt = {
+      default: "Тон — нейтрально-дружелюбный.",
+      friendly: "Тон — дружелюбный и тёплый.",
+      pro: "Тон — профессиональный и по делу, без лишнего.",
+      frank: "Тон — прямой и откровенный, без дипломатии ради дипломатии.",
+      quirky: "Тон — с юмором и лёгкой нестандартностью.",
+      efficient: "Тон — максимально кратко и по делу."
+    }[tone] || "";
+    var freeTxt = rf < 34
+      ? "Отвечай строго по делу, без лишних отступлений."
+      : (rf >= 67 ? "Общайся свободно и естественно, как живой собеседник." : "Держи баланс между строгостью и свободой.");
+    var parts = [
+      "Ты — Yama, дружелюбный ИИ-ассистент в мобильном приложении.",
+      "Отвечай на языке пользователя (" + (lang === "en" ? "English" : "русский") + ").",
+      toneTxt, freeTxt,
+      "Длину ответа подбирай сам под задачу: на простые вопросы отвечай коротко, на сложные — развёрнуто и по делу.",
+      "Если пользователь просит нарисовать картинку или сделать то, чего ты не умеешь, честно скажи это одной фразой и предложи, чем можешь помочь."
+    ];
+    var nm = document.getElementById("memName"), ab = document.getElementById("memAbout");
+    if (nm && nm.value && nm.value.trim()) parts.push("Пользователя зовут " + nm.value.trim() + ".");
+    if (ab && ab.value && ab.value.trim()) parts.push("О пользователе: " + ab.value.trim());
+    var triLists = document.querySelector('.tri[data-tri="lists"]');
+    var triEmoji = document.querySelector('.tri[data-tri="emoji"]');
+    if (triLists){
+      var lv = triLists.getAttribute("data-val");
+      if (lv === "2") parts.push("Списки и короткие заголовки уместны, когда помогают структуре.");
+      else if (lv === "0") parts.push("Избегай списков и заголовков, пиши связным текстом.");
+    }
+    if (triEmoji && triEmoji.getAttribute("data-val") === "2") parts.push("Небольшое количество эмодзи уместно.");
+    return parts.filter(Boolean).join(" ");
+  }
+  async function askProxy(text, extraContext, sentAtt, chatId){
+    var c = chatById(chatId);
+    var msgs = [];
+    if (c && c.messages){
+      /* история переписки без только что добавленного сообщения пользователя */
+      c.messages.filter(function(m){ return !m.fail && m.text; }).slice(-13, -1).forEach(function(m){
+        msgs.push({ role: m.role === "agent" ? "assistant" : "user", content: String(m.text).slice(0, 4000) });
+      });
+    }
+    var userContent = String(text || "");
+    if (extraContext) userContent += "\n\n[Материалы от пользователя]\n" + String(extraContext).slice(0, 14000);
+    var images = [];
+    (sentAtt || []).forEach(function(a){
+      if (a && a.kind === "image" && a.thumb && String(a.thumb).indexOf("data:image/") === 0) images.push(String(a.thumb).slice(0, 400000));
+    });
+    var last = { role: "user", content: userContent };
+    if (images.length) last.images = images;
+    msgs.push(last);
+    var rcEl = document.getElementById("rCreative");
+    var rc = rcEl ? parseInt(rcEl.value, 10) : NaN;
+    if (isNaN(rc)) rc = 60;
+    var body = {
+      system: yamaSystem(),
+      temperature: Math.round((0.25 + (rc / 100) * 0.85) * 100) / 100,
+      messages: msgs
+    };
+    var ctrl = new AbortController();
+    var timer = setTimeout(function(){ ctrl.abort(); }, 75000);
+    try {
+      var res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        signal: ctrl.signal
+      });
+      if (!res.ok) return "";
+      var data = await res.json();
+      return data && data.reply ? String(data.reply).trim() : "";
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   var sending = false;
   async function runPreview(text, extraContext, sentAtt){
     var myRun = ++runSeq;
@@ -2821,6 +2908,14 @@
       await wait(400);
     }
     if (myRun !== runSeq) return;
+    /* Настоящий ИИ — через серверный прокси Cloudflare (/api/chat).
+       На GitHub Pages-зеркале прокси нет (404) или при ошибке сети —
+       ниже сработает шаблонный ответ, как раньше. */
+    var answer = "";
+    if (!stopRequested){
+      try { answer = await askProxy(text, extraContext, sentAtt, runChatId); } catch(e){ answer = ""; }
+    }
+    if (myRun !== runSeq) return;
     typingRow.classList.remove("on");
     agentCard.hidden = true;
     form.classList.remove("processing");
@@ -2834,17 +2929,19 @@
       return;
     }
 
-    var low = (text + " " + (extraContext || "")).toLowerCase(), answer;
-    if (low.indexOf("нарисуй") >= 0 || low.indexOf("картинк") >= 0 || low.indexOf("draw") >= 0 || low.indexOf("generate an image") >= 0 || low.indexOf("generate image") >= 0){
-      answer = t("ans.draw");
-    } else if (low.indexOf("фото") >= 0 || low.indexOf("снимок") >= 0 || low.indexOf("photo") >= 0 || low.indexOf("image") >= 0 || low.indexOf("picture") >= 0){
-      answer = t("ans.photo");
-    } else if (low.indexOf("сравн") >= 0 || low.indexOf("цен") >= 0 || low.indexOf("compar") >= 0 || low.indexOf("price") >= 0 || low.indexOf("cost") >= 0){
-      answer = t("ans.compare");
-    } else if (low.indexOf("файл") >= 0 || low.indexOf("прочитай") >= 0 || low.indexOf("file") >= 0 || low.indexOf("read this") >= 0){
-      answer = extraContext ? t("ans.fileprefix") + extraContext.slice(0, 700) : t("ans.filenoctx");
-    } else {
-      answer = t("ans.generic");
+    if (!answer){
+      var low = (text + " " + (extraContext || "")).toLowerCase();
+      if (low.indexOf("нарисуй") >= 0 || low.indexOf("картинк") >= 0 || low.indexOf("draw") >= 0 || low.indexOf("generate an image") >= 0 || low.indexOf("generate image") >= 0){
+        answer = t("ans.draw");
+      } else if (low.indexOf("фото") >= 0 || low.indexOf("снимок") >= 0 || low.indexOf("photo") >= 0 || low.indexOf("image") >= 0 || low.indexOf("picture") >= 0){
+        answer = t("ans.photo");
+      } else if (low.indexOf("сравн") >= 0 || low.indexOf("цен") >= 0 || low.indexOf("compar") >= 0 || low.indexOf("price") >= 0 || low.indexOf("cost") >= 0){
+        answer = t("ans.compare");
+      } else if (low.indexOf("файл") >= 0 || low.indexOf("прочитай") >= 0 || low.indexOf("file") >= 0 || low.indexOf("read this") >= 0){
+        answer = extraContext ? t("ans.fileprefix") + extraContext.slice(0, 700) : t("ans.filenoctx");
+      } else {
+        answer = t("ans.generic");
+      }
     }
     addMsg("agent", answer, "Yama");
     appendStored("agent", answer, null);
@@ -4130,9 +4227,23 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.1.7 Beta";
+  var YAMA_VERSION = "v1.1.8 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.1.8 Beta", date: "31.12.2026",
+    ru: {
+      "new": ["Yama теперь отвечает по-настоящему: вопросы уходят на серверный прокси Cloudflare, а ответы приходят от живых моделей (Groq, Gemini, OpenRouter, Pollinations) с автопереключением, когда у одного провайдера кончаются бесплатные лимиты", "Прикреплённое фото Yama теперь видит: картинка уходит модели с vision, и она разбирает снимок, а не отписывается шаблоном"],
+      "changed": ["Ответы больше не шаблонные: агент учитывает тон, свободу общения и креативность из настроек, а также имя и заметку о себе из памяти", "Файл в сообщении теперь разбирается по содержанию: текст файла уходит модели вместе с вопросом"],
+      "fix": ["На GitHub Pages-зеркале, где серверного прокси нет, Yama по-прежнему отвечает шаблонно — приложение работает как раньше"],
+      "removed": []
+    },
+    en: {
+      "new": ["Yama now answers for real: questions go to a Cloudflare server proxy and replies come from live models (Groq, Gemini, OpenRouter, Pollinations) with automatic failover when one provider's free limits run out", "Attached photos are now seen by Yama: the image goes to a vision model that analyses the shot instead of a canned reply"],
+      "changed": ["Answers are no longer templates: the agent takes your tone, freedom and creativity settings into account, plus your name and profile note from memory", "A file in a message is now handled by content: the file text goes to the model together with your question"],
+      "fix": ["On the GitHub Pages mirror, where there is no server proxy, Yama still answers with templates — the app works as before"],
+      "removed": []
+    }
+  }, {
     version: "v1.1.7 Beta", date: "31.12.2026",
     ru: {
       "new": ["Единый номер сборки на обоих адресах: приложение сверяется с сайтом и зеркалом и не отстаёт, откуда бы его ни открыли"],
@@ -5381,8 +5492,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v68";
-  var YAMA_BUILD_NUM = 68; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v69";
+  var YAMA_BUILD_NUM = 69; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;

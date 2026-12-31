@@ -1,0 +1,259 @@
+// Yama AI — серверный прокси к бесплатным провайдерам ИИ (Cloudflare Pages Function).
+//
+// Браузер НЕ знает ключей провайдеров: ключи лежат только в серверных секретах
+// проекта Cloudflare Pages (env: GROQ_API_KEYS, GOOGLE_API_KEYS, OPENROUTER_API_KEYS,
+// POLLINATIONS_API_KEYS — через запятую). Фронтенд ходит сюда: POST /api/chat
+//   { system, temperature, messages: [{role, content, images?: [dataURL]}] }
+// Ответ: { reply, provider, model } или 502 { error, tried }.
+//
+// Цепочка провайдеров с автопереключением при исчерпании лимитов (429) и ошибках:
+//   текст:  Groq → Google Gemini → OpenRouter(:free) → Pollinations
+//   с фото: Google Gemini (vision) → OpenRouter(:free) → Groq/Pollinations (текст без фото)
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+};
+
+const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
+
+function json(obj, status) {
+  return new Response(JSON.stringify(obj), {
+    status: status || 200,
+    headers: Object.assign({}, CORS, { "Content-Type": "application/json" }),
+  });
+}
+
+function pool(env, name) {
+  const v = env[name] || "";
+  return String(v).split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+}
+
+function withTimeout(ms) {
+  const c = new AbortController();
+  const t = setTimeout(function () { c.abort(); }, ms);
+  return { signal: c.signal, done: function () { clearTimeout(t); } };
+}
+
+function oaMessages(system, messages, withImages) {
+  const out = [];
+  if (system) out.push({ role: "system", content: String(system) });
+  (messages || []).forEach(function (m) {
+    const role = m.role === "assistant" ? "assistant" : "user";
+    if (withImages && m.images && m.images.length) {
+      const parts = [{ type: "text", text: String(m.content || "") }];
+      m.images.forEach(function (u) {
+        parts.push({ type: "image_url", image_url: { url: String(u) } });
+      });
+      out.push({ role: role, content: parts });
+    } else {
+      out.push({ role: role, content: String(m.content || "") });
+    }
+  });
+  return out;
+}
+
+// Один запрос к OpenAI-совместимому эндпоинту. Возвращает {ok, reply?, status}.
+async function oaChat(url, key, model, system, messages, temperature, withImages, extraHeaders) {
+  const t = withTimeout(30000);
+  try {
+    const body = {
+      model: model,
+      messages: oaMessages(system, messages, withImages),
+      temperature: temperature,
+      max_tokens: 1800,
+    };
+    const headers = Object.assign({
+      "Content-Type": "application/json",
+      "Authorization": "Bearer " + key,
+      "User-Agent": UA,
+    }, extraHeaders || {});
+    const r = await fetch(url, {
+      method: "POST",
+      signal: t.signal,
+      headers: headers,
+      body: JSON.stringify(body),
+    });
+    const txt = await r.text();
+    let data = null;
+    try { data = JSON.parse(txt); } catch (e) { /* не JSON */ }
+    if (!r.ok) return { ok: false, status: r.status };
+    const msg = data && data.choices && data.choices[0] && data.choices[0].message;
+    const reply = msg && typeof msg.content === "string" ? msg.content.trim() : "";
+    return { ok: !!reply, status: r.status, reply: reply };
+  } catch (e) {
+    return { ok: false, status: 0 };
+  } finally {
+    t.done();
+  }
+}
+
+// Один запрос к Google Gemini (нативный эндпоинт, умеет vision).
+async function geminiChat(key, model, system, messages, temperature) {
+  const t = withTimeout(30000);
+  try {
+    const contents = (messages || []).map(function (m) {
+      const parts = [{ text: String(m.content || "") }];
+      (m.images || []).forEach(function (u) {
+        const mm = String(u).match(/^data:([^;]+);base64,(.*)$/);
+        if (mm) parts.push({ inline_data: { mime_type: mm[1], data: mm[2] } });
+      });
+      return { role: m.role === "assistant" ? "model" : "user", parts: parts };
+    });
+    const body = {
+      contents: contents,
+      generationConfig: { temperature: temperature, maxOutputTokens: 2048 },
+    };
+    if (system) body.systemInstruction = { parts: [{ text: String(system) }] };
+    const url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent";
+    const r = await fetch(url, {
+      method: "POST",
+      signal: t.signal,
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": key,
+        "User-Agent": UA,
+      },
+      body: JSON.stringify(body),
+    });
+    const txt = await r.text();
+    let data = null;
+    try { data = JSON.parse(txt); } catch (e) { /* не JSON */ }
+    if (!r.ok) return { ok: false, status: r.status };
+    const cand = data && data.candidates && data.candidates[0];
+    const parts = cand && cand.content && cand.content.parts;
+    let reply = "";
+    if (parts && parts.length) {
+      reply = parts.map(function (p) { return p.text || ""; }).join("").trim();
+    }
+    return { ok: !!reply, status: r.status, reply: reply };
+  } catch (e) {
+    return { ok: false, status: 0 };
+  } finally {
+    t.done();
+  }
+}
+
+async function tryPool(tried, provideName, keys, attempt) {
+  for (let i = 0; i < keys.length; i++) {
+    const res = await attempt(keys[i]);
+    if (res && res.ok && res.reply) {
+      return { reply: res.reply, provider: provideName, model: res.model || "" };
+    }
+    tried.push(provideName + ":" + (res ? res.status : 0));
+    // 429/401/403/404/5xx/сеть — пробуем следующий ключ пула; пул кончился — следующий провайдер.
+  }
+  return null;
+}
+
+export async function onRequestOptions() {
+  return new Response(null, { status: 204, headers: CORS });
+}
+
+export async function onRequestGet(context) {
+  const env = context.env || {};
+  return json({
+    ok: true,
+    pools: {
+      groq: pool(env, "GROQ_API_KEYS").length,
+      google: pool(env, "GOOGLE_API_KEYS").length,
+      openrouter: pool(env, "OPENROUTER_API_KEYS").length,
+      pollinations: pool(env, "POLLINATIONS_API_KEYS").length,
+    },
+  });
+}
+
+export async function onRequestPost(context) {
+  const env = context.env || {};
+  let req;
+  try {
+    req = await context.request.json();
+  } catch (e) {
+    return json({ error: "bad json" }, 400);
+  }
+  const messages = Array.isArray(req.messages) ? req.messages.slice(-30) : [];
+  if (!messages.length) return json({ error: "no messages" }, 400);
+  // чистка и обрезка входных данных
+  let hasImages = false;
+  messages.forEach(function (m, idx) {
+    m.content = String(m.content || "").slice(0, idx === messages.length - 1 ? 16000 : 4000);
+    if (Array.isArray(m.images)) {
+      m.images = m.images.filter(function (u) { return typeof u === "string" && u.indexOf("data:image/") === 0; })
+        .map(function (u) { return u.slice(0, 400000); })
+        .slice(0, 4);
+      if (m.images.length) hasImages = true;
+    } else {
+      m.images = [];
+    }
+  });
+  const system = req.system ? String(req.system).slice(0, 4000) : "";
+  let temperature = parseFloat(req.temperature);
+  if (isNaN(temperature)) temperature = 0.7;
+  temperature = Math.min(1.2, Math.max(0, temperature));
+
+  const tried = [];
+  const groqKeys = pool(env, "GROQ_API_KEYS");
+  const googleKeys = pool(env, "GOOGLE_API_KEYS");
+  const orKeys = pool(env, "OPENROUTER_API_KEYS");
+  const polKeys = pool(env, "POLLINATIONS_API_KEYS");
+
+  const groqAttempt = function (withImages) {
+    return async function (key) {
+      const models = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"];
+      for (let i = 0; i < models.length; i++) {
+        const r = await oaChat("https://api.groq.com/openai/v1/chat/completions", key, models[i],
+          system, messages, temperature, withImages);
+        r.model = models[i];
+        if (r.ok) return r;
+        if (r.status === 404) continue; // модель недоступна — следующая модель тем же ключом
+        return r; // 429/401/403/5xx — следующий ключ
+      }
+      return { ok: false, status: 404 };
+    };
+  };
+  const googleAttempt = async function (key) {
+    const models = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite"];
+    for (let i = 0; i < models.length; i++) {
+      const r = await geminiChat(key, models[i], system, messages, temperature);
+      r.model = models[i];
+      if (r.ok) return r;
+      if (r.status === 404) continue;
+      return r;
+    }
+    return { ok: false, status: 404 };
+  };
+  const orAttempt = function (withImages) {
+    return async function (key) {
+      const r = await oaChat("https://openrouter.ai/api/v1/chat/completions", key, "openrouter/free",
+        system, messages, temperature, withImages,
+        { "HTTP-Referer": "https://yama-ai.pages.dev", "X-Title": "Yama AI" });
+      r.model = "openrouter/free";
+      return r;
+    };
+  };
+  const polAttempt = async function (key) {
+    const r = await oaChat("https://gen.pollinations.ai/v1/chat/completions", key, "openai",
+      system, messages, temperature, false);
+    r.model = "openai";
+    return r;
+  };
+
+  let result = null;
+  if (hasImages) {
+    result = await tryPool(tried, "google", googleKeys, googleAttempt)
+      || await tryPool(tried, "openrouter", orKeys, orAttempt(true))
+      || await tryPool(tried, "groq", groqKeys, groqAttempt(false))
+      || await tryPool(tried, "pollinations", polKeys, polAttempt);
+  } else {
+    result = await tryPool(tried, "groq", groqKeys, groqAttempt(false))
+      || await tryPool(tried, "google", googleKeys, googleAttempt)
+      || await tryPool(tried, "openrouter", orKeys, orAttempt(false))
+      || await tryPool(tried, "pollinations", polKeys, polAttempt);
+  }
+
+  if (!result) {
+    return json({ error: "all providers failed", tried: tried.slice(0, 20) }, 502);
+  }
+  return json({ reply: result.reply, provider: result.provider, model: result.model });
+}
