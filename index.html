@@ -1592,6 +1592,20 @@
       .agent-card::before{animation:none!important}
       .chat-empty h1 .gw{animation-delay:0ms!important}
     }
+    /* Update-available indicator on the sidebar button. It uses a different
+       pseudo-element and corner from the blue unseen-agent-work dot. */
+    .top-icon.has-update::before{
+      content:"";position:absolute;bottom:5px;right:5px;width:9px;height:9px;border-radius:50%;
+      background:#3ddc6a;box-shadow:0 0 0 2px var(--bg),0 0 10px rgba(61,220,106,.35);
+      animation:updateDotPulse 1.15s ease-in-out infinite;
+    }
+    @keyframes updateDotPulse{
+      0%,100%{opacity:1;transform:scale(1)}
+      50%{opacity:.35;transform:scale(.72)}
+    }
+    @media (prefers-reduced-motion:reduce){
+      .top-icon.has-update::before{animation:none!important;opacity:1;transform:none}
+    }
     @media (hover:hover) and (pointer:fine){
       .composer.has-text .send-btn:hover{transform:scale(1.08);box-shadow:none}
       .plus-btn:not(.open):hover svg{transform:rotate(90deg)}
@@ -1603,6 +1617,28 @@
       }
       .profile-card:hover{border-color:rgba(var(--wh),.24);background:rgba(var(--wh),.055)}
     }
+
+    /* Yama Ai v1.1.4 — responsive and interaction polish */
+    @media (max-width:600px){
+      .topbar{padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+      main{padding-left:clamp(12px,3.8vw,18px);padding-right:clamp(12px,3.8vw,18px);padding-bottom:calc(16px + var(--sab))}
+      .msg{max-width:94%;padding:10px 12px;font-size:15.5px;line-height:1.52}.messages{gap:11px}
+      .chat-empty{padding-left:8px;padding-right:8px}.chat-empty h1{font-size:clamp(31px,10vw,43px)}
+      .composer-wrap{padding-left:8px;padding-right:8px;padding-bottom:calc(7px + var(--sab))}.composer{border-radius:20px}
+      .composer textarea{min-height:42px;max-height:min(30svh,180px)}
+      .drawer{width:min(88vw,360px);padding-left:max(14px,env(safe-area-inset-left));padding-right:14px;padding-top:calc(12px + var(--sat));padding-bottom:calc(12px + var(--sab))}
+      .upd{max-height:calc(100svh - 32px - var(--sat) - var(--sab))}
+      .undo-toast{bottom:calc(12px + var(--sab));width:calc(100% - 20px);gap:9px;padding:9px 9px 9px 12px;border-radius:16px}
+      .undo-toast > span{font-size:14px}.undo-toast > button{height:40px;padding:0 13px}.ss-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    }
+    @media (max-width:380px){.top-icon{width:40px;height:40px}.composer-bar{gap:1px}.bar-icon{width:38px;height:38px}.msg{max-width:97%}.undo-toast > svg{width:18px;height:18px}}
+    @media (max-height:620px) and (max-width:900px){.chat-empty{justify-content:flex-start;padding-top:clamp(18px,6vh,42px)}.chat-empty h1{font-size:clamp(29px,7vw,39px)}.composer-wrap{padding-bottom:calc(4px + var(--sab))}.topbar{padding-top:calc(4px + var(--sat))}}
+    @media (prefers-reduced-motion:no-preference){
+      button,.side-row,.history-item,.ss-tile,.provider,.control,.note-card,.st-group,.acc,.app-card{transition:background-color .18s ease,border-color .18s ease,transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .2s ease,opacity .18s ease}
+      .view.active{animation:viewIn .24s cubic-bezier(.2,.75,.25,1) both}.msg{animation:premiumMessageIn .24s cubic-bezier(.2,.75,.25,1) both}
+      .drawer{transition:transform .28s cubic-bezier(.22,.8,.25,1)}.scrim{transition:opacity .22s ease}
+    }
+    @media (prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
@@ -1899,7 +1935,7 @@
   <aside class="drawer" id="drawer" aria-label="Меню">
     <div class="drawer-head">
       <span class="logo-mark logo-sm" aria-hidden="true"></span>
-      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.1.1 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
+      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.1.4 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
       <button class="drawer-close" id="drawerClose" type="button" aria-label="Закрыть меню">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/><path d="m6.2 10.2 1.6 1.8-1.6 1.8"/></svg>
       </button>
@@ -2130,6 +2166,10 @@
     <svg viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Z"/><path d="M13.5 6.5l3 3"/></svg>
     <span data-i18n="menu.rename">Переименовать</span>
   </button>
+  <button type="button" id="rowExport" role="menuitem">
+    <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 18v3h14v-3"/></svg>
+    <span data-i18n="menu.export">Скачать чат</span>
+  </button>
   <button type="button" id="rowRestore" role="menuitem" hidden>
     <svg viewBox="0 0 24 24"><path d="M4 9v9.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V9"/><path d="M3 4.5h18V9H3z"/><path d="M12 16.5v-6m-2.7 2.7L12 10.5l2.7 2.7"/></svg>
     <span data-i18n="menu.restore">Вернуть в список</span>
@@ -2162,7 +2202,7 @@
 <div class="upd-back" id="updBack" hidden>
   <div class="upd" role="dialog" aria-modal="true" aria-labelledby="updTitle">
     <div class="upd-top">
-      <span class="drawer-ver" id="updVer">v1.1.1 Beta</span>
+      <span class="drawer-ver" id="updVer">v1.1.4 Beta</span>
       <button class="ss-close" id="updClose" type="button" aria-label="Закрыть">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
@@ -2232,18 +2272,25 @@
   var main = $("#mainScroll");
 
   /* ---------- inline system line (errors only, no confirmation pills) ---------- */
-  var sysEl = $("#sysLine"), sysTimer = null;
+  var sysEl = $("#sysLine"), sysTimer = null, sysQueue = [], sysBusy = false;
   var autoScrollOn = true, sysStickyOn = false;
   function showSys(msg){
-    if (!sysEl) return;
-    sysEl.textContent = msg;
-    sysEl.classList.add("show");
-    sysEl.classList.toggle("sticky", !!sysStickyOn);
+    if (!sysEl || !msg) return;
+    sysQueue.push(String(msg));
+    if (sysBusy) return;
+    showNextSys();
+  }
+  function showNextSys(){
+    if (!sysEl || !sysQueue.length){ sysBusy = false; return; }
+    sysBusy = true; sysEl.textContent = sysQueue.shift();
+    sysEl.classList.add("show"); sysEl.classList.toggle("sticky", !!sysStickyOn);
     clearTimeout(sysTimer);
-    if (!sysStickyOn) sysTimer = setTimeout(function(){ sysEl.classList.remove("show"); }, 3600);
+    if (!sysStickyOn) sysTimer = setTimeout(function(){
+      sysEl.classList.remove("show"); sysTimer = setTimeout(showNextSys, 240);
+    }, 3200);
   }
   if (sysEl) sysEl.addEventListener("click", function(){
-    if (sysStickyOn){ sysEl.classList.remove("show"); clearTimeout(sysTimer); }
+    if (sysStickyOn){ sysEl.classList.remove("show"); clearTimeout(sysTimer); sysTimer = setTimeout(showNextSys, 180); }
   });
 
   /* ---------- drawer + navigation (no modes, no tabbar) ---------- */
@@ -2919,7 +2966,36 @@
     rowMenu.style.left = Math.round(left) + "px";
     rowMenu.style.top = Math.round(Math.max(8, top)) + "px";
   }
+  function exportChat(chat){
+    if (!chat || !Array.isArray(chat.messages)) return;
+    var date = new Date(chat.ts || Date.now());
+    var lines = [chat.title || t("chat.fallback"), t("export.updated") + ": " + date.toLocaleString(lang === "en" ? "en-US" : "ru-RU"), ""];
+    chat.messages.forEach(function(message){
+      lines.push((message.role === "user" ? t("tag.you") : "Yama") + ":");
+      if (message.text) lines.push(String(message.text));
+      if (Array.isArray(message.attach)) message.attach.forEach(function(file){
+        var label = file.kind === "image" ? t("attach.photo") : t("attach.file");
+        lines.push("[" + label + String(file.name || t("attach.unnamed")) + "]");
+      });
+      if (message.fail) lines.push(t("msg.fail"));
+      lines.push("");
+    });
+    var safeName = String(chat.title || "Yama-chat")
+      .replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, " ").trim().slice(0, 60) || "Yama-chat";
+    var stamp = new Date().toISOString().slice(0, 10);
+    var blob = new Blob(["\uFEFF", lines.join("\n")], { type: "text/plain;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement("a");
+    link.href = url;
+    link.download = safeName + "-" + stamp + ".txt";
+    link.hidden = true;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  }
   $("#rowRename").addEventListener("click", function(){ var c = menuChat; closeRowMenu(); if (c) openModal("rename", c); });
+  $("#rowExport").addEventListener("click", function(){ var c = menuChat; closeRowMenu(); if (c) exportChat(c); });
   $("#rowDelete").addEventListener("click", function(){ var c = menuChat; closeRowMenu(); if (c) deleteChat(c); });
   $("#rowRestore").addEventListener("click", function(){ var c = menuChat; closeRowMenu(); if (c) unarchiveChat(c); });
   if (chatHeadArrow){
@@ -3314,6 +3390,8 @@
       "upd.title": "Новое обновление!", "upd.sub": "Что нового?",
       "modal.cancel": "Отмена",
       "menu.rename": "Переименовать",
+      "menu.export": "Скачать чат",
+      "export.updated": "Последнее изменение",
       "menu.delete": "Удалить",
       "prov.cf": "GPT-OSS, Llama, Qwen, Whisper, FLUX · подключается первым, без новых ключей",
       "prov.po": "Текст и картинки без ключа · запасной мозг и генератор изображений",
@@ -3485,6 +3563,8 @@
       "upd.title": "New update!", "upd.sub": "What's new?",
       "modal.cancel": "Cancel",
       "menu.rename": "Rename",
+      "menu.export": "Export chat",
+      "export.updated": "Last updated",
       "menu.delete": "Delete",
       "prov.cf": "GPT-OSS, Llama, Qwen, Whisper, FLUX · connects first, no new keys",
       "prov.po": "Text and images without a key · backup brain and image generator",
@@ -4017,9 +4097,51 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.1.1 Beta";
+  var YAMA_VERSION = "v1.1.4 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.1.4 Beta", date: "31.12.2026",
+    ru: {
+      "new": ["Системные уведомления теперь выстраиваются в очередь и не перекрывают друг друга"],
+      "changed": ["Интерфейс аккуратнее на узких и низких экранах: безопасные зоны сверху, снизу и у шторок, компактная сетка архива", "Мягче микропереходы меню, сообщений и кнопок; анимации отключаются при системном уменьшении движения"],
+      "fix": ["Исправлены отступы верхней панели, композера и уведомлений на маленьких экранах"],
+      "removed": []
+    },
+    en: {
+      "new": ["System notices now queue up instead of overwriting each other"],
+      "changed": ["Interface is tidier on narrow and short screens: safe areas for the top bar, composer and sheets, a compact archive grid", "Smoother micro-transitions for menus, messages and controls; animations respect the system reduce-motion setting"],
+      "fix": ["Fixed spacing for the top bar, composer and notices on small screens"],
+      "removed": []
+    }
+  }, {
+    version: "v1.1.3 Beta", date: "31.12.2026",
+    ru: {
+      "new": ["Чаты можно экспортировать в TXT через меню действий чата"],
+      "changed": ["Экспорт сохраняет текст диалога и названия вложений; поддерживает русский и английский интерфейс"],
+      "fix": ["Service Worker удаляет только старые кэши Yama Ai и не затрагивает кэши других приложений на том же домене"],
+      "removed": []
+    },
+    en: {
+      "new": ["Export chats as TXT from the chat actions menu"],
+      "changed": ["Exports include conversation text and attachment names, with Russian and English support"],
+      "fix": ["The service worker now removes only old Yama Ai caches, leaving other apps on the same origin untouched"],
+      "removed": []
+    }
+  }, {
+    version: "v1.1.2 Beta", date: "31.12.2026",
+    ru: {
+      "new": ["При выходе обновления на кнопке сайдбара мигает зелёная точка", "Синяя точка работы агента осталась отдельным индикатором"],
+      "changed": [],
+      "fix": [],
+      "removed": []
+    },
+    en: {
+      "new": ["A green dot pulses on the sidebar button when an update is available", "The blue agent-work indicator remains separate"],
+      "changed": [],
+      "fix": [],
+      "removed": []
+    }
+  }, {
     version: "v1.1.1 Beta", date: "31.12.2026",
     ru: {
       "new": ["Стрелка отправки становится белой без круга", "Контекст вложений переведён на оба языка", "Добавлены базовые HTTP-заголовки безопасности"],
@@ -5186,7 +5308,7 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v62";
+  var YAMA_BUILD_SW = "yama-pwa-v65";
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
     var reloadingForUpdate = false;
@@ -5216,8 +5338,10 @@
       if (updateReady) return;
       updateReady = true;
       var p = document.getElementById("drawerVer"), b = document.getElementById("updNow");
+      var sidebarButton = document.getElementById("sidebarBtn");
       if (p) p.classList.add("ready");
       if (b) b.hidden = false;
+      if (sidebarButton) sidebarButton.classList.add("has-update");
     }
     function reloadForNewVersion(v){
       if (!v) return;

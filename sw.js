@@ -1,4 +1,5 @@
-const CACHE = "yama-pwa-v62";
+const CACHE_PREFIX = "yama-pwa-";
+const CACHE = "yama-pwa-v65";
 const ASSETS = [
   "./",
   "./index.html",
@@ -23,7 +24,8 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      // Do not delete Cache Storage entries owned by other apps on this origin.
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith(CACHE_PREFIX) && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
