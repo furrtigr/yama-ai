@@ -1345,8 +1345,9 @@
     .undo-toast > button:active{transform:scale(.97)}
     .row-menu button[hidden]{display:none}
     /* версия рядом с названием и окно «Новое обновление» */
-    .drawer-brand{display:flex;align-items:center;gap:8px;margin-right:auto;min-width:0}
-    .drawer-brand strong{margin-right:0}
+    .drawer-brand{display:flex;flex-direction:column;align-items:flex-start;gap:7px;margin-right:auto;min-width:0}
+    .drawer-vrow{display:flex;align-items:center;gap:6px}
+    .drawer-brand strong{margin-right:0;white-space:nowrap}
     .drawer-ver{
       font-size:11.5px;font-weight:600;letter-spacing:.2px;line-height:1;color:var(--muted);white-space:nowrap;
       padding:4px 8px 3px;border-radius:7px;background:rgba(var(--wh),.07);border:1px solid rgba(var(--wh),.1);
@@ -1382,6 +1383,12 @@
     .upd-sec.changed .upd-list li::before{background:#ffa41b}
     .upd-sec.fix .upd-list li::before{background:#3ddc6a}
     .upd-sec.removed .upd-list li::before{background:#ff4d4d}
+    button.drawer-ver{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .2s ease,color .2s ease,border-color .2s ease,box-shadow .2s ease}
+    button.drawer-ver:active{transform:scale(.97)}
+    .drawer-ver.ready{color:#3ddc6a;background:rgba(61,220,106,.14);border-color:rgba(61,220,106,.5);box-shadow:0 0 16px rgba(61,220,106,.25)}
+    .upd-now{flex:0 0 auto;height:24px;padding:0 9px;border:0;border-radius:7px;background:var(--solid);color:var(--solid-text);font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
+    .upd-now[hidden]{display:none}
+    .upd-now:active{transform:scale(.97)}
 </style>
 </head>
 <body>
@@ -1677,7 +1684,7 @@
   <aside class="drawer" id="drawer" aria-label="Меню">
     <div class="drawer-head">
       <span class="logo-mark logo-sm" aria-hidden="true"></span>
-      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-ver" id="drawerVer">v1.0.0 Beta</span></span>
+      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.0.1 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
       <button class="drawer-close" id="drawerClose" type="button" aria-label="Закрыть меню">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/><path d="m6.2 10.2 1.6 1.8-1.6 1.8"/></svg>
       </button>
@@ -3785,21 +3792,21 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.0.0 Beta";
+  var YAMA_VERSION = "v1.0.1 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
-    version: "v1.0.0 Beta", date: "31.12.2026",
+    version: "v1.0.1 Beta", date: "31.12.2026",
     ru: {
-      "new": ["Полноэкранный «Поиск»: чаты по датам, фото и архив", "Поиск слов по чатам внутри выбранной вкладки", "Кнопка «Очистить архив» с подтверждением"],
-      "changed": ["«Удалить» переносит чат в архив — оттуда его можно вернуть", "«Чаты», «Фото» и «Архив» — отдельные прямоугольные вкладки"],
-      "fix": ["Убрана лишняя подпись «Название чата» в окне подтверждения", "Закрытый поиск больше не остаётся на экране"],
-      "removed": ["Строка поиска в боковом меню — поиск теперь открывается отдельным экраном"]
+      "new": ["Версия в боковом меню открывает окно «Что нового» в любой момент", "Кнопка «Обновить» и зелёная версия, когда выходит новая сборка"],
+      "changed": ["Новая версия не перезагружает приложение сама — обновляешь, когда удобно", "Окно «Что нового» показывает только последнее обновление"],
+      "fix": [],
+      "removed": ["Автоматическая перезагрузка при выходе новой версии"]
     },
     en: {
-      "new": ["Full-screen Search: chats by date, photos and archive", "Word search across chats within the selected tab", "“Clear archive” button with confirmation"],
-      "changed": ["Delete moves a chat to the archive, where you can restore it", "Chats, Photos and Archive are separate rectangular tabs"],
-      "fix": ["Removed a stray “Chat name” label in the confirmation dialog", "A closed search screen no longer stays on the page"],
-      "removed": ["Inline search in the side menu — search now opens on its own screen"]
+      "new": ["Tap the version in the side menu to open “What’s new” any time", "“Update” button and a green version when a new build is out"],
+      "changed": ["A new version no longer reloads the app by itself — update when it suits you", "“What’s new” shows only the latest update"],
+      "fix": [],
+      "removed": ["Automatic reload when a new version is released"]
     }
   }];
   var UPD_TAGS = [["new", "NEW"], ["changed", "CHANGED"], ["fix", "BUG FIX"], ["removed", "REMOVED"]];
@@ -3844,6 +3851,7 @@
     setTimeout(openUpdate, 700);
   }
   $("#updClose").addEventListener("click", closeUpdate);
+  $("#drawerVer").addEventListener("click", openUpdate);
   document.addEventListener("keydown", function(e){ if (e.key === "Escape" && updOpen) closeUpdate(); });
   $("#drawerVer").textContent = YAMA_VERSION;
 
@@ -4894,7 +4902,7 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v57";
+  var YAMA_BUILD_SW = "yama-pwa-v58";
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
     var reloadingForUpdate = false;
@@ -4918,41 +4926,27 @@
         return m ? m[0] : "";
       }).catch(function(){ return ""; });
     }
-    function uiBusy(){
-      /* не перезагружаем посреди действия: обрезка фото, шторка, меню, голос, ввод */
-      var el;
-      if ((el = document.getElementById("cropBack")) && !el.hidden) return true;
-      if ((el = document.getElementById("settingsSheet")) && !el.hidden) return true;
-      if ((el = document.getElementById("rowMenu")) && !el.hidden) return true;
-      if ((el = document.getElementById("modalBack")) && !el.hidden) return true;
-      if ((el = document.getElementById("voiceWrap")) && !el.hidden) return true;
-      var inp = document.getElementById("promptInput");
-      if (inp && document.activeElement === inp) return true;
-      return false;
-    }
-    function recentlyTried(v){
-      try {
-        var raw = sessionStorage.getItem("yama-update-tried") || "";
-        var i = raw.lastIndexOf("|");
-        if (i > 0 && raw.slice(0, i) === v && Date.now() - parseInt(raw.slice(i + 1), 10) < 60000) return true;
-      } catch(e){}
-      return v === triedVersion && Date.now() - triedAt < 60000;
+    var updateReady = false;
+    function markUpdateReady(){
+      /* вышла новая сборка: версия становится зелёной и появляется «Обновить». Сами не перезагружаем */
+      if (updateReady) return;
+      updateReady = true;
+      var p = document.getElementById("drawerVer"), b = document.getElementById("updNow");
+      if (p) p.classList.add("ready");
+      if (b) b.hidden = false;
     }
     function reloadForNewVersion(v){
-      if (reloadingForUpdate || !v) return;
-      if (recentlyTried(v)) return;              /* CDN мог отстать: повтор той же версии не чаще раза в минуту */
-      if (uiBusy()){ updateWanted = true; setTimeout(retryUpdate, 1500); return; }
-      updateWanted = false;
-      triedVersion = v; triedAt = Date.now();
-      try { sessionStorage.setItem("yama-update-tried", v + "|" + triedAt); } catch(e){}
+      if (!v) return;
+      markUpdateReady();
+    }
+    function applyUpdate(){
+      if (reloadingForUpdate) return;
       reloadingForUpdate = true;
       if (swReg && swReg.waiting){ try { swReg.waiting.postMessage({type:"SKIP_WAITING"}); } catch(e){} }
       setTimeout(function(){ window.location.reload(); }, 150);
     }
-    function retryUpdate(){
-      if (!updateWanted || reloadingForUpdate) return;
-      checkForUpdate();
-    }
+    var updNowBtn = document.getElementById("updNow");
+    if (updNowBtn) updNowBtn.addEventListener("click", applyUpdate);
     function checkForUpdate(){
       if (document.visibilityState && document.visibilityState !== "visible") return;
       if (swReg){ try { swReg.update().catch(function(){}); } catch(e){} }
