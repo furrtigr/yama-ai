@@ -1488,8 +1488,8 @@
     .composer-bar{border-top-color:rgba(var(--wh),.10)}
     .send-btn svg{transition:transform .32s var(--premium-spring)}
     .composer.has-text .send-btn{
-      background:var(--solid);color:var(--solid-text);opacity:1;
-      box-shadow:0 5px 16px rgba(var(--premium-accent),.24);
+      background:transparent;color:var(--pure);opacity:1;
+      box-shadow:none;
     }
     .composer.has-text .send-btn svg{transform:translateX(1px)}
     .composer.has-text .send-btn:active{transform:scale(.94)}
@@ -1585,7 +1585,7 @@
       }
     }
     @media (hover:none){
-      .composer.has-text .send-btn:hover:not(:active){transform:none;box-shadow:0 5px 16px rgba(var(--premium-accent),.24)}
+      .composer.has-text .send-btn:hover:not(:active){transform:none;box-shadow:none}
     }
     @media (prefers-reduced-motion:reduce){
       body::before,body::after,.chat-empty::before,.hero-rule::after,
@@ -1593,7 +1593,7 @@
       .chat-empty h1 .gw{animation-delay:0ms!important}
     }
     @media (hover:hover) and (pointer:fine){
-      .composer.has-text .send-btn:hover{transform:scale(1.08);box-shadow:0 7px 22px rgba(var(--premium-accent),.34)}
+      .composer.has-text .send-btn:hover{transform:scale(1.08);box-shadow:none}
       .plus-btn:not(.open):hover svg{transform:rotate(90deg)}
       .bar-icon:hover svg,.top-icon:hover svg{transform:scale(1.07)}
       .provider:hover,.control:hover,.note-card:hover,.st-group:hover,.acc:hover,.app-card:hover{
@@ -1899,7 +1899,7 @@
   <aside class="drawer" id="drawer" aria-label="Меню">
     <div class="drawer-head">
       <span class="logo-mark logo-sm" aria-hidden="true"></span>
-      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.1.0 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
+      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.1.1 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
       <button class="drawer-close" id="drawerClose" type="button" aria-label="Закрыть меню">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/><path d="m6.2 10.2 1.6 1.8-1.6 1.8"/></svg>
       </button>
@@ -2162,7 +2162,7 @@
 <div class="upd-back" id="updBack" hidden>
   <div class="upd" role="dialog" aria-modal="true" aria-labelledby="updTitle">
     <div class="upd-top">
-      <span class="drawer-ver" id="updVer">v1.1.0 Beta</span>
+      <span class="drawer-ver" id="updVer">v1.1.1 Beta</span>
       <button class="ss-close" id="updClose" type="button" aria-label="Закрыть">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
@@ -2724,14 +2724,18 @@
     switchView("chat");
     setTimeout(function(){ scrollBottom(true); }, 60);
   }
+  var MAX_FILE_READ_BYTES = 65536; /* not the whole file on a phone */
   function readFileText(file){
     return new Promise(function(resolve){
-      if (file.text){ file.text().then(resolve, function(){ resolve(""); }); }
+      /* Only the beginning is needed by the preview. Slicing first prevents
+         a large attachment from being loaded into memory in full. */
+      var source = file.size > MAX_FILE_READ_BYTES && file.slice ? file.slice(0, MAX_FILE_READ_BYTES) : file;
+      if (source.text){ source.text().then(resolve, function(){ resolve(""); }); }
       else {
         var r = new FileReader();
         r.onload = function(){ resolve(String(r.result || "")); };
         r.onerror = function(){ resolve(""); };
-        r.readAsText(file);
+        r.readAsText(source);
       }
     });
   }
@@ -3339,8 +3343,11 @@
       "ans.photo": "Понял задачу: нужно разобраться с изображением. Прикреплённое фото видно в чате выше, а анализ картинок включится после подключения модели зрения.",
       "ans.draw": "Понял задачу: сначала придумать, потом нарисовать. Генератор картинок подключается отдельным шагом — пока могу только описать замысел словами.",
       "ans.compare": "Понял задачу: сравнить варианты и не наврать в цифрах. Поиск и сверку по источникам подключу следующим шагом, чтобы не выдумывать цены.",
-      "ans.fileprefix": "Прочитал прикреплённый файл. Вот его начало:\n\n",
-      "ans.filenoctx": "Понял задачу: нужно прочитать файл. Прикрепи текстовый файл (.txt, .md, .csv, .json) — я теперь читаю его целиком.",
+      "ans.fileprefix": "Вот контекст вложений:\n\n",
+      "ans.filenoctx": "Понял задачу: нужно прочитать файл. Прикрепи текстовый файл (.txt, .md, .csv, .json) — пока читаю только его начало. Другие форматы пока не разбираю.",
+      "ctx.file.unread": "[Файл прикреплён, содержимое не прочитано: {name}]\n\n",
+      "ctx.file.read": "[Файл {name}]\n",
+      "ctx.photo": "[Фото прикреплено: {name}]\n\n",
       "ans.generic": "Понял задачу и прошёл по шагам: понял → спланировал → выполнил → проверил → собрал ответ. Настоящие модели подключаются следующим шагом — после этого смогу отвечать по сути, а не шаблонно.",
       "send.photo": "Разбери это прикреплённое фото",
       "send.file": "Прочитай прикреплённый файл",
@@ -3507,8 +3514,11 @@
       "ans.photo": "Got it: I need to look at the image. The attached photo is visible above, and image analysis will switch on once a vision model is connected.",
       "ans.draw": "Got it: first think it through, then draw it. Image generation connects as a separate step — for now I can only describe the idea in words.",
       "ans.compare": "Got it: compare options without inventing numbers. Search and source checks connect at the next step so I don't make up prices.",
-      "ans.fileprefix": "I read the attached file. Here's the beginning:\n\n",
-      "ans.filenoctx": "Got it: I need to read a file. Attach a text file (.txt, .md, .csv, .json) — I read those in full now.",
+      "ans.fileprefix": "Here is the attachment context:\n\n",
+      "ans.filenoctx": "I need to read a file. Attach a text file (.txt, .md, .csv, .json) — for now I can read only the beginning. Other formats are not processed yet.",
+      "ctx.file.unread": "[File attached; contents not read: {name}]\n\n",
+      "ctx.file.read": "[File {name}]\n",
+      "ctx.photo": "[Photo attached: {name}]\n\n",
       "ans.generic": "Got it — I broke it down: understood → planned → executed → checked → assembled the reply. Real models connect at the next step; after that I can answer the substance instead of templates.",
       "send.photo": "Look at this attached photo",
       "send.file": "Read the attached file",
@@ -4007,18 +4017,32 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.1.0 Beta";
+  var YAMA_VERSION = "v1.1.1 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.1.1 Beta", date: "31.12.2026",
+    ru: {
+      "new": ["Стрелка отправки становится белой без круга", "Контекст вложений переведён на оба языка", "Добавлены базовые HTTP-заголовки безопасности"],
+      "changed": ["Текстовые файлы читаются только частично, чтобы не нагружать телефон", "Уточнены подписи о чтении и формате прикреплённого файла"],
+      "fix": [],
+      "removed": []
+    },
+    en: {
+      "new": ["The send arrow becomes white without a circle", "Attachment context is localized in both languages", "Added basic HTTP security headers"],
+      "changed": ["Text files are read only partially to avoid overloading the phone", "Clarified file-reading and attachment-format labels"],
+      "fix": [],
+      "removed": []
+    }
+  }, {
     version: "v1.1.0 Beta", date: "31.12.2026",
     ru: {
-      "new": ["Премиальный слой интерфейса: мягкое фоновое свечение и анимации появления", "Плавные меню, шторки, сообщения и тактильные состояния кнопок", "Анимации уважают системную настройку уменьшения движения"],
+      "new": ["Премиальный слой интерфейса: мягкое фоновое свечение и анимации появления", "Плавные переходы в меню и шторках, анимации сообщений и тактильные состояния кнопок", "Анимации уважают системную настройку уменьшения движения"],
       "changed": ["Кнопка отправки получила выразительное активное состояние", "Поверхности и композер стали объемнее, без изменения привычного стиля"],
       "fix": [],
       "removed": []
     },
     en: {
-      "new": ["Premium interface layer: soft ambient light and entrance animations", "Smooth menus, sheets, messages and tactile button states", "Animations respect the system reduce-motion setting"],
+      "new": ["Premium interface layer: soft ambient light and entrance animations", "Smooth transitions for menus and sheets, message animations and tactile button states", "Animations respect the system reduce-motion setting"],
       "changed": ["The send button now has a more expressive active state", "Surfaces and the composer have more depth without changing the familiar style"],
       "fix": [],
       "removed": []
@@ -4552,15 +4576,18 @@
   }
   async function collectAttachContext(sentAtt){
     var ctx = "";
+    function contextText(key, name){
+      return t(key).replace("{name}", function(){ return String(name || ""); });
+    }
     for (var i = 0; i < sentAtt.length; i++){
       var a = sentAtt[i];
       if (a.kind === "file" && a.file && !/\.(txt|md|csv|json)$/i.test(a.name)){
-        ctx += "[Файл прикреплён, содержимое не прочитано: " + a.name + "]\n\n";
+        ctx += contextText("ctx.file.unread", a.name);
       } else if (a.kind === "file" && a.file){
         var ft = await readFileText(a.file);
-        if (ft) ctx += "[Файл " + a.name + "]\n" + ft.slice(0, 12000) + "\n\n";
+        if (ft) ctx += contextText("ctx.file.read", a.name) + ft.slice(0, 12000) + "\n\n";
       } else if (a.kind === "image"){
-        ctx += "[Фото прикреплено: " + a.name + "]\n\n";
+        ctx += contextText("ctx.photo", a.name);
       }
     }
     return ctx;
@@ -5159,7 +5186,7 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v61";
+  var YAMA_BUILD_SW = "yama-pwa-v62";
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
     var reloadingForUpdate = false;
