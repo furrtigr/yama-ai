@@ -1344,6 +1344,8 @@
       background:var(--solid);color:var(--solid-text);font:inherit;font-size:14.5px;font-weight:600;
     }
     .undo-toast > button:active{transform:scale(.97)}
+    .undo-toast{touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none}
+    .undo-toast.dragging{transition:none;cursor:grabbing}
     .row-menu button[hidden]{display:none}
     /* версия рядом с названием и окно «Новое обновление» */
     .drawer-brand{display:flex;flex-direction:column;align-items:flex-start;gap:7px;margin-right:auto;min-width:0}
@@ -1650,7 +1652,7 @@
     </button>
     <div class="chat-head">
       <span class="chat-head-title" id="chatHeadTitle"></span>
-      <button class="chat-head-arrow" id="chatHeadArrow" type="button" hidden aria-label="Переименовать или удалить чат" aria-haspopup="menu">
+      <button class="chat-head-arrow" id="chatHeadArrow" type="button" hidden aria-label="Действия с чатом" aria-haspopup="menu">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
       </button>
     </div>
@@ -1935,7 +1937,7 @@
   <aside class="drawer" id="drawer" aria-label="Меню">
     <div class="drawer-head">
       <span class="logo-mark logo-sm" aria-hidden="true"></span>
-      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.1.4 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
+      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.1.5 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
       <button class="drawer-close" id="drawerClose" type="button" aria-label="Закрыть меню">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/><path d="m6.2 10.2 1.6 1.8-1.6 1.8"/></svg>
       </button>
@@ -2160,7 +2162,7 @@
   </div>
 </div>
 
-<!-- меню строки чата: переименовать / удалить -->
+<!-- меню строки чата: переименовать / скачать / в архив; удалить навсегда — только для архивных -->
 <div class="row-menu" id="rowMenu" hidden role="menu">
   <button type="button" id="rowRename" role="menuitem">
     <svg viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Z"/><path d="M13.5 6.5l3 3"/></svg>
@@ -2174,9 +2176,13 @@
     <svg viewBox="0 0 24 24"><path d="M4 9v9.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V9"/><path d="M3 4.5h18V9H3z"/><path d="M12 16.5v-6m-2.7 2.7L12 10.5l2.7 2.7"/></svg>
     <span data-i18n="menu.restore">Вернуть в список</span>
   </button>
-  <button type="button" id="rowDelete" class="danger" role="menuitem">
+  <button type="button" id="rowArchive" role="menuitem">
+    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4.5" rx="1.2"/><path d="M5 8.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19V8.5"/><path d="M10 12.5h4"/></svg>
+    <span data-i18n="menu.archive">В архив</span>
+  </button>
+  <button type="button" id="rowDelete" class="danger" role="menuitem" hidden>
     <svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M6 7l1 12h10l1-12"/><path d="M10 11v5M14 11v5"/></svg>
-    <span data-i18n="menu.delete">Удалить</span>
+    <span data-i18n="menu.deleteforever">Удалить навсегда</span>
   </button>
 </div>
 
@@ -2202,7 +2208,7 @@
 <div class="upd-back" id="updBack" hidden>
   <div class="upd" role="dialog" aria-modal="true" aria-labelledby="updTitle">
     <div class="upd-top">
-      <span class="drawer-ver" id="updVer">v1.1.4 Beta</span>
+      <span class="drawer-ver" id="updVer">v1.1.5 Beta</span>
       <button class="ss-close" id="updClose" type="button" aria-label="Закрыть">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
@@ -2713,6 +2719,7 @@
       return;
     }
     chats.forEach(function(c){
+      if (c.archived) return;
       var item = document.createElement("div");
       item.className = "history-item"; item.dataset.cid = c.id;
       item.setAttribute("role", "button"); item.tabIndex = 0;
@@ -2726,12 +2733,10 @@
       sub.textContent = last ? last.text : (c.title || "");
       var del = document.createElement("button");
       del.type = "button"; del.className = "history-del";
-      del.setAttribute("aria-label", t("aria.deletechat")); del.textContent = "×";
+      del.setAttribute("aria-label", t("aria.archivechat")); del.textContent = "↓";
       del.addEventListener("click", function(ev){
         ev.stopPropagation();
-        chats = chats.filter(function(x){ return x.id !== c.id; });
-        if (currentChatId === c.id) currentChatId = null;
-        saveChats(); renderHistory();
+        deleteChat(c); /* обычный список: только в архив, никогда сразу навсегда */
       });
       item.appendChild(strong); item.appendChild(sub); item.appendChild(del);
       box.appendChild(item);
@@ -2955,6 +2960,8 @@
   function openRowMenu(btn, chat, centered){
     menuChat = chat;
     $("#rowRestore").hidden = !chat.archived;
+    $("#rowArchive").hidden = !!chat.archived;
+    $("#rowDelete").hidden = !chat.archived;
     rowMenu.hidden = false;
     var r = btn.getBoundingClientRect();
     var mw = rowMenu.offsetWidth, mh = rowMenu.offsetHeight;
@@ -2996,7 +3003,8 @@
   }
   $("#rowRename").addEventListener("click", function(){ var c = menuChat; closeRowMenu(); if (c) openModal("rename", c); });
   $("#rowExport").addEventListener("click", function(){ var c = menuChat; closeRowMenu(); if (c) exportChat(c); });
-  $("#rowDelete").addEventListener("click", function(){ var c = menuChat; closeRowMenu(); if (c) deleteChat(c); });
+  $("#rowArchive").addEventListener("click", function(){ var c = menuChat; closeRowMenu(); if (c) archiveChat(c); });
+  $("#rowDelete").addEventListener("click", function(){ var c = menuChat; closeRowMenu(); if (c && c.archived) deleteChat(c); });
   $("#rowRestore").addEventListener("click", function(){ var c = menuChat; closeRowMenu(); if (c) unarchiveChat(c); });
   if (chatHeadArrow){
     chatHeadArrow.closest(".chat-head").addEventListener("click", function(e){
@@ -3384,7 +3392,8 @@
       "ss.archived.tag": "В архиве", "ss.archived.on": "В архиве с", "ss.more.aria": "Действия с чатом",
       "ss.empty.chats": "Пока нет чатов. Напиши первое сообщение.", "ss.empty.found": "Ничего не нашлось. Попробуй другое слово.",
       "undo.archived": "Чат перенесён в архив", "undo.btn": "Отменить", "menu.restore": "Вернуть в список",
-      "modal.delete.title": "Удалить навсегда?", "modal.delete.sub": "Чат исчезнет из архива. Вернуть его будет нельзя.", "modal.delete.btn": "Удалить",
+      "menu.archive": "В архив", "menu.deleteforever": "Удалить навсегда", "aria.archivechat": "В архив",
+      "modal.delete.title": "Удалить этот чат?", "modal.delete.sub": "Чат будет навсегда удалён из архива. Вернуть его будет нельзя.", "modal.delete.btn": "Да, удалить", "modal.delete.cancel": "Нет, отмена",
       "side.empty": "Здесь появятся твои чаты.",
       "ss.clear": "Очистить архив", "modal.clear.title": "Очистить архив?", "modal.clear.sub": "Все чаты из архива ({n}) удалятся навсегда. Вернуть их будет нельзя.", "modal.clear.btn": "Очистить",
       "upd.title": "Новое обновление!", "upd.sub": "Что нового?",
@@ -3557,7 +3566,8 @@
       "ss.archived.tag": "Archived", "ss.archived.on": "Archived on", "ss.more.aria": "Chat actions",
       "ss.empty.chats": "No chats yet. Send your first message.", "ss.empty.found": "Nothing found. Try another word.",
       "undo.archived": "Chat moved to archive", "undo.btn": "Undo", "menu.restore": "Restore to list",
-      "modal.delete.title": "Delete for good?", "modal.delete.sub": "The chat will disappear from the archive. It can't be restored.", "modal.delete.btn": "Delete",
+      "menu.archive": "Archive", "menu.deleteforever": "Delete forever", "aria.archivechat": "Archive chat",
+      "modal.delete.title": "Delete this chat?", "modal.delete.sub": "The chat will be permanently deleted from the archive. It can't be restored.", "modal.delete.btn": "Yes, delete", "modal.delete.cancel": "No, cancel",
       "side.empty": "Your chats will show up here.",
       "ss.clear": "Clear archive", "modal.clear.title": "Clear the archive?", "modal.clear.sub": "All chats in the archive ({n}) will be deleted for good. They can't be restored.", "modal.clear.btn": "Clear",
       "upd.title": "New update!", "upd.sub": "What's new?",
@@ -3652,7 +3662,7 @@
     }
   };
   function t(key){ var d = I18N[lang] || I18N.ru; return d[key] || (I18N.ru[key] || key); }
-  var ARIA_PAIRS = [["Меню", "Menu"], ["Переименовать или удалить чат", "Rename or delete chat"], ["Новый чат", "New chat"], ["Назад", "Back"], ["Дружелюбие", "Friendliness"], ["Энтузиазм", "Enthusiasm"], ["Заголовки и списки", "Headings and lists"], ["Эмодзи", "Emoji"], ["Опиши задачу", "Describe the task"], ["Остановить генерацию", "Stop generation"], ["Голосовой ввод", "Voice input"], ["Отправить", "Send"], ["Добавить", "Add"], ["Выбор модели", "Choose model"], ["Отменить диктовку", "Cancel dictation"], ["Пауза", "Pause"], ["Продолжить голосовой ввод", "Resume voice input"], ["Вставить текст в поле ввода", "Insert text into the input"], ["Отправить распознанный текст", "Send recognized text"], ["Закрыть меню", "Close menu"], ["Поиск по чатам", "Search chats"], ["Закрыть поиск", "Close search"], ["Поиск слов в чатах", "Search words in chats"], ["Действия с чатом", "Chat actions"], ["Закрыть", "Close"], ["Сменить фото профиля", "Change profile photo"], ["Фото профиля", "Profile photo"], ["Масштаб", "Zoom"], ["Копировать ответ", "Copy answer"], ["Прочитать вслух", "Read aloud"], ["Копировать сообщение", "Copy message"], ["Открыть чат", "Open chat"], ["Удалить чат", "Delete chat"]];
+  var ARIA_PAIRS = [["Меню", "Menu"], ["Действия с чатом", "Chat actions"], ["Новый чат", "New chat"], ["Назад", "Back"], ["Дружелюбие", "Friendliness"], ["Энтузиазм", "Enthusiasm"], ["Заголовки и списки", "Headings and lists"], ["Эмодзи", "Emoji"], ["Опиши задачу", "Describe the task"], ["Остановить генерацию", "Stop generation"], ["Голосовой ввод", "Voice input"], ["Отправить", "Send"], ["Добавить", "Add"], ["Выбор модели", "Choose model"], ["Отменить диктовку", "Cancel dictation"], ["Пауза", "Pause"], ["Продолжить голосовой ввод", "Resume voice input"], ["Вставить текст в поле ввода", "Insert text into the input"], ["Отправить распознанный текст", "Send recognized text"], ["Закрыть меню", "Close menu"], ["Поиск по чатам", "Search chats"], ["Закрыть поиск", "Close search"], ["Поиск слов в чатах", "Search words in chats"], ["Действия с чатом", "Chat actions"], ["Закрыть", "Close"], ["Сменить фото профиля", "Change profile photo"], ["Фото профиля", "Profile photo"], ["Масштаб", "Zoom"], ["Копировать ответ", "Copy answer"], ["Прочитать вслух", "Read aloud"], ["Копировать сообщение", "Copy message"], ["Открыть чат", "Open chat"], ["Удалить чат", "Delete chat"]];
   function translate(){
     $$("[data-i18n]").forEach(function(el){ el.innerHTML = t(el.getAttribute("data-i18n")); });
     $$("[data-i18n-ph]").forEach(function(el){ el.placeholder = t(el.getAttribute("data-i18n-ph")); });
@@ -3694,6 +3704,7 @@
   function openModal(mode, chat){
     modalMode = mode; modalChat = chat;
     modalErr.hidden = true;
+    modalCancel.textContent = t("modal.cancel");
     if (mode === "clear"){
       var n = chats.filter(function(c){ return c.archived; }).length;
       modalTitle.textContent = t("modal.clear.title");
@@ -3710,6 +3721,7 @@
       modalSub.textContent = t("modal.delete.sub");
       modalLabel.hidden = true; modalInput.hidden = true;
       modalOk.textContent = t("modal.delete.btn");
+      modalCancel.textContent = t("modal.delete.cancel");
       modalOk.className = "modal-btn danger";
       modalOk.disabled = false;
       modalBack.hidden = false;
@@ -3752,7 +3764,11 @@
     }
   });
 
-  /* ---- удаление = перенос в архив; из архива чат удаляется только окончательно (с подтверждением) ---- */
+  /* ---- обычный чат: только в архив. В архиве: удаление только с подтверждением (модалка) ---- */
+  function archiveChat(c){
+    if (!c || c.archived) return;
+    deleteChat(c);
+  }
   function deleteChat(c){
     if (!c) return;
     if (c.archived){ openModal("delete", c); return; }
@@ -3804,6 +3820,7 @@
   var undoTarget = null, undoTimer = null;
   function showUndo(c){
     undoTarget = c;
+    undoEl.classList.remove("dragging"); undoEl.style.transform = ""; undoEl.style.opacity = "";
     undoText.textContent = t("undo.archived");
     clearTimeout(undoTimer);
     undoEl.hidden = false;
@@ -3812,10 +3829,43 @@
   }
   function hideUndo(){
     clearTimeout(undoTimer); undoTarget = null;
+    undoEl.classList.remove("dragging"); undoEl.style.transform = ""; undoEl.style.opacity = "";
     undoEl.classList.remove("show");
     setTimeout(function(){ if (!undoEl.classList.contains("show")) undoEl.hidden = true; }, 280);
   }
+  var undoSwipe = { id: null, x: 0, dx: 0 }, suppressUndoClick = false;
+  undoEl.addEventListener("pointerdown", function(e){
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (!undoEl.classList.contains("show")) return;
+    undoSwipe = { id: e.pointerId, x: e.clientX, dx: 0 };
+    undoEl.classList.add("dragging");
+    try { undoEl.setPointerCapture(e.pointerId); } catch(err){}
+  });
+  undoEl.addEventListener("pointermove", function(e){
+    if (undoSwipe.id !== e.pointerId || !undoEl.classList.contains("show")) return;
+    var dx = e.clientX - undoSwipe.x;
+    undoSwipe.dx = dx;
+    if (Math.abs(dx) > 6){
+      undoEl.style.transform = "translate(calc(-50% + " + dx + "px), 0)";
+      undoEl.style.opacity = String(Math.max(0, 1 - Math.abs(dx) / 320));
+    }
+  });
+  function undoSwipeEnd(e){
+    if (undoSwipe.id !== e.pointerId) return;
+    var dx = undoSwipe.dx;
+    undoSwipe = { id: null, x: 0, dx: 0 };
+    undoEl.classList.remove("dragging");
+    undoEl.style.transform = ""; undoEl.style.opacity = "";
+    if (Math.abs(dx) > 70){
+      suppressUndoClick = true;
+      hideUndo();
+      setTimeout(function(){ suppressUndoClick = false; }, 350);
+    }
+  }
+  undoEl.addEventListener("pointerup", undoSwipeEnd);
+  undoEl.addEventListener("pointercancel", undoSwipeEnd);
   undoBtn.addEventListener("click", function(){
+    if (suppressUndoClick){ suppressUndoClick = false; return; }
     var c = undoTarget;
     hideUndo();
     if (c && c.archived) unarchiveChat(c);
@@ -3978,7 +4028,7 @@
       var g = ssGroupLabel(c.ts);
       if (g !== last){ var h = document.createElement("h2"); h.textContent = last = g; ssChats.appendChild(h); }
       var lm = c.messages[c.messages.length - 1];
-      ssChats.appendChild(ssRowEl({ c: c, subText: lm ? lm.text : "", date: c.ts }));
+      ssChats.appendChild(ssRowEl({ c: c, subText: lm ? lm.text : "", date: c.ts, more: true }));
     });
   }
   /* картинки, которые Yama сгенерировала (такие сообщения помечены gen) */
@@ -4027,7 +4077,7 @@
     found.forEach(function(c){
       var sub = document.createElement("span");
       appendHighlighted(sub, ssSnippet(c, terms), terms);
-      ssResults.appendChild(ssRowEl({ c: c, sub: sub, date: archived ? null : c.ts, more: archived }));
+      ssResults.appendChild(ssRowEl({ c: c, sub: sub, date: archived ? null : c.ts, more: true }));
     });
   }
   var ssTab = "chats";
@@ -4097,9 +4147,21 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.1.4 Beta";
+  var YAMA_VERSION = "v1.1.5 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.1.5 Beta", date: "31.12.2026",
+    ru: {
+      "new": ["В списке чатов кнопка теперь называется «В архив» — чат больше не удаляется сразу"],
+      "changed": ["«Удалить навсегда» доступно только в архиве и открывается с подтверждающим окном: «Да, удалить» / «Нет, отмена»", "Плашку «Чат перенесён в архив» можно смахнуть в сторону, чтобы быстро убрать её"],
+      "fix": [], "removed": []
+    },
+    en: {
+      "new": ["In the chat list the button is now called “Archive” — a chat is no longer deleted right away"],
+      "changed": ["“Delete forever” is available only in the archive and asks for confirmation: “Yes, delete” / “No, cancel”", "The “Chat moved to archive” bar can be swiped sideways to dismiss it quickly"],
+      "fix": [], "removed": []
+    }
+  }, {
     version: "v1.1.4 Beta", date: "31.12.2026",
     ru: {
       "new": ["Системные уведомления теперь выстраиваются в очередь и не перекрывают друг друга"],
@@ -5308,7 +5370,7 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v65";
+  var YAMA_BUILD_SW = "yama-pwa-v66";
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
     var reloadingForUpdate = false;
