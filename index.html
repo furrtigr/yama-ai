@@ -966,6 +966,7 @@
     .sw-ico{flex:0 0 auto;width:20px;height:20px;display:grid;place-items:center;color:var(--muted)}
     .sw-ico svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
     .sheet-panel .switch-row{gap:12px;padding:12px 14px;border-radius:15px;margin-bottom:8px}
+    .soon-tag{display:inline-block;align-self:flex-start;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line-soft);border-radius:999px;padding:2px 8px;margin-top:2px}
     .sheet-tab svg{width:17px;height:17px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
       /* attachment cards */
     .composer .attach-strip,.voice-wrap .attach-strip{flex-wrap:nowrap;overflow-x:auto;gap:10px;margin:0;padding:7px 0 5px;scrollbar-width:none}
@@ -1305,7 +1306,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
         </button>
       </div>
-      <p class="voice-hint" id="voiceHint">✕ — отменить, ✓ — вставить и поправить, ↑ — отправить. Запись не хранится.</p>
+      <p class="voice-hint" id="voiceHint" data-i18n="voice.hint.default">✕ — отменить, ✓ — вставить и поправить, ↑ — отправить. Запись не хранится.</p>
     </div>
   </div>
 
@@ -1326,7 +1327,7 @@
         <span data-i18n="nav.search">Поиск</span>
       </button>
       <div class="side-find" id="sideFind" hidden>
-        <input class="side-search" id="sideSearch" type="search" placeholder="Название или текст чата" aria-label="Поиск по чатам">
+        <input class="side-search" id="sideSearch" type="search" placeholder="Название или текст чата" data-i18n-ph="side.search.ph" aria-label="Поиск по чатам">
       </div>
     </div>
 
@@ -1345,7 +1346,7 @@
 
 <div class="soon-pill" id="soonPill" hidden>
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-  Coming Soon
+  <span data-i18n="soon.pill">Скоро будет</span>
 </div>
 
 <!-- настройки: нижний лист -->
@@ -1416,7 +1417,7 @@
           <div class="acc-inner">
             <label class="switch-row">
               <span class="sw-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.7-3.7"/></svg></span>
-              <span class="sw-text"><strong data-i18n="sw.search">Искать в интернете</strong><span data-i18n="sw.search.h">Свежие факты с источниками, когда это нужно задаче</span></span>
+              <span class="sw-text"><strong data-i18n="sw.search">Искать в интернете</strong><span class="soon-tag" data-i18n="st.soon">Скоро</span><span data-i18n="sw.search.h">Свежие факты с источниками, когда это нужно задаче</span></span>
               <span class="switch"><input type="checkbox" id="swSearch" checked><i></i></span>
             </label>
             <label class="switch-row">
@@ -1736,7 +1737,7 @@
       b.type = "button"; b.innerHTML = ico; b.setAttribute("aria-label", label);
       bar.appendChild(b); return b;
     }
-    var copy = btn(ICO.copy, "Копировать ответ");
+    var copy = btn(ICO.copy, t("aria.copyanswer"));
     copy.addEventListener("click", function(){
       if (!navigator.clipboard) return;
       navigator.clipboard.writeText(text).then(function(){
@@ -1745,14 +1746,14 @@
       }, function(){});
     });
     if ("speechSynthesis" in window){
-      var say = btn(ICO.say, "Прочитать вслух");
+      var say = btn(ICO.say, t("aria.readaloud"));
       say.addEventListener("click", function(){
         var on = say.getAttribute("aria-pressed") === "true";
         window.speechSynthesis.cancel();
         $$(".msg-actions [aria-pressed]").forEach(function(x){ x.removeAttribute("aria-pressed"); });
         if (on) return;
         var u = new SpeechSynthesisUtterance(text);
-        u.lang = "ru-RU";
+        u.lang = lang === "en" ? "en-US" : "ru-RU";
         u.onend = u.onerror = function(){ say.removeAttribute("aria-pressed"); };
         say.setAttribute("aria-pressed", "true");
         window.speechSynthesis.speak(u);
@@ -1765,17 +1766,17 @@
     d.className = "msg " + role;
     var t = document.createElement("span");
     t.className = "tag";
-    t.textContent = tag || (role === "user" ? "Ты" : "Yama");
+    t.textContent = tag || (role === "user" ? t("tag.you") : "Yama");
     d.appendChild(t);
     if (attList) attList.forEach(function(a){
       if (a.kind === "image" && a.url){
         var im = document.createElement("img");
-        im.className = "msg-attach-img"; im.src = a.url; im.alt = a.name || "Фото";
+        im.className = "msg-attach-img"; im.src = a.url; im.alt = a.name || t("attach.alt");
         d.appendChild(im);
       } else {
         var nm = document.createElement("span");
         nm.className = "msg-attach-name";
-        nm.textContent = (a.kind === "image" ? "Фото: " : "Файл: ") + (a.name || "без названия");
+        nm.textContent = (a.kind === "image" ? t("attach.photo") : t("attach.file")) + (a.name || t("attach.unnamed"));
         d.appendChild(nm);
       }
     });
@@ -1786,7 +1787,7 @@
       ubar.className = "msg-actions user-actions";
       var ucopy = document.createElement("button");
       ucopy.type = "button";
-      ucopy.setAttribute("aria-label", "Копировать сообщение");
+      ucopy.setAttribute("aria-label", t("aria.copymsg"));
       ucopy.innerHTML = ICO.copy;
       ucopy.addEventListener("click", function(ev){
         ev.stopPropagation();
@@ -1830,7 +1831,7 @@
   function ensureChat(firstText){
     var c = currentChatId && chatById(currentChatId);
     if (c) return c;
-    c = { id: "c" + Date.now(), title: (firstText || "Новый чат").slice(0, 42), ts: Date.now(), messages: [] };
+    c = { id: "c" + Date.now(), title: (firstText || t("chat.untitled")).slice(0, 42), ts: Date.now(), messages: [] };
     chats.unshift(c); currentChatId = c.id;
     if (typeof updateChatHead === "function") updateChatHead();
     return c;
@@ -1849,9 +1850,9 @@
     var d = new Date(ts), now = new Date();
     var start = function(x){ return new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(); };
     var diff = start(now) - start(d);
-    if (diff === 0) return "сегодня";
-    if (diff === 86400000) return "вчера";
-    return d.toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
+    if (diff === 0) return t("day.today");
+    if (diff === 86400000) return t("day.yesterday");
+    return d.toLocaleDateString(lang === "en" ? "en-US" : "ru-RU", { day: "numeric", month: "long" });
   }
   function renderHistory(){
     var box = $("#historyList"); if (!box) return;
@@ -1859,7 +1860,7 @@
     if (!chats.length){
       var e = document.createElement("div");
       e.className = "note-card"; e.style.marginTop = "0";
-      e.textContent = "Пока пусто. Начни разговор в чате — он сохранится на этом устройстве.";
+      e.textContent = t("hist.empty");
       box.appendChild(e);
       return;
     }
@@ -1867,9 +1868,9 @@
       var item = document.createElement("div");
       item.className = "history-item"; item.dataset.cid = c.id;
       item.setAttribute("role", "button"); item.tabIndex = 0;
-      item.setAttribute("aria-label", "Открыть чат");
+      item.setAttribute("aria-label", t("aria.openchat"));
       var strong = document.createElement("strong");
-      strong.appendChild(document.createTextNode(c.title || "Чат"));
+      strong.appendChild(document.createTextNode(c.title || t("chat.fallback")));
       var time = document.createElement("time"); time.textContent = fmtDay(c.ts);
       strong.appendChild(time);
       var sub = document.createElement("span");
@@ -1877,7 +1878,7 @@
       sub.textContent = last ? last.text : (c.title || "");
       var del = document.createElement("button");
       del.type = "button"; del.className = "history-del";
-      del.setAttribute("aria-label", "Удалить чат"); del.textContent = "×";
+      del.setAttribute("aria-label", t("aria.deletechat")); del.textContent = "×";
       del.addEventListener("click", function(ev){
         ev.stopPropagation();
         chats = chats.filter(function(x){ return x.id !== c.id; });
@@ -1915,7 +1916,7 @@
     updateChatHead(); setChatStatus(null);
     attachments = []; renderAttach();
     c.messages.forEach(function(m){
-      addMsg(m.role, m.text, m.role === "user" ? "Ты" : "Yama", m.attach || null);
+      addMsg(m.role, m.text, m.role === "user" ? t("tag.you") : "Yama", m.attach || null);
     });
     hero.classList.toggle("hidden", c.messages.length > 0);
     switchView("chat");
@@ -1945,7 +1946,7 @@
     clearWorkingStates();
     markChatState(runChatId, "working");
     updateChatHead(); setChatStatus("working"); renderSide();
-    addMsg("user", text, "Ты", sentAtt || null);
+    addMsg("user", text, t("tag.you"), sentAtt || null);
     appendStored("user", text, sentAtt || null);
 
     steps.forEach(function(li){
@@ -1979,24 +1980,24 @@
     if (stopRequested){
       setChatStatus(null);
       markChatState(runChatId, null);
-      addMsg("agent", "Остановлено по запросу.", "Yama");
-      appendStored("agent", "Остановлено по запросу.", null);
+      addMsg("agent", t("msg.stopped"), "Yama");
+      appendStored("agent", t("msg.stopped"), null);
       sending = false;
       autosize();
       return;
     }
 
     var low = (text + " " + (extraContext || "")).toLowerCase(), answer;
-    if (low.indexOf("фото") >= 0 || low.indexOf("снимок") >= 0){
-      answer = "Понял задачу: нужно разобраться с изображением. Прикреплённое фото видно в чате выше, а анализ картинок включится после подключения модели зрения.";
-    } else if (low.indexOf("нарисуй") >= 0 || low.indexOf("картинк") >= 0){
-      answer = "Понял задачу: сначала придумать, потом нарисовать. Генератор картинок подключается отдельным шагом — пока могу только описать замысел словами.";
-    } else if (low.indexOf("сравн") >= 0 || low.indexOf("цен") >= 0){
-      answer = "Понял задачу: сравнить варианты и не наврать в цифрах. Поиск и сверку по источникам подключу следующим шагом, чтобы не выдумывать цены.";
-    } else if (low.indexOf("файл") >= 0 || low.indexOf("прочитай") >= 0){
-      answer = extraContext ? "Прочитал прикреплённый файл. Вот его начало:\n\n" + extraContext.slice(0, 700) : "Понял задачу: нужно прочитать файл. Прикрепи текстовый файл (.txt, .md, .csv, .json) — я теперь читаю его целиком.";
+    if (low.indexOf("нарисуй") >= 0 || low.indexOf("картинк") >= 0 || low.indexOf("draw") >= 0 || low.indexOf("generate an image") >= 0 || low.indexOf("generate image") >= 0){
+      answer = t("ans.draw");
+    } else if (low.indexOf("фото") >= 0 || low.indexOf("снимок") >= 0 || low.indexOf("photo") >= 0 || low.indexOf("image") >= 0 || low.indexOf("picture") >= 0){
+      answer = t("ans.photo");
+    } else if (low.indexOf("сравн") >= 0 || low.indexOf("цен") >= 0 || low.indexOf("compar") >= 0 || low.indexOf("price") >= 0 || low.indexOf("cost") >= 0){
+      answer = t("ans.compare");
+    } else if (low.indexOf("файл") >= 0 || low.indexOf("прочитай") >= 0 || low.indexOf("file") >= 0 || low.indexOf("read this") >= 0){
+      answer = extraContext ? t("ans.fileprefix") + extraContext.slice(0, 700) : t("ans.filenoctx");
     } else {
-      answer = "Понял задачу и прошёл по шагам: понял → спланировал → выполнил → проверил → собрал ответ. Настоящие модели подключаются следующим шагом — после этого смогу отвечать по сути, а не шаблонно.";
+      answer = t("ans.generic");
     }
     addMsg("agent", answer, "Yama");
     appendStored("agent", answer, null);
@@ -2012,7 +2013,7 @@
       try {
         window.speechSynthesis.cancel();
         var uu = new SpeechSynthesisUtterance(answer);
-        uu.lang = "ru-RU";
+        uu.lang = lang === "en" ? "en-US" : "ru-RU";
         window.speechSynthesis.speak(uu);
       } catch(e){}
     }
@@ -2026,7 +2027,7 @@
     var sentAtt = attachments.slice();
     if (!text && sentAtt.length){
       text = sentAtt.some(function(a){ return a.kind === "image"; })
-        ? "Разбери это прикреплённое фото" : "Прочитай прикреплённый файл";
+        ? t("send.photo") : t("send.file");
     }
     if (!text || sending) return;
     sending = true;
@@ -2045,10 +2046,12 @@
   /* ---------- sidebar: chat list ---------- */
   var sideList = $("#sideList"), sideSearch = $("#sideSearch");
   function dayGroup(ts){
-    var d = fmtDay(ts);
-    if (d === "сегодня") return "Сегодня";
-    if (d === "вчера") return "Вчера";
-    return Date.now() - ts < 7 * 86400000 ? "За неделю" : "Раньше";
+    var d = new Date(ts), now = new Date();
+    var start = function(x){ return new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(); };
+    var diff = start(now) - start(d);
+    if (diff === 0) return t("group.today");
+    if (diff === 86400000) return t("group.yesterday");
+    return Date.now() - ts < 7 * 86400000 ? t("group.week") : t("group.older");
   }
   /* ---------- сайдбар: список чатов, меню строки, модалки ---------- */
   var sideFind = $("#sideFind"), sideSearchBtn = $("#sideSearchBtn");
@@ -2059,7 +2062,7 @@
   var modalMode = "rename", modalChat = null;
   var chatHeadTitle = $("#chatHeadTitle"), chatHeadArrow = $("#chatHeadArrow"), chatStatus = $("#chatStatus");
 
-  function chatTitleOf(c){ return (c && c.title) ? c.title : "Чат"; }
+  function chatTitleOf(c){ return (c && c.title) ? c.title : t("chat.fallback"); }
 
   /* ---- заголовок чата и индикатор в верхней панели ---- */
   function updateChatHead(){
@@ -2454,6 +2457,53 @@
       "prov.or": "25+ свободных моделей одним ключом · ключ позже",
       "prov.note": "<strong>Как это работает:</strong> лимиты каждого провайдера складываются в общий пул. Один мозг упёрся в лимит — Яма молча переключается на следующий.",
       "st.soon": "Скоро",
+      "soon.pill": "Скоро будет",
+      "modal.rename.sub": "От 1 до 100 символов.",
+      "modal.err.long": "Не больше 100 символов.",
+      "modal.err.empty": "Название не может быть пустым.",
+      "side.search.ph": "Название или текст чата",
+      "hist.empty": "Пока пусто. Начни разговор в чате — он сохранится на этом устройстве.",
+      "day.today": "сегодня",
+      "day.yesterday": "вчера",
+      "group.today": "Сегодня",
+      "group.yesterday": "Вчера",
+      "group.week": "За неделю",
+      "group.older": "Раньше",
+      "tag.you": "Ты",
+      "chat.untitled": "Новый чат",
+      "chat.fallback": "Чат",
+      "msg.stopped": "Остановлено по запросу.",
+      "ans.photo": "Понял задачу: нужно разобраться с изображением. Прикреплённое фото видно в чате выше, а анализ картинок включится после подключения модели зрения.",
+      "ans.draw": "Понял задачу: сначала придумать, потом нарисовать. Генератор картинок подключается отдельным шагом — пока могу только описать замысел словами.",
+      "ans.compare": "Понял задачу: сравнить варианты и не наврать в цифрах. Поиск и сверку по источникам подключу следующим шагом, чтобы не выдумывать цены.",
+      "ans.fileprefix": "Прочитал прикреплённый файл. Вот его начало:\n\n",
+      "ans.filenoctx": "Понял задачу: нужно прочитать файл. Прикрепи текстовый файл (.txt, .md, .csv, .json) — я теперь читаю его целиком.",
+      "ans.generic": "Понял задачу и прошёл по шагам: понял → спланировал → выполнил → проверил → собрал ответ. Настоящие модели подключаются следующим шагом — после этого смогу отвечать по сути, а не шаблонно.",
+      "send.photo": "Разбери это прикреплённое фото",
+      "send.file": "Прочитай прикреплённый файл",
+      "voice.hint.default": "✕ — отменить, ✓ — вставить и поправить, ↑ — отправить. Запись не хранится.",
+      "voice.hint.paused": "Пауза. Сказанное уже записано в поле ввода — нажми ▶, чтобы продолжить с новой фразы",
+      "voice.listening": "Слушаю",
+      "voice.paused": "Пауза",
+      "voice.cancelagain": "Нажми ✕ ещё раз, чтобы удалить диктовку",
+      "voice.err.volume": "Телефон не даёт измерять громкость во время распознавания. Волна выключена, чтобы диктовка работала.",
+      "voice.err.mic": "Нет доступа к микрофону. Разреши микрофон для сайта в настройках браузера и попробуй ещё раз.",
+      "voice.err.interrupted": "Связь распознавания прервалась — сказанное сохранил в поле ввода. Нажми микрофон, чтобы продолжить.",
+      "voice.err.empty": "Ничего не распознано — попробуй сказать ещё раз",
+      "voice.err.unsupported": "Голосовой ввод не поддерживается в этом браузере. Нужен Chrome на Android или Chrome на компьютере.",
+      "voice.err.consent": "Браузер попросит микрофон — он нужен только для распознавания речи. Запись на сайте не хранится.",
+      "voice.restored": "Восстановил прерванную голосовую запись в поле ввода",
+      "aria.voice.pause": "Пауза",
+      "aria.voice.resume": "Продолжить голосовой ввод",
+      "aria.copyanswer": "Копировать ответ",
+      "aria.readaloud": "Прочитать вслух",
+      "aria.copymsg": "Копировать сообщение",
+      "aria.openchat": "Открыть чат",
+      "aria.deletechat": "Удалить чат",
+      "attach.photo": "Фото: ",
+      "attach.file": "Файл: ",
+      "attach.unnamed": "без названия",
+      "attach.alt": "Фото",
       "st.later": "Ключ позже",
       "g.preset": "Пресет характера",
       "p.friend": "Друг", "p.expert": "Эксперт", "p.calm": "Спокойный", "p.bold": "Дерзкий",
@@ -2532,6 +2582,53 @@
       "prov.or": "25+ free models with one key · key later",
       "prov.note": "<strong>How it works:</strong> every provider's limits add up to one shared pool. If one brain hits its limit, Yama silently moves to the next.",
       "st.soon": "Soon",
+      "soon.pill": "Coming soon",
+      "modal.rename.sub": "1 to 100 characters.",
+      "modal.err.long": "No more than 100 characters.",
+      "modal.err.empty": "Chat name cannot be empty.",
+      "side.search.ph": "Chat name or text",
+      "hist.empty": "Nothing here yet. Start a conversation in chat — it stays on this device.",
+      "day.today": "today",
+      "day.yesterday": "yesterday",
+      "group.today": "Today",
+      "group.yesterday": "Yesterday",
+      "group.week": "This week",
+      "group.older": "Earlier",
+      "tag.you": "You",
+      "chat.untitled": "New chat",
+      "chat.fallback": "Chat",
+      "msg.stopped": "Stopped by request.",
+      "ans.photo": "Got it: I need to look at the image. The attached photo is visible above, and image analysis will switch on once a vision model is connected.",
+      "ans.draw": "Got it: first think it through, then draw it. Image generation connects as a separate step — for now I can only describe the idea in words.",
+      "ans.compare": "Got it: compare options without inventing numbers. Search and source checks connect at the next step so I don't make up prices.",
+      "ans.fileprefix": "I read the attached file. Here's the beginning:\n\n",
+      "ans.filenoctx": "Got it: I need to read a file. Attach a text file (.txt, .md, .csv, .json) — I read those in full now.",
+      "ans.generic": "Got it — I broke it down: understood → planned → executed → checked → assembled the reply. Real models connect at the next step; after that I can answer the substance instead of templates.",
+      "send.photo": "Look at this attached photo",
+      "send.file": "Read the attached file",
+      "voice.hint.default": "✕ — cancel, ✓ — insert and edit, ↑ — send. Nothing is stored.",
+      "voice.hint.paused": "Paused. What you said is already in the input — tap ▶ to continue with a new phrase",
+      "voice.listening": "Listening",
+      "voice.paused": "Paused",
+      "voice.cancelagain": "Tap ✕ again to delete the dictation",
+      "voice.err.volume": "The phone won't measure loudness during recognition. The wave is off so dictation keeps working.",
+      "voice.err.mic": "No microphone access. Allow the microphone for this site in your browser settings and try again.",
+      "voice.err.interrupted": "Recognition connection dropped — I saved what you said into the input. Tap the microphone to continue.",
+      "voice.err.empty": "Nothing recognized — try saying it again",
+      "voice.err.unsupported": "Voice input isn't supported in this browser. Use Chrome on Android or Chrome on a computer.",
+      "voice.err.consent": "The browser will ask for the microphone — it's only needed for speech recognition. Nothing is stored on the site.",
+      "voice.restored": "Restored an interrupted voice recording into the input",
+      "aria.voice.pause": "Pause",
+      "aria.voice.resume": "Resume voice input",
+      "aria.copyanswer": "Copy answer",
+      "aria.readaloud": "Read aloud",
+      "aria.copymsg": "Copy message",
+      "aria.openchat": "Open chat",
+      "aria.deletechat": "Delete chat",
+      "attach.photo": "Photo: ",
+      "attach.file": "File: ",
+      "attach.unnamed": "unnamed",
+      "attach.alt": "Photo",
       "st.later": "Key later",
       "g.preset": "Character preset",
       "p.friend": "Friend", "p.expert": "Expert", "p.calm": "Calm", "p.bold": "Bold",
@@ -2550,9 +2647,20 @@
     }
   };
   function t(key){ var d = I18N[lang] || I18N.ru; return d[key] || (I18N.ru[key] || key); }
+  var ARIA_PAIRS = [["Меню", "Menu"], ["Переименовать или удалить чат", "Rename or delete chat"], ["Новый чат", "New chat"], ["Назад", "Back"], ["Дружелюбие", "Friendliness"], ["Энтузиазм", "Enthusiasm"], ["Заголовки и списки", "Headings and lists"], ["Эмодзи", "Emoji"], ["Опиши задачу", "Describe the task"], ["Остановить генерацию", "Stop generation"], ["Голосовой ввод", "Voice input"], ["Отправить", "Send"], ["Добавить", "Add"], ["Выбор модели", "Choose model"], ["Отменить диктовку", "Cancel dictation"], ["Пауза", "Pause"], ["Продолжить голосовой ввод", "Resume voice input"], ["Вставить текст в поле ввода", "Insert text into the input"], ["Отправить распознанный текст", "Send recognized text"], ["Закрыть меню", "Close menu"], ["Поиск по чатам", "Search chats"], ["Закрыть", "Close"], ["Сменить фото профиля", "Change profile photo"], ["Фото профиля", "Profile photo"], ["Масштаб", "Zoom"], ["Копировать ответ", "Copy answer"], ["Прочитать вслух", "Read aloud"], ["Копировать сообщение", "Copy message"], ["Открыть чат", "Open chat"], ["Удалить чат", "Delete chat"]];
   function translate(){
     $$("[data-i18n]").forEach(function(el){ el.innerHTML = t(el.getAttribute("data-i18n")); });
     $$("[data-i18n-ph]").forEach(function(el){ el.placeholder = t(el.getAttribute("data-i18n-ph")); });
+    function swapAttr(el, attr){
+      var cur = el.getAttribute(attr); if (!cur) return;
+      for (var i = 0; i < ARIA_PAIRS.length; i++){
+        if (lang === "en" && ARIA_PAIRS[i][0] === cur){ el.setAttribute(attr, ARIA_PAIRS[i][1]); return; }
+        if (lang === "ru" && ARIA_PAIRS[i][1] === cur){ el.setAttribute(attr, ARIA_PAIRS[i][0]); return; }
+      }
+    }
+    $$("[aria-label]").forEach(function(el){ swapAttr(el, "aria-label"); });
+    $$("[title]").forEach(function(el){ swapAttr(el, "title"); });
+    if (typeof voicePauseBtn !== "undefined" && voicePauseBtn) voicePauseBtn.setAttribute("aria-label", t(voicePaused ? "aria.voice.resume" : "aria.voice.pause"));
     /* динамические подписи */
     if ($("#profileCard")) {
       var em = $("#profileCard").querySelector("em");
@@ -2582,11 +2690,11 @@
     modalMode = mode; modalChat = chat;
     modalErr.hidden = true;
     if (mode === "rename"){
-      modalTitle.textContent = "Переименовать чат";
-      modalSub.textContent = "От 1 до 100 символов.";
+      modalTitle.textContent = t("modal.rename.title");
+      modalSub.textContent = t("modal.rename.sub");
       modalLabel.hidden = false; modalInput.hidden = false;
       modalInput.value = chatTitleOf(chat);
-      modalOk.textContent = "Переименовать";
+      modalOk.textContent = t("modal.rename.btn");
       modalOk.className = "modal-btn";
       modalOk.disabled = !validName(chatTitleOf(chat));
     }
@@ -2597,8 +2705,8 @@
   modalInput.addEventListener("input", function(){
     var v = modalInput.value;
     modalOk.disabled = !validName(v);
-    if (v.length > 100){ modalErr.textContent = "Не больше 100 символов."; modalErr.hidden = false; }
-    else if (v.length && !v.trim()){ modalErr.textContent = "Название не может быть пустым."; modalErr.hidden = false; }
+    if (v.length > 100){ modalErr.textContent = t("modal.err.long"); modalErr.hidden = false; }
+    else if (v.length && !v.trim()){ modalErr.textContent = t("modal.err.empty"); modalErr.hidden = false; }
     else modalErr.hidden = true;
   });
   modalInput.addEventListener("keydown", function(e){
@@ -2865,7 +2973,7 @@
     stopLevelMeter();
     dropRecog();
     ensureRecog();
-    showSys("Телефон не даёт измерять громкость во время распознавания. Волна выключена, чтобы диктовка работала.");
+    showSys(t("voice.err.volume"));
   }
   function startLevelMeter(){
     if (meterBlocked) return;
@@ -2903,10 +3011,10 @@
   var voiceMs = 0, voiceStartValue = "", cancelArmed = 0;
   function voiceStatusUI(){
     var sec = Math.floor(voiceMs / 1000);
-    var t = (voicePaused ? "Пауза " : "Слушаю ") + Math.floor(sec / 60) + ":" + ("0" + sec % 60).slice(-2);
+    var label = (voicePaused ? t("voice.paused") : t("voice.listening")) + " " + Math.floor(sec / 60) + ":" + ("0" + sec % 60).slice(-2);
     var el = $("#voiceStatus");
-    if (Date.now() < cancelArmed) t = "Нажми ✕ ещё раз, чтобы удалить диктовку";
-    if (el.textContent !== t) el.textContent = t;
+    if (Date.now() < cancelArmed) label = t("voice.cancelagain");
+    if (el.textContent !== label) el.textContent = label;
   }
   var liveFinalCount = 0, liveInterimWords = [], sessionText = "";
   var micStream = null, audioCtx = null, analyser = null, levelData = null;
@@ -3065,12 +3173,12 @@
     r.onerror = function(e){
       if (r !== recog) return;
       if (e.error === "not-allowed" || e.error === "service-not-allowed"){
-        showSys("Нет доступа к микрофону. Разреши микрофон для сайта в настройках браузера и попробуй ещё раз.");
+        showSys(t("voice.err.mic"));
         exitVoice(true);
       } else if (e.error === "audio-capture" && isAndroid && micStream){
         releaseMeter();
       } else if (e.error === "network" || e.error === "audio-capture"){
-        showSys("Связь распознавания прервалась — сказанное сохранил в поле ввода. Нажми микрофон, чтобы продолжить.");
+        showSys(t("voice.err.interrupted"));
         exitVoice(true);
       }
     };
@@ -3089,7 +3197,7 @@
   }
   function setPauseUI(){
     voicePauseBtn.innerHTML = voicePaused ? PLAY_SVG : PAUSE_SVG;
-    voicePauseBtn.setAttribute("aria-label", voicePaused ? "Продолжить голосовой ввод" : "Пауза");
+    voicePauseBtn.setAttribute("aria-label", t(voicePaused ? "aria.voice.resume" : "aria.voice.pause"));
     voiceWrap.classList.toggle("paused", voicePaused);
   }
   function exitVoice(commit){
@@ -3140,7 +3248,7 @@
   async function sendVoice(){
     if (!voiceMode) return;
     var text = exitVoice(true).trim();
-    if (!text){ showSys("Ничего не распознано — попробуй сказать ещё раз"); return; }
+    if (!text){ showSys(t("voice.err.empty")); return; }
     var sentAtt = attachments.slice();
     var ctx = await collectAttachContext(sentAtt);
     input.value = "";
@@ -3152,13 +3260,13 @@
   function startVoice(){
     if (voiceMode) return;
     if (!SR){
-      showSys("Голосовой ввод не поддерживается в этом браузере. Нужен Chrome на Android или Chrome на компьютере.");
+      showSys(t("voice.err.unsupported"));
       return;
     }
     try {
       if (!localStorage.getItem("yama-mic-hint-seen")){
         localStorage.setItem("yama-mic-hint-seen", "1");
-        showSys("Браузер попросит микрофон — он нужен только для распознавания речи. Запись на сайте не хранится.");
+        showSys(t("voice.err.consent"));
       }
     } catch(e){}
     finalParts = []; interimText = ""; pausedSnapshot = ""; liveFinalCount = 0; liveInterimWords = [];
@@ -3174,7 +3282,7 @@
     form.style.display = "none";
     setTiles(false, true); sheetScrim.hidden = true;
     updateLive();
-    voiceHint.textContent = "✕ — отменить, ✓ — вставить и поправить, ↑ — отправить. Запись не хранится.";
+    voiceHint.textContent = t("voice.hint.default");
     ensureRecog();
   }
   voicePauseBtn.addEventListener("click", function(){
@@ -3190,7 +3298,7 @@
       stopLevelMeter();
       setPauseUI();
       updateLive();
-      voiceHint.textContent = "Пауза. Сказанное уже записано в поле ввода — нажми ▶, чтобы продолжить с новой фразы";
+      voiceHint.textContent = t("voice.hint.paused");
     } else {
       voicePaused = false;
       voiceStopping = false;
@@ -3200,7 +3308,7 @@
       startLevelMeter();
       setPauseUI();
       updateLive();
-      voiceHint.textContent = "✕ — отменить, ✓ — вставить и поправить, ↑ — отправить. Запись не хранится.";
+      voiceHint.textContent = t("voice.hint.default");
     }
   });
   $("#voiceCancel").addEventListener("click", function(){
@@ -3310,7 +3418,7 @@
       var vtext = formatDictation(vraw);
       if (vtext && input.value.indexOf(vtext.slice(0, 24)) < 0){
         input.value = input.value.trim() ? input.value.trim() + " " + vtext : vtext;
-        setTimeout(function(){ showSys("Восстановил прерванную голосовую запись в поле ввода"); }, 600);
+        setTimeout(function(){ showSys(t("voice.restored")); }, 600);
       }
     }
     localStorage.removeItem("yama-voice-draft-v1");
@@ -3587,7 +3695,7 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v42";
+  var YAMA_BUILD_SW = "yama-pwa-v43";
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
     var reloadingForUpdate = false;
