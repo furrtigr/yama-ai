@@ -160,6 +160,7 @@ export async function onRequestGet(context) {
       google: pool(env, "GOOGLE_API_KEYS").length,
       openrouter: pool(env, "OPENROUTER_API_KEYS").length,
       pollinations: pool(env, "POLLINATIONS_API_KEYS").length,
+      arena: pool(env, "ARENA_API_KEYS").length,
     },
   });
 }
@@ -199,6 +200,7 @@ export async function onRequestPost(context) {
   const googleKeys = pool(env, "GOOGLE_API_KEYS");
   const orKeys = pool(env, "OPENROUTER_API_KEYS");
   const polKeys = pool(env, "POLLINATIONS_API_KEYS");
+  const arenaKeys = pool(env, "ARENA_API_KEYS");
 
   const groqAttempt = function (withImages) {
     return async function (key) {
@@ -241,6 +243,92 @@ export async function onRequestPost(context) {
     return r;
   };
 
+  // --- Arena: платный пул ($50 на ключах), доступен ТОЛЬКО как явно выбранная модель
+  // пикера (modelRef). В автоцепочку Max НЕ входит: баланс не тратится молча.
+  // endpoint модели ("chat" | "responses") резолвим из GET /v1/models с кэшем 10 мин.
+  let arenaMapCache = null;
+  async function arenaEndpointFor(modelId) {
+    const now = Date.now();
+    if (!arenaMapCache || now - arenaMapCache.at > 600000) {
+      if (arenaKeys.length) {
+        const t = withTimeout(15000);
+        try {
+          const r = await fetch("https://api.arena.ai/v1/models", {
+            headers: { "Authorization": "Bearer " + arenaKeys[0], "User-Agent": UA },
+            signal: t.signal,
+          });
+          if (r.ok) {
+            const d = await r.json();
+            const map = {};
+            (d.data || []).forEach(function (m) { if (m && m.id) map[m.id] = m.arena_endpoint || "chat"; });
+            if (Object.keys(map).length) arenaMapCache = { map: map, at: now };
+          }
+        } catch (e) { /* сеть недоступна — дефолт "chat" ниже */ } finally { t.done(); }
+      }
+    }
+    return (arenaMapCache && arenaMapCache.map[modelId]) || "chat";
+  }
+  async function arenaChat(key, model, epKind, system, messages, temperature, withImages) {
+    const t = withTimeout(45000);
+    try {
+      let url, body;
+      if (epKind === "responses") {
+        url = "https://api.arena.ai/v1/responses";
+        const input = [];
+        (messages || []).forEach(function (m) {
+          const role = m.role === "assistant" ? "assistant" : "user";
+          if (withImages && m.images && m.images.length) {
+            const parts = [{ type: "input_text", text: String(m.content || "") }];
+            m.images.forEach(function (u) { parts.push({ type: "input_image", image_url: String(u) }); });
+            input.push({ role: role, content: parts });
+          } else {
+            input.push({ role: role, content: String(m.content || "") });
+          }
+        });
+        body = { model: model, input: input, temperature: temperature, max_output_tokens: 1800 };
+        if (system) body.instructions = String(system);
+      } else {
+        url = "https://api.arena.ai/v1/chat/completions";
+        body = {
+          model: model,
+          messages: oaMessages(system, messages, withImages),
+          temperature: temperature,
+          max_tokens: 1800,
+        };
+      }
+      const r = await fetch(url, {
+        method: "POST",
+        signal: t.signal,
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key, "User-Agent": UA },
+        body: JSON.stringify(body),
+      });
+      const txt = await r.text();
+      let data = null;
+      try { data = JSON.parse(txt); } catch (e) { /* не JSON */ }
+      if (!r.ok) return { ok: false, status: r.status };
+      let reply = "";
+      if (epKind === "responses") {
+        if (data && typeof data.output_text === "string" && data.output_text) {
+          reply = data.output_text.trim();
+        } else if (data && data.output) {
+          const parts = [];
+          data.output.forEach(function (o) {
+            (o.content || []).forEach(function (c) { if (typeof c.text === "string") parts.push(c.text); });
+          });
+          reply = parts.join("").trim();
+        }
+      } else {
+        const msg = data && data.choices && data.choices[0] && data.choices[0].message;
+        reply = msg && typeof msg.content === "string" ? msg.content.trim() : "";
+      }
+      return { ok: !!reply, status: r.status, reply: reply };
+    } catch (e) {
+      return { ok: false, status: 0 };
+    } finally {
+      t.done();
+    }
+  }
+
   // Сначала — конкретная модель из пикера (если выбрана), потом автоцепочка как страховка.
   async function tryPreferred() {
     const i = modelRef.indexOf(":");
@@ -251,9 +339,11 @@ export async function onRequestPost(context) {
     const keys = prov === "groq" ? groqKeys
       : prov === "google" ? googleKeys
       : prov === "openrouter" ? orKeys
-      : prov === "pollinations" ? polKeys : null;
+      : prov === "pollinations" ? polKeys
+      : prov === "arena" ? arenaKeys : null;
     if (!keys || !keys.length) return null;
-    const visionOk = prov === "google" || prov === "openrouter";
+    const visionOk = prov === "google" || prov === "openrouter"
+      || (prov === "arena" && /^(claude|gemini|gpt|muse|kimi|glm|qwen|minimax|mistral)/.test(model));
     if (hasImages && !visionOk) return null; // фото некому показать в этой модели — пусть ведёт цепочка
     return tryPool(tried, prov, keys, async function (key) {
       let r;
@@ -266,6 +356,9 @@ export async function onRequestPost(context) {
       } else if (prov === "groq") {
         r = await oaChat("https://api.groq.com/openai/v1/chat/completions", key, model,
           system, messages, temperature, false);
+      } else if (prov === "arena") {
+        const epKind = await arenaEndpointFor(model);
+        r = await arenaChat(key, model, epKind, system, messages, temperature, hasImages);
       } else {
         r = await oaChat("https://gen.pollinations.ai/v1/chat/completions", key, model,
           system, messages, temperature, false);

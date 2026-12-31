@@ -383,7 +383,7 @@
     .sheet-scrim[hidden]{display:none}
     .status.ok{color:#3ecf8e;border-color:rgba(62,207,142,.45)}
     #modelBtnName{max-width:36vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .model-sheet{position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--sheet);border-top:1px solid var(--line);border-radius:22px 22px 0 0;padding:10px 14px calc(14px + env(safe-area-inset-bottom));max-height:86vh;display:flex;flex-direction:column;box-shadow:0 -12px 40px rgba(0,0,0,.45)}
+    .model-sheet{position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--sheet);border-top:1px solid var(--line);border-radius:22px 22px 0 0;padding:10px 14px calc(14px + env(safe-area-inset-bottom));max-height:62vh;display:flex;flex-direction:column;box-shadow:0 -12px 40px rgba(0,0,0,.45)}
     .model-sheet[hidden]{display:none}
     .model-sheet:not([hidden]){animation:modelSheetIn .26s cubic-bezier(.22,.9,.28,1) both}
     @keyframes modelSheetIn{from{transform:translateY(36px);opacity:.4}to{transform:none;opacity:1}}
@@ -420,6 +420,23 @@
     .pchip[data-prov="max"]{background:#111;border:1px solid var(--line)}
     .pchip[data-prov="openmoss"]{background:#0e7a5f}
     .pchip-sm{width:22px;height:22px;border-radius:6px;font-size:11px}
+    .pchip.ico{background:transparent;border:0;width:24px;height:24px}
+    .pchip.ico svg{width:18px;height:18px;display:block}
+    .pchip-sm.ico{width:20px;height:20px}
+    .pchip-sm.ico svg{width:14px;height:14px}
+    .pchip[data-ico="openai"]{color:var(--text)}
+    .pchip[data-ico="anthropic"]{color:#d97757}
+    .pchip[data-ico="meta"]{color:#0082fb}
+    .pchip[data-ico="mistralai"]{color:#ff7000}
+    .pchip[data-ico="deepseek"]{color:#4d6bfe}
+    .pchip[data-ico="nvidia"]{color:#76b900}
+    .pchip[data-ico="qwen"]{color:#615ced}
+    .pchip[data-ico="kimi"]{color:var(--text)}
+    .pchip[data-ico="minimax"]{color:var(--text)}
+    .pchip[data-prov="zhipu"]{background:#2f5cff}
+    .pchip[data-prov="thinkingmachines"]{background:#111;border:1px solid var(--line)}
+    .pchip[data-prov="tencent"]{background:#1677ff}
+    .pchip[data-prov="arena"]{background:linear-gradient(135deg,#7b5cff,#14b8a6)}
     body.model-open{overflow:hidden}
     .plus-sheet{
       display:grid;grid-template-columns:repeat(4,1fr);gap:10px;
@@ -1989,7 +2006,7 @@
   <aside class="drawer" id="drawer" aria-label="Меню">
     <div class="drawer-head">
       <span class="logo-mark logo-sm" aria-hidden="true"></span>
-      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.2.2 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
+      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.3.0 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
       <button class="drawer-close" id="drawerClose" type="button" aria-label="Закрыть меню">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/><path d="m6.2 10.2 1.6 1.8-1.6 1.8"/></svg>
       </button>
@@ -2260,7 +2277,7 @@
 <div class="upd-back" id="updBack" hidden>
   <div class="upd" role="dialog" aria-modal="true" aria-labelledby="updTitle">
     <div class="upd-top">
-      <span class="drawer-ver" id="updVer">v1.2.2 Beta</span>
+      <span class="drawer-ver" id="updVer">v1.3.0 Beta</span>
       <button class="ss-close" id="updClose" type="button" aria-label="Закрыть">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
@@ -2851,43 +2868,97 @@
      сначала пробуется она (пул её ключей), при исчерпании — автоцепочка. */
   var YAMA_MODELS = {
     text: [
-      { name: "gemini-2.5-flash", ref: "google:gemini-2.5-flash", prov: "google", caps: ["vision", "files"] },
-      { name: "openai/gpt-oss-120b", ref: "groq:openai/gpt-oss-120b", prov: "groq", caps: ["files"] },
-      { name: "qwen/qwen3.8-27b", ref: "groq:qwen/qwen3.8-27b", prov: "groq", caps: ["files"] },
-      { name: "gemini-3.5-flash", ref: "google:gemini-3.5-flash", prov: "google", caps: ["vision", "files"] },
-      { name: "openai/gpt-oss-20b", ref: "groq:openai/gpt-oss-20b", prov: "groq", caps: ["files"] },
+      { name: "gemini-2.5-flash", ref: "google:gemini-2.5-flash", prov: "google", ico: "google", caps: ["vision", "files"] },
+      { name: "openai/gpt-oss-120b", ref: "groq:openai/gpt-oss-120b", prov: "groq", ico: "openai", caps: ["files"] },
+      { name: "qwen/qwen3.8-27b", ref: "groq:qwen/qwen3.8-27b", prov: "groq", ico: "qwen", caps: ["files"] },
+      { name: "arena-auto", ref: "arena:arena-auto", prov: "arena", caps: ["files"] },
+      { name: "claude-fable-5-2", ref: "arena:claude-fable-5-2", prov: "anthropic", ico: "anthropic", caps: ["vision", "files"] },
+      { name: "claude-opus-5-6", ref: "arena:claude-opus-5-6", prov: "anthropic", ico: "anthropic", caps: ["vision", "files"] },
+      { name: "gpt-6.3-astra", ref: "arena:gpt-6.3-astra", prov: "openai", ico: "openai", caps: ["vision", "files"] },
+      { name: "gemini-4-neon", ref: "arena:gemini-4-neon", prov: "google", ico: "google", caps: ["vision", "files"] },
+      { name: "claude-sonnet-5-6", ref: "arena:claude-sonnet-5-6", prov: "anthropic", ico: "anthropic", caps: ["vision", "files"] },
+      { name: "gpt-6.1-terra", ref: "arena:gpt-6.1-terra", prov: "openai", ico: "openai", caps: ["vision", "files"] },
+      { name: "muse-spark-1.3", ref: "arena:muse-spark-1.3", prov: "meta", ico: "meta", caps: ["vision", "files"] },
+      { name: "kimi-k3p1-pro", ref: "arena:kimi-k3p1-pro", prov: "moonshot", ico: "kimi", caps: ["vision", "files"] },
+      { name: "qwen4-max", ref: "arena:qwen4-max", prov: "qwen", ico: "qwen", caps: ["vision", "files"] },
+      { name: "glm-5p4", ref: "arena:glm-5p4", prov: "zhipu", caps: ["vision", "files"] },
+      { name: "minimax-m4", ref: "arena:minimax-m4", prov: "minimax", ico: "minimax", caps: ["vision", "files"] },
+      { name: "deepseek-v4p1-flash-1214", ref: "arena:deepseek-v4p1-flash-1214", prov: "deepseek", ico: "deepseek", caps: ["files"] },
+      { name: "claude-opus-5-5", ref: "arena:claude-opus-5-5", prov: "anthropic", ico: "anthropic", caps: ["vision", "files"] },
+      { name: "gpt-6.2-astra", ref: "arena:gpt-6.2-astra", prov: "openai", ico: "openai", caps: ["vision", "files"] },
+      { name: "gemini-4-carbon", ref: "arena:gemini-4-carbon", prov: "google", ico: "google", caps: ["vision", "files"] },
+      { name: "gemini-4-hydrogen", ref: "arena:gemini-4-hydrogen", prov: "google", ico: "google", caps: ["vision", "files"] },
+      { name: "claude-sonnet-5-5", ref: "arena:claude-sonnet-5-5", prov: "anthropic", ico: "anthropic", caps: ["vision", "files"] },
+      { name: "gpt-6.2-sol", ref: "arena:gpt-6.2-sol", prov: "openai", ico: "openai", caps: ["vision", "files"] },
+      { name: "gpt-6.1-sol", ref: "arena:gpt-6.1-sol", prov: "openai", ico: "openai", caps: ["vision", "files"] },
+      { name: "muse-ember-1.1", ref: "arena:muse-ember-1.1", prov: "meta", ico: "meta", caps: ["vision", "files"] },
+      { name: "glm-5p3", ref: "arena:glm-5p3", prov: "zhipu", caps: ["files"] },
+      { name: "minimax-m3p1-flash", ref: "arena:minimax-m3p1-flash", prov: "minimax", ico: "minimax", caps: ["vision", "files"] },
+      { name: "deepseek-v4p1-flash-1017", ref: "arena:deepseek-v4p1-flash-1017", prov: "deepseek", ico: "deepseek", caps: ["files"] },
+      { name: "claude-fable-5-1", ref: "arena:claude-fable-5-1", prov: "anthropic", ico: "anthropic", caps: ["vision", "files"] },
+      { name: "claude-opus-5", ref: "arena:claude-opus-5", prov: "anthropic", ico: "anthropic", caps: ["vision", "files"] },
+      { name: "gpt-6-sol", ref: "arena:gpt-6-sol", prov: "openai", ico: "openai", caps: ["vision", "files"] },
+      { name: "muse-ember-1.0", ref: "arena:muse-ember-1.0", prov: "meta", ico: "meta", caps: ["vision", "files"] },
+      { name: "gemini-helium", ref: "arena:gemini-helium", prov: "google", ico: "google", caps: ["vision", "files"] },
+      { name: "claude-sonnet-5", ref: "arena:claude-sonnet-5", prov: "anthropic", ico: "anthropic", caps: ["vision", "files"] },
+      { name: "minimax-m3", ref: "arena:minimax-m3", prov: "minimax", ico: "minimax", caps: ["vision", "files"] },
+      { name: "glm-5p3-flash", ref: "arena:glm-5p3-flash", prov: "zhipu", caps: ["files"] },
+      { name: "kimi-k3", ref: "arena:kimi-k3", prov: "moonshot", ico: "kimi", caps: ["vision", "files"] },
+      { name: "qwen3p8-max", ref: "arena:qwen3p8-max", prov: "qwen", ico: "qwen", caps: ["vision", "files"] },
+      { name: "claude-haiku-5-5", ref: "arena:claude-haiku-5-5", prov: "anthropic", ico: "anthropic", caps: ["vision", "files"] },
+      { name: "gpt-6-luna", ref: "arena:gpt-6-luna", prov: "openai", ico: "openai", caps: ["vision", "files"] },
+      { name: "muse-wonder-1.0", ref: "arena:muse-wonder-1.0", prov: "meta", ico: "meta", caps: ["vision", "files"] },
+      { name: "mistral-5-flash", ref: "arena:mistral-5-flash", prov: "mistral", ico: "mistralai", caps: ["vision", "files"] },
+      { name: "hy4-flash", ref: "arena:hy4-flash", prov: "tencent", caps: ["files"] },
+      { name: "inkling-2-small", ref: "arena:inkling-2-small", prov: "thinkingmachines", caps: ["files"] },
+      { name: "claude-haiku-4-5-20251001", ref: "arena:claude-haiku-4-5-20251001", prov: "anthropic", ico: "anthropic", caps: ["vision", "files"] },
+      { name: "gpt-6-astra", ref: "arena:gpt-6-astra", prov: "openai", ico: "openai", caps: ["vision", "files"] },
+      { name: "gemini-3.5-flash", ref: "google:gemini-3.5-flash", prov: "google", ico: "google", caps: ["vision", "files"] },
+      { name: "openai/gpt-oss-20b", ref: "groq:openai/gpt-oss-20b", prov: "groq", ico: "openai", caps: ["files"] },
       { name: "openrouter/free", ref: "openrouter:openrouter/free", prov: "openrouter", caps: ["files"] },
-      { name: "nvidia/nemotron-3-ultra-550b-a55b:free", ref: "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free", prov: "openrouter", caps: ["files"] },
-      { name: "nvidia/nemotron-3.5-super-vl:free", ref: "openrouter:nvidia/nemotron-3.5-super-vl:free", prov: "openrouter", caps: ["vision", "files"] },
-      { name: "openai/gpt-5.4", ref: "pollinations:openai/gpt-5.4", prov: "pollinations", caps: ["files"] },
-      { name: "moonshotai/kimi-k3.1-pro", ref: "pollinations:moonshotai/kimi-k3.1-pro", prov: "pollinations", caps: ["files"] },
-      { name: "gemma-4-31b-it", ref: "google:gemma-4-31b-it", prov: "google", caps: ["files"] },
+      { name: "nvidia/nemotron-3-ultra-550b-a55b:free", ref: "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free", prov: "openrouter", ico: "nvidia", caps: ["files"] },
+      { name: "nvidia/nemotron-3.5-super-vl:free", ref: "openrouter:nvidia/nemotron-3.5-super-vl:free", prov: "openrouter", ico: "nvidia", caps: ["vision", "files"] },
+      { name: "openai/gpt-5.4", ref: "pollinations:openai/gpt-5.4", prov: "pollinations", ico: "openai", caps: ["files"] },
+      { name: "moonshotai/kimi-k3.1-pro", ref: "pollinations:moonshotai/kimi-k3.1-pro", prov: "pollinations", ico: "kimi", caps: ["files"] },
+      { name: "gemma-4-31b-it", ref: "google:gemma-4-31b-it", prov: "google", ico: "google", caps: ["files"] },
       { name: "allam-2-7b", ref: "groq:allam-2-7b", prov: "groq", caps: ["files"] },
-      { name: "openai", ref: "pollinations:openai", prov: "pollinations", caps: ["files"] }
+      { name: "openai", ref: "pollinations:openai", prov: "pollinations", ico: "openai", caps: ["files"] }
     ],
     code: [
-      { name: "qwen/qwen3.8-27b", ref: "groq:qwen/qwen3.8-27b", prov: "groq", caps: ["files"] },
-      { name: "openai/gpt-5.3-codex", ref: "pollinations:openai/gpt-5.3-codex", prov: "pollinations", caps: ["files"] },
-      { name: "openai/gpt-oss-120b", ref: "groq:openai/gpt-oss-120b", prov: "groq", caps: ["files"] },
-      { name: "gemini-2.5-flash", ref: "google:gemini-2.5-flash", prov: "google", caps: ["vision", "files"] },
-      { name: "openai/gpt-oss-20b", ref: "groq:openai/gpt-oss-20b", prov: "groq", caps: ["files"] },
+      { name: "qwen/qwen3.8-27b", ref: "groq:qwen/qwen3.8-27b", prov: "groq", ico: "qwen", caps: ["files"] },
+      { name: "openai/gpt-5.3-codex", ref: "pollinations:openai/gpt-5.3-codex", prov: "pollinations", ico: "openai", caps: ["files"] },
+      { name: "openai/gpt-oss-120b", ref: "groq:openai/gpt-oss-120b", prov: "groq", ico: "openai", caps: ["files"] },
+      { name: "claude-sonnet-5-6", ref: "arena:claude-sonnet-5-6", prov: "anthropic", ico: "anthropic", caps: ["vision", "files"] },
+      { name: "claude-opus-5-6", ref: "arena:claude-opus-5-6", prov: "anthropic", ico: "anthropic", caps: ["vision", "files"] },
+      { name: "gpt-6.1-terra", ref: "arena:gpt-6.1-terra", prov: "openai", ico: "openai", caps: ["vision", "files"] },
+      { name: "gpt-6.3-astra", ref: "arena:gpt-6.3-astra", prov: "openai", ico: "openai", caps: ["vision", "files"] },
+      { name: "qwen4-max", ref: "arena:qwen4-max", prov: "qwen", ico: "qwen", caps: ["vision", "files"] },
+      { name: "kimi-k3p1-pro", ref: "arena:kimi-k3p1-pro", prov: "moonshot", ico: "kimi", caps: ["vision", "files"] },
+      { name: "claude-fable-5-2", ref: "arena:claude-fable-5-2", prov: "anthropic", ico: "anthropic", caps: ["vision", "files"] },
+      { name: "deepseek-v4p1-flash-1214", ref: "arena:deepseek-v4p1-flash-1214", prov: "deepseek", ico: "deepseek", caps: ["files"] },
+      { name: "glm-5p4", ref: "arena:glm-5p4", prov: "zhipu", caps: ["vision", "files"] },
+      { name: "minimax-m4", ref: "arena:minimax-m4", prov: "minimax", ico: "minimax", caps: ["vision", "files"] },
+      { name: "muse-spark-1.3", ref: "arena:muse-spark-1.3", prov: "meta", ico: "meta", caps: ["vision", "files"] },
+      { name: "gpt-6-sol", ref: "arena:gpt-6-sol", prov: "openai", ico: "openai", caps: ["vision", "files"] },
+      { name: "gemini-2.5-flash", ref: "google:gemini-2.5-flash", prov: "google", ico: "google", caps: ["vision", "files"] },
+      { name: "openai/gpt-oss-20b", ref: "groq:openai/gpt-oss-20b", prov: "groq", ico: "openai", caps: ["files"] },
       { name: "openrouter/free", ref: "openrouter:openrouter/free", prov: "openrouter", caps: ["files"] },
-      { name: "moonshotai/kimi-k3.1-pro", ref: "pollinations:moonshotai/kimi-k3.1-pro", prov: "pollinations", caps: ["files"] },
-      { name: "deepseek/deepseek-v4.1-flash-1017", ref: "pollinations:deepseek/deepseek-v4.1-flash-1017", prov: "pollinations", caps: ["files"] },
-      { name: "z-ai/glm-5.3:free", ref: "openrouter:z-ai/glm-5.3:free", prov: "openrouter", caps: ["files"] },
-      { name: "openai", ref: "pollinations:openai", prov: "pollinations", caps: ["files"] }
+      { name: "moonshotai/kimi-k3.1-pro", ref: "pollinations:moonshotai/kimi-k3.1-pro", prov: "pollinations", ico: "kimi", caps: ["files"] },
+      { name: "deepseek/deepseek-v4.1-flash-1017", ref: "pollinations:deepseek/deepseek-v4.1-flash-1017", prov: "pollinations", ico: "deepseek", caps: ["files"] },
+      { name: "z-ai/glm-5.3:free", ref: "openrouter:z-ai/glm-5.3:free", prov: "zhipu", caps: ["files"] },
+      { name: "openai", ref: "pollinations:openai", prov: "pollinations", ico: "openai", caps: ["files"] }
     ],
     image: [
       { name: "FLUX.1 Schnell", ref: "pollinations:black-forest-labs/flux.1-schnell", prov: "bfl", caps: ["image"] },
       { name: "FLUX.2 Klein 4B", ref: "pollinations:black-forest-labs/flux.2-klein-4b", prov: "bfl", caps: ["image"] },
-      { name: "MAI Image 2.7 Flash", ref: "pollinations:microsoft/mai-image-2.7-flash", prov: "microsoft", caps: ["image"] },
+      { name: "MAI Image 2.7 Flash", ref: "pollinations:microsoft/mai-image-2.7-flash", prov: "microsoft", ico: "microsoft", caps: ["image"] },
       { name: "FLUX.1.1 Pro", ref: "pollinations:black-forest-labs/flux.1.1-pro", prov: "bfl", caps: ["image"] },
       { name: "Z-Image Turbo", ref: "pollinations:tongyi-mai/z-image-turbo", prov: "tongyi", caps: ["image"] },
-      { name: "MAI Image 2.7", ref: "pollinations:microsoft/mai-image-2.7", prov: "microsoft", caps: ["image"] },
+      { name: "MAI Image 2.7", ref: "pollinations:microsoft/mai-image-2.7", prov: "microsoft", ico: "microsoft", caps: ["image"] },
       { name: "Moss Image", ref: "pollinations:openmoss/moss-image", prov: "openmoss", caps: ["image"] }
     ]
   };
-  var YAMA_PROV_LETTER = { google: "G", groq: "G", openrouter: "R", pollinations: "P", bfl: "B", microsoft: "M", tongyi: "Z", openmoss: "M", max: "M" };
+  var YAMA_PROV_LETTER = { google: "G", groq: "G", openrouter: "R", pollinations: "P", bfl: "B", microsoft: "M", tongyi: "Z", openmoss: "M", max: "M", zhipu: "Z", thinkingmachines: "T", tencent: "T", arena: "A", minimax: "M", anthropic: "A", meta: "M", mistralai: "M", deepseek: "D", nvidia: "N", qwen: "Q", kimi: "K", openai: "O" };
   var YAMA_CAP_ICO = {
     files: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/></svg>',
     vision: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
@@ -2927,17 +2998,43 @@
     var chip = document.getElementById("modelBtnChip");
     if (chip){
       var prov = modelProvOf(modelChoice);
-      chip.setAttribute("data-prov", prov);
-      chip.textContent = YAMA_PROV_LETTER[prov] || "?";
+      var ico = modelIcoOf(modelChoice);
+      chip.innerHTML = "";
+      if (ico && YAMA_ICONS[ico]){
+        chip.className = "pchip pchip-sm ico";
+        chip.setAttribute("data-ico", ico);
+        chip.removeAttribute("data-prov");
+        chip.innerHTML = YAMA_ICONS[ico];
+      } else {
+        chip.className = "pchip pchip-sm";
+        chip.setAttribute("data-prov", prov);
+        chip.removeAttribute("data-ico");
+        chip.textContent = YAMA_PROV_LETTER[prov] || "?";
+      }
     }
   }
   var modelTab = "text";
-  function provChipEl(prov){
+  var YAMA_ICONS = {"openai": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z\"/></svg>", "anthropic": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M17.3041 3.541h-3.6718l6.696 16.918H24Zm-10.6082 0L0 20.459h3.7442l1.3693-3.5527h7.0052l1.3693 3.5528h3.7442L10.5363 3.5409Zm-.3712 10.2232 2.2914-5.9456 2.2914 5.9456Z\"/></svg>", "meta": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M6.915 4.03c-1.968 0-3.683 1.28-4.871 3.113C.704 9.208 0 11.883 0 14.449c0 .706.07 1.369.21 1.973a6.624 6.624 0 0 0 .265.86 5.297 5.297 0 0 0 .371.761c.696 1.159 1.818 1.927 3.593 1.927 1.497 0 2.633-.671 3.965-2.444.76-1.012 1.144-1.626 2.663-4.32l.756-1.339.186-.325c.061.1.121.196.183.3l2.152 3.595c.724 1.21 1.665 2.556 2.47 3.314 1.046.987 1.992 1.22 3.06 1.22 1.075 0 1.876-.355 2.455-.843a3.743 3.743 0 0 0 .81-.973c.542-.939.861-2.127.861-3.745 0-2.72-.681-5.357-2.084-7.45-1.282-1.912-2.957-2.93-4.716-2.93-1.047 0-2.088.467-3.053 1.308-.652.57-1.257 1.29-1.82 2.05-.69-.875-1.335-1.547-1.958-2.056-1.182-.966-2.315-1.303-3.454-1.303zm10.16 2.053c1.147 0 2.188.758 2.992 1.999 1.132 1.748 1.647 4.195 1.647 6.4 0 1.548-.368 2.9-1.839 2.9-.58 0-1.027-.23-1.664-1.004-.496-.601-1.343-1.878-2.832-4.358l-.617-1.028a44.908 44.908 0 0 0-1.255-1.98c.07-.109.141-.224.211-.327 1.12-1.667 2.118-2.602 3.358-2.602zm-10.201.553c1.265 0 2.058.791 2.675 1.446.307.327.737.871 1.234 1.579l-1.02 1.566c-.757 1.163-1.882 3.017-2.837 4.338-1.191 1.649-1.81 1.817-2.486 1.817-.524 0-1.038-.237-1.383-.794-.263-.426-.464-1.13-.464-2.046 0-2.221.63-4.535 1.66-6.088.454-.687.964-1.226 1.533-1.533a2.264 2.264 0 0 1 1.088-.285z\"/></svg>", "mistralai": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M17.143 3.429v3.428h-3.429v3.429h-3.428V6.857H6.857V3.43H3.43v13.714H0v3.428h10.286v-3.428H6.857v-3.429h3.429v3.429h3.429v-3.429h3.428v3.429h-3.428v3.428H24v-3.428h-3.43V3.429z\"/></svg>", "deepseek": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M23.748 4.651c-.254-.124-.364.113-.512.233-.051.04-.094.09-.137.137-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.155-.708-.311-.955-.65-.172-.24-.219-.509-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.094.172.187.129.323-.082.28-.18.553-.266.833-.055.179-.137.218-.328.14a5.5 5.5 0 0 1-1.737-1.179c-.857-.828-1.631-1.743-2.597-2.46a12 12 0 0 0-.689-.47c-.985-.957.13-1.743.387-1.836.27-.098.094-.433-.778-.428-.872.003-1.67.295-2.687.685a3 3 0 0 1-.465.136 9.6 9.6 0 0 0-2.883-.101c-1.885.21-3.39 1.1-4.497 2.622C.082 8.776-.231 10.854.152 13.02c.403 2.284 1.568 4.175 3.36 5.653 1.857 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.132-.284 4.994-1.86.47.234.962.328 1.78.398.629.058 1.235-.031 1.705-.129.735-.155.684-.836.418-.961-2.155-1.004-1.682-.595-2.112-.926 1.095-1.295 2.768-3.598 3.284-6.733.05-.346.115-.834.108-1.114-.004-.171.035-.238.23-.257a4.2 4.2 0 0 0 1.545-.475c1.397-.763 1.96-2.016 2.093-3.517.02-.23-.004-.467-.247-.588M11.58 18.168c-2.088-1.642-3.101-2.183-3.52-2.16-.39.024-.32.472-.234.763.09.288.207.487.371.74.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.168-1.361-.801-2.5-1.86-3.301-3.306-.775-1.393-1.225-2.888-1.299-4.482-.02-.385.094-.522.477-.592a4.7 4.7 0 0 1 1.53-.038c2.131.311 3.946 1.264 5.467 2.774.868.86 1.525 1.887 2.202 2.89.72 1.066 1.494 2.082 2.48 2.915.348.291.626.513.892.677-.802.09-2.14.109-3.055-.615zm1.001-6.44a.306.306 0 0 1 .415-.287.3.3 0 0 1 .113.074.3.3 0 0 1 .086.214c0 .17-.136.307-.308.307a.303.303 0 0 1-.306-.307m3.11 1.596c-.2.081-.4.151-.591.16a1.25 1.25 0 0 1-.798-.254c-.274-.23-.47-.358-.551-.758a1.7 1.7 0 0 1 .015-.588c.07-.327-.007-.537-.238-.727-.188-.156-.426-.199-.689-.199a.6.6 0 0 1-.254-.078.253.253 0 0 1-.114-.358 1 1 0 0 1 .192-.21c.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.392.451.462.576.685.915.176.264.336.536.446.848.066.194-.02.353-.25.45\"/></svg>", "nvidia": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M8.948 8.798v-1.43a6.7 6.7 0 0 1 .424-.018c3.922-.124 6.493 3.374 6.493 3.374s-2.774 3.851-5.75 3.851c-.398 0-.787-.062-1.158-.185v-4.346c1.528.185 1.837.857 2.747 2.385l2.04-1.714s-1.492-1.952-4-1.952a6.016 6.016 0 0 0-.796.035m0-4.735v2.138l.424-.027c5.45-.185 9.01 4.47 9.01 4.47s-4.08 4.964-8.33 4.964c-.37 0-.733-.035-1.095-.097v1.325c.3.035.61.062.91.062 3.957 0 6.82-2.023 9.593-4.408.459.371 2.34 1.263 2.73 1.652-2.633 2.208-8.772 3.984-12.253 3.984-.335 0-.653-.018-.971-.053v1.864H24V4.063zm0 10.326v1.131c-3.657-.654-4.673-4.46-4.673-4.46s1.758-1.944 4.673-2.262v1.237H8.94c-1.528-.186-2.73 1.245-2.73 1.245s.68 2.412 2.739 3.11M2.456 10.9s2.164-3.197 6.5-3.533V6.201C4.153 6.59 0 10.653 0 10.653s2.35 6.802 8.948 7.42v-1.237c-4.84-.6-6.492-5.936-6.492-5.936z\"/></svg>", "qwen": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M19.92 2.826h-5.906c0-.251-.065-.503-.195-.727l-.791-1.37A1.454 1.454 0 0 0 11.768 0h-1.58a1.454 1.454 0 0 0-1.26.727L6.506 4.92a1.454 1.454 0 0 0 0 1.455l.791 1.37a1.454 1.454 0 0 0 1.26.727h11.361a1.454 1.454 0 0 0 1.26-.727l.791-1.37a1.454 1.454 0 0 0 0-1.455l-.791-1.37a1.454 1.454 0 0 0-1.26-.727ZM.398 9.906l2.952 5.115a1.454 1.454 0 0 0-.533.533l-.791 1.37a1.454 1.454 0 0 0 0 1.455l.791 1.37a1.454 1.454 0 0 0 1.26.727h4.84a1.454 1.454 0 0 0 1.26-.727l.791-1.37a1.454 1.454 0 0 0 0-1.455L5.287 7.085a1.454 1.454 0 0 0-1.26-.727h-1.58a1.454 1.454 0 0 0-1.26.727l-.791 1.37a1.454 1.454 0 0 0 0 1.455Zm15.894 13.368 2.952-5.115c.218.126.467.195.727.195h1.58a1.454 1.454 0 0 0 1.26-.727l.791-1.37a1.454 1.454 0 0 0 0-1.455L21.18 10.61a1.454 1.454 0 0 0-1.26-.727h-1.58a1.454 1.454 0 0 0-1.26.727l-5.681 9.839a1.454 1.454 0 0 0 0 1.455l.791 1.37a1.454 1.454 0 0 0 1.26.726h1.58a1.454 1.454 0 0 0 1.26-.726Z\"/></svg>", "kimi": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M21.765.351C22.998.351 24 1.353 24 2.586S22.998 4.82 21.765 4.82h-1.974c-.15 0-.26-.12-.26-.26V2.586A2.237 2.237 0 0 1 21.765.35M9.41 13.388l8.447-8.377c.16-.16.07-.471-.14-.471h-4.55s-.1.02-.14.06l-9.099 9.029c-.14.14-.35.02-.35-.21V4.81c0-.15-.1-.27-.221-.27H.22c-.12 0-.22.12-.22.27v18.57c0 .15.1.27.22.27h3.137c.12 0 .22-.12.22-.27v-3.79c0-.08.03-.16.08-.21l2.826-2.796c.07-.07.16-.08.241-.03l7.546 5.551a8.9 8.9 0 0 0 4.018 1.493c.12.01.23-.11.23-.27V19.76c0-.14-.08-.25-.19-.26a5.8 5.8 0 0 1-2.355-.942l-6.533-4.73c-.14-.09-.15-.32-.03-.441\"/></svg>", "minimax": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M11.43 3.92a.86.86 0 1 0-1.718 0v14.236a1.999 1.999 0 0 1-3.997 0V9.022a.86.86 0 1 0-1.718 0v3.87a1.999 1.999 0 0 1-3.997 0V11.49a.57.57 0 0 1 1.139 0v1.404a.86.86 0 0 0 1.719 0V9.022a1.999 1.999 0 0 1 3.997 0v9.134a.86.86 0 0 0 1.719 0V3.92a1.998 1.998 0 1 1 3.996 0v11.788a.57.57 0 1 1-1.139 0zm10.572 3.105a2 2 0 0 0-1.999 1.997v7.63a.86.86 0 0 1-1.718 0V3.923a1.999 1.999 0 0 0-3.997 0v16.16a.86.86 0 0 1-1.719 0V18.08a.57.57 0 1 0-1.138 0v2a1.998 1.998 0 0 0 3.996 0V3.92a.86.86 0 0 1 1.719 0v12.73a1.999 1.999 0 0 0 3.996 0V9.023a.86.86 0 1 1 1.72 0v6.686a.57.57 0 0 0 1.138 0V9.022a2 2 0 0 0-1.998-1.997\"/></svg>", "google": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"#4285F4\" d=\"M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z\"/><path fill=\"#34A853\" d=\"M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z\"/><path fill=\"#FBBC05\" d=\"M5.84 14.1c-.22-.66-.35-1.36-.35-2.1s.13-1.44.35-2.1V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l3.66-2.84z\"/><path fill=\"#EA4335\" d=\"M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z\"/></svg>", "microsoft": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"2\" y=\"2\" width=\"9\" height=\"9\" fill=\"#f25022\"/><rect x=\"13\" y=\"2\" width=\"9\" height=\"9\" fill=\"#7fba00\"/><rect x=\"2\" y=\"13\" width=\"9\" height=\"9\" fill=\"#00a4ef\"/><rect x=\"13\" y=\"13\" width=\"9\" height=\"9\" fill=\"#ffb900\"/></svg>"};
+  function provChipEl(prov, ico){
     var el = document.createElement("span");
-    el.className = "pchip";
-    el.setAttribute("data-prov", prov);
-    el.textContent = YAMA_PROV_LETTER[prov] || "?";
+    if (ico && YAMA_ICONS[ico]){
+      el.className = "pchip ico";
+      el.setAttribute("data-ico", ico);
+      el.innerHTML = YAMA_ICONS[ico];
+    } else {
+      el.className = "pchip";
+      el.setAttribute("data-prov", prov || ico || "?");
+      el.textContent = YAMA_PROV_LETTER[prov] || "?";
+    }
     return el;
+  }
+  function modelIcoOf(choice){
+    if (choice && choice.ico) return choice.ico;
+    var found = null;
+    ["text", "code", "image"].forEach(function(k){
+      (YAMA_MODELS[k] || []).forEach(function(m){ if (choice && m.ref === choice.ref) found = m.ico || null; });
+    });
+    return found;
   }
   function renderModelRows(){
     var wrap = document.getElementById("modelRows");
@@ -2955,7 +3052,7 @@
       var row = document.createElement("button");
       row.type = "button";
       row.className = "model-row" + (modelChoice.ref === m.ref ? " sel" : "");
-      row.appendChild(provChipEl(m.prov));
+      row.appendChild(provChipEl(m.prov, m.ico));
       var nm = document.createElement("span");
       nm.className = "model-row-name";
       nm.textContent = m.name;
@@ -2976,7 +3073,7 @@
         row.appendChild(ck);
       }
       row.addEventListener("click", function(){
-        modelChoice = { ref: m.ref, kind: modelTab, name: m.name, prov: m.prov };
+        modelChoice = { ref: m.ref, kind: modelTab, name: m.name, prov: m.prov, ico: m.ico || null };
         saveModelChoice(); paintModelBtn(); closeModelSheet();
       });
       wrap.appendChild(row);
@@ -3023,7 +3120,7 @@
     });
     var maxRow = document.getElementById("modelMaxRow");
     if (maxRow) maxRow.addEventListener("click", function(){
-      modelChoice = { ref: "auto", kind: "auto", name: "Max", prov: "max" };
+      modelChoice = { ref: "auto", kind: "auto", name: "Max", prov: "max", ico: null };
       saveModelChoice(); paintModelBtn(); closeModelSheet();
     });
     var sc = document.getElementById("modelScrim");
@@ -4590,9 +4687,23 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.2.2 Beta";
+  var YAMA_VERSION = "v1.3.0 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.3.0 Beta", date: "31.12.2026",
+    ru: {
+      "new": ["Настоящие логотипы ИИ в пикере и в строке ввода: Google, OpenAI, Anthropic, Meta, DeepSeek, Mistral, NVIDIA, Kimi, Qwen, Minimax и другие — вместо буквенных плиток", "Подключены ключи Arena: в списках теперь все модели платформы — Claude Fable/Opus/Sonnet/Haiku, GPT-6 Astra/Sol/Terra/Luna, Gemini 4, Muse Spark/Ember, GLM, Kimi, Qwen Max, DeepSeek, Minimax, Mistral, Tencent, Inkling и роутер arena-auto", "Шторка выбора модели стала компактнее — больше не почти на весь экран"],
+      "changed": ["Модели Arena платные (баланс ключей $50) и тратят его только когда выбраны явно; режим Max по-прежнему полностью бесплатный на пулах Groq/Google/OpenRouter/Pollinations"],
+      "fix": [],
+      "removed": []
+    },
+    en: {
+      "new": ["Real AI logos in the picker and the composer: Google, OpenAI, Anthropic, Meta, DeepSeek, Mistral, NVIDIA, Kimi, Qwen, Minimax and more — instead of letter tiles", "Arena keys connected: every platform model is now in the lists — Claude Fable/Opus/Sonnet/Haiku, GPT-6 Astra/Sol/Terra/Luna, Gemini 4, Muse Spark/Ember, GLM, Kimi, Qwen Max, DeepSeek, Minimax, Mistral, Tencent, Inkling and the arena-auto router", "The model sheet is more compact — no longer almost full-screen"],
+      "changed": ["Arena models are paid (the keys' $50 balance) and spend it only when explicitly picked; Max mode stays fully free on the Groq/Google/OpenRouter/Pollinations pools"],
+      "fix": [],
+      "removed": []
+    }
+  }, {
     version: "v1.2.2 Beta", date: "31.12.2026",
     ru: {
       "new": [],
@@ -5911,8 +6022,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v73";
-  var YAMA_BUILD_NUM = 73; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v74";
+  var YAMA_BUILD_NUM = 74; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
