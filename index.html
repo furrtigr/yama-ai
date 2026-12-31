@@ -211,7 +211,8 @@
     .composer-bar{display:flex;align-items:center;gap:4px;border-top:1px solid #3d3d3d;margin:3px -12px 0;padding:1px 6px 5px}
     .plus-btn{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--text);transition:background .15s ease}
     @media (hover:hover) and (pointer:fine){.plus-btn:hover{background:rgba(255,255,255,.07)}}
-    .plus-btn svg{width:23px;height:23px}
+    .plus-btn svg{width:23px;height:23px;transition:transform .32s cubic-bezier(.3,.7,.3,1)}
+    .plus-btn.open svg{transform:rotate(45deg)}
     .composer-bar .spacer{flex:1}
     .bar-icon{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--text);transition:background .15s ease}
     @media (hover:hover) and (pointer:fine){.bar-icon:hover{background:rgba(255,255,255,.07)}}
@@ -1474,46 +1475,69 @@
   }
   function clearTilesInline(){
     plusMenu.style.height = ""; plusMenu.style.marginTop = "";
-    plusMenu.style.opacity = ""; plusMenu.style.overflow = ""; plusMenu.style.transform = "";
+    plusMenu.style.opacity = ""; plusMenu.style.overflow = "";
+  }
+  function tilesSnapshot(){
+    var cs = getComputedStyle(plusMenu);
+    return {
+      h: plusMenu.hidden ? 0 : plusMenu.getBoundingClientRect().height,
+      m: plusMenu.hidden ? 0 : (parseFloat(cs.marginTop) || 0),
+      o: plusMenu.hidden ? 0 : (parseFloat(cs.opacity) || 0)
+    };
+  }
+  function cancelTileItems(){
+    $$("#plusMenu > .sheet-item").forEach(function(el){
+      if (el._tileAnim){ try { el._tileAnim.cancel(); } catch(e){} el._tileAnim = null; }
+    });
   }
   function setTiles(open, instant){
     tilesOpen = open;
     var btn = $("#plusBtn");
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    btn.classList.toggle("open", open);
     var wasHidden = plusMenu.hidden;
-    var startH = wasHidden ? 0 : plusMenu.getBoundingClientRect().height;
-    var startM = wasHidden ? 0 : (parseFloat(getComputedStyle(plusMenu).marginTop) || 0);
+    /* снимок ДО отмены анимации: прерывание на полпути продолжается с текущей высоты */
+    var cur = tilesSnapshot();
     if (tileAnim){ try { tileAnim.cancel(); } catch(e){} tileAnim = null; }
+    if (instant || motionReduced() || !plusMenu.animate){
+      cancelTileItems(); clearTilesInline(); plusMenu.hidden = !open; return;
+    }
     if (open){
-      btn.setAttribute("aria-expanded", "true");
-      if (instant || motionReduced() || !plusMenu.animate){
-        clearTilesInline(); plusMenu.hidden = false; return;
-      }
       clearTilesInline();
       plusMenu.hidden = false;
-      void plusMenu.offsetWidth;
       var targetH = plusMenu.getBoundingClientRect().height;
-      if (Math.abs(targetH - startH) < 1 && !wasHidden){ clearTilesInline(); return; }
-      var startOp = wasHidden ? 0 : Math.min(1, startH / Math.max(targetH, 1) + 0.15);
-      var deltaY = (targetH - startH) + (12 - startM);
+      var targetM = parseFloat(getComputedStyle(plusMenu).marginTop) || 12;
+      plusMenu.style.overflow = "hidden";
+      if (Math.abs(targetH - cur.h) < 1 && cur.o > .99 && !wasHidden){ clearTilesInline(); return; }
+      var dh = Math.max(targetH - cur.h, 0);
       var openAnim = plusMenu.animate([
-        { transform: "translateY(" + deltaY + "px)", opacity: startOp },
-        { transform: "translateY(0px)", opacity: 1 }
-      ], { duration: 340, easing: "cubic-bezier(.55,.15,.3,1)", fill: "forwards" });
+        { height: cur.h + "px", marginTop: cur.m + "px", opacity: cur.o },
+        { height: targetH + "px", marginTop: targetM + "px", opacity: 1 }
+      ], { duration: 200 + Math.min(180, dh * 1.5), easing: "cubic-bezier(.32,.72,.24,1)", fill: "forwards" });
       tileAnim = openAnim;
       openAnim.onfinish = function(){
         try { openAnim.cancel(); } catch(e){}
         if (tileAnim === openAnim){ clearTilesInline(); tileAnim = null; }
       };
-    } else {
-      btn.setAttribute("aria-expanded", "false");
-      if (wasHidden) return;
-      if (instant || motionReduced() || !plusMenu.animate){
-        clearTilesInline(); plusMenu.hidden = true; return;
+      /* плитки въезжают каскадом, когда панель разворачивается из закрытого состояния */
+      cancelTileItems();
+      if (wasHidden || cur.h < 8){
+        $$("#plusMenu > .sheet-item").forEach(function(el, i){
+          el._tileAnim = el.animate([
+            { opacity: 0, transform: "translateY(10px) scale(.96)" },
+            { opacity: 1, transform: "none" }
+          ], { duration: 300, delay: 40 + i * 45, easing: "cubic-bezier(.22,.9,.28,1)", fill: "backwards" });
+        });
       }
+    } else {
+      if (wasHidden) return;
+      clearTilesInline();
+      plusMenu.style.overflow = "hidden";
+      cancelTileItems();
       var closeAnim = plusMenu.animate([
-        { transform: "translateY(0px)", opacity: 1 },
-        { transform: "translateY(16px)", opacity: 0 }
-      ], { duration: 240, easing: "cubic-bezier(.55,.15,.3,1)", fill: "forwards" });
+        { height: cur.h + "px", marginTop: cur.m + "px", opacity: cur.o },
+        { height: "0px", marginTop: "0px", opacity: 0 }
+      ], { duration: 140 + Math.min(120, cur.h * 1.1), easing: "cubic-bezier(.4,.1,.6,1)", fill: "forwards" });
       tileAnim = closeAnim;
       closeAnim.onfinish = function(){
         try { closeAnim.cancel(); } catch(e){}
@@ -3663,7 +3687,7 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v45";
+  var YAMA_BUILD_SW = "yama-pwa-v46";
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
     var reloadingForUpdate = false;
