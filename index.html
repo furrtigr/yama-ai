@@ -450,6 +450,11 @@
       border-color:rgba(255,255,255,.08);
       box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 10px 26px rgba(0,0,0,.18);
     }
+    /* внутри листа тени не нужны: экономия перерисовки при переключении вкладок */
+    .sheet-panel .provider,.sheet-panel .control,.sheet-panel .note-card,.sheet-panel .switch-row{
+      box-shadow:none;
+    }
+    .sheet-panel .preset.active{box-shadow:none}
     .provider-badge{
       background:linear-gradient(180deg,#414141,#303030);
       box-shadow:inset 0 1px 0 rgba(255,255,255,.10);
@@ -755,9 +760,9 @@
     }
     .sheet-tab.active{background:#2f2f2f;color:var(--text)}
     .sheet-body{flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;padding:2px 18px 26px;border-top:1px solid rgba(255,255,255,.07)}
-    .sheet-panel{display:none}
-    .sheet-panel.active{display:block;animation:panelIn .18s ease}
-    @keyframes panelIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+    .sheet-panel{display:none;contain:layout style paint}
+    .sheet-panel.active{display:block;opacity:0;will-change:opacity}
+    .sheet-panel.active.shown{opacity:1;transition:opacity .16s ease-out;will-change:auto}
     .sheet-panel .screen{padding:0;max-width:none}
     .sheet-panel .screen-head{display:none}
     .sheet-panel .group-title{margin:20px 0 8px;font-size:11px;letter-spacing:.7px}
@@ -795,6 +800,40 @@
     }
     .seg button.active{background:#3a3a3a;color:var(--text);font-weight:600}
     .sheet-hint{margin:10px 2px 0;font-size:12px;line-height:1.5;color:var(--muted-2)}
+    .ava-wrap{position:relative;flex:0 0 auto;width:46px;height:46px;padding:0;border:0;background:none;cursor:pointer}
+    .ava-wrap .profile-ava{width:46px;height:46px}
+    .ava-pencil{
+      position:absolute;right:-3px;bottom:-3px;width:20px;height:20px;border-radius:50%;
+      display:grid;place-items:center;background:#ececec;color:#1b1b1b;box-shadow:0 2px 6px rgba(0,0,0,.4);
+    }
+    .ava-pencil svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+
+    .sheet-field{display:block;margin:0 0 10px}
+    .sheet-field > span{display:block;margin:0 0 7px;font-size:12.5px;font-weight:600;color:var(--text)}
+    .sheet-field .field{width:100%;box-sizing:border-box}
+    .sheet-field textarea.field{min-height:96px;resize:none;line-height:1.45;padding:12px 14px}
+
+    .crop-back{position:fixed;inset:0;z-index:99;display:grid;place-items:center;padding:18px;background:rgba(0,0,0,.66)}
+    .crop-back[hidden]{display:none}
+    .crop-box{
+      width:100%;max-width:360px;padding:20px 18px 16px;border-radius:22px;background:#272727;
+      border:1px solid rgba(255,255,255,.1);box-shadow:0 30px 70px rgba(0,0,0,.6);
+      animation:modalIn .18s ease;
+    }
+    .crop-box h3{margin:0 0 6px;font-family:Georgia,"Times New Roman",Times,serif;font-weight:400;font-size:23px;color:var(--text)}
+    .crop-sub{margin:0 0 14px;font-size:12.5px;line-height:1.45;color:var(--muted-2)}
+    .crop-stage{
+      position:relative;width:100%;aspect-ratio:1/1;max-height:56vh;margin:0 auto 12px;
+      border-radius:18px;background:#1b1b1b;overflow:hidden;touch-action:none;cursor:grab;
+    }
+    .crop-stage img{position:absolute;left:50%;top:50%;transform-origin:center;user-select:none;-webkit-user-drag:none;will-change:transform}
+    .crop-ring{
+      position:absolute;left:50%;top:50%;width:78%;height:78%;transform:translate(-50%,-50%);
+      border-radius:50%;box-shadow:0 0 0 9999px rgba(0,0,0,.55);border:1.5px solid rgba(255,255,255,.85);
+      pointer-events:none;
+    }
+    .crop-actions{display:flex;flex-direction:column;gap:8px}
+    .crop-actions .modal-btn{margin-top:0}
     .sw-ico{flex:0 0 auto;width:20px;height:20px;display:grid;place-items:center;color:var(--muted)}
     .sw-ico svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
     .sheet-panel .switch-row{gap:12px;padding:12px 14px;border-radius:15px;margin-bottom:8px}
@@ -977,11 +1016,6 @@
           <span class="switch"><input type="checkbox" id="swEnter"><i></i></span>
         </label>
 
-        <div class="group-title" data-i18n="g.memory">Что Яма знает обо мне</div>
-        <input class="field" id="memName" type="text" placeholder="Имя" data-i18n-ph="m.name" autocomplete="off">
-        <input class="field" id="memTopics" type="text" placeholder="Любимые темы: технологии, спорт, игры…" data-i18n-ph="m.topics" autocomplete="off">
-        <textarea class="field" id="memBan" placeholder="Не предлагать: …" data-i18n-ph="m.ban"></textarea>
-
         <div class="group-title" data-i18n="g.app">Приложение</div>
         <button class="install-wide" data-install type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg>
@@ -1135,15 +1169,30 @@
       <div class="sheet-panel active" id="tab-general" role="tabpanel">
         <div class="sheet-sec" data-i18n="sec.profile">Профиль</div>
         <div class="sheet-card">
-          <span class="profile-ava" id="profileAvaBig">Y</span>
+          <button class="ava-wrap" id="avatarPick" type="button" aria-label="Сменить фото профиля">
+            <span class="profile-ava" id="profileAvaBig">Y</span>
+            <span class="ava-pencil" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Z"/><path d="M13.5 6.5l3 3"/></svg>
+            </span>
+          </button>
           <div class="sheet-card-meta">
             <strong id="profileNameBig">Мой Yama Ai</strong>
             <span id="profileNote" data-i18n="profile.note">Локальная фотография. Аккаунта нет — данные живут только на этом устройстве.</span>
           </div>
           <button class="sheet-btn" id="avatarClear" type="button" hidden data-i18n="btn.clear">Убрать</button>
-          <button class="sheet-btn solid" id="avatarPick" type="button" data-i18n="btn.photo">Фото</button>
         </div>
         <input type="file" id="avatarInput" accept="image/*" hidden>
+
+        <div class="sheet-sec" data-i18n="sec.about">О тебе</div>
+        <label class="sheet-field">
+          <span data-i18n="about.name">Имя</span>
+          <input class="field" id="memName" type="text" placeholder="Имя" data-i18n-ph="m.name" autocomplete="off">
+        </label>
+        <label class="sheet-field">
+          <span data-i18n="about.me">О себе</span>
+          <textarea class="field" id="memAbout" placeholder="Чем занимаешься, любимые темы, чего не предлагать…" data-i18n-ph="m.about"></textarea>
+        </label>
+        <p class="sheet-hint" data-i18n="about.hint">Яма прочитает это, когда подключим модели, — и будет учитывать в каждом ответе.</p>
 
         <div class="sheet-sec" data-i18n="sec.lang">Язык интерфейса</div>
         <div class="seg" id="langSeg">
@@ -1154,6 +1203,23 @@
       </div>
       <div class="sheet-panel" id="tab-usage" role="tabpanel"></div>
       <div class="sheet-panel" id="tab-tune" role="tabpanel"></div>
+    </div>
+  </div>
+</div>
+
+<!-- обрезка фото профиля -->
+<div class="crop-back" id="cropBack" hidden>
+  <div class="crop-box" role="dialog" aria-modal="true" aria-label="Фото профиля">
+    <h3 data-i18n="crop.title">Фото профиля</h3>
+    <p class="crop-sub" data-i18n="crop.sub">Двигай фото пальцем и подгони масштаб — в круге видно, как будет выглядеть аватар.</p>
+    <div class="crop-stage" id="cropStage">
+      <img id="cropImg" alt="">
+      <div class="crop-ring" aria-hidden="true"></div>
+    </div>
+    <input type="range" id="cropZoom" min="1" max="3" step="0.01" value="1" aria-label="Масштаб">
+    <div class="crop-actions">
+      <button class="modal-btn" id="cropDone" type="button" data-i18n="crop.done">Готово</button>
+      <button class="modal-btn ghost" id="cropCancel" type="button" data-i18n="modal.cancel">Отмена</button>
     </div>
   </div>
 </div>
@@ -1800,11 +1866,18 @@
     sheetTabs.forEach(function(b){
       var on = b.getAttribute("data-tab") === name;
       b.classList.toggle("active", on);
-      if (on) { try { b.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" }); } catch(e){} }
+      if (on) { try { b.scrollIntoView({ inline: "center", block: "nearest" }); } catch(e){} }
     });
-    $$(".sheet-panel").forEach(function(pnl){ pnl.classList.toggle("active", pnl.id === "tab-" + name); });
+    var next = document.getElementById("tab-" + name);
+    $$(".sheet-panel").forEach(function(pnl){
+      var on = pnl === next;
+      pnl.classList.remove("shown");
+      pnl.classList.toggle("active", on);
+    });
     mountTab(name);
     sheetBody.scrollTop = 0;
+    /* отдельным кадром включаем прозрачность — без рывка layout */
+    if (next) requestAnimationFrame(function(){ requestAnimationFrame(function(){ next.classList.add("shown"); }); });
   }
   var sheetFromDrawer = false;
   function openSettings(tab){
@@ -1815,8 +1888,11 @@
     closeDrawer();
     settingsSheet.hidden = false;
     sheetPanel.style.transform = "";
+    /* тяжёлые вкладки монтируем заранее, чтобы первое переключение не дёргалось */
+    setTimeout(function(){ mountTab("usage"); mountTab("tune"); }, 140);
   }
   function closeSettings(){
+    if (typeof saveSettings === "function") saveSettings();
     settingsSheet.hidden = true;
     sheetPanel.style.transform = "";
     sheetPanel.classList.remove("dragging", "settling");
@@ -1890,7 +1966,97 @@
     var clr = $("#avatarClear");
     if (clr) clr.hidden = !ava;
   }
+  /* ---- обрезка фото профиля в круг ---- */
+  var cropBack = $("#cropBack"), cropStage = $("#cropStage"), cropImg = $("#cropImg"), cropZoom = $("#cropZoom");
+  var cropSrc = null, cropBase = 1, cropZoomV = 1, cropDX = 0, cropDY = 0, cropS = 280;
+
+  var CROP_RING = 0.78;   /* доля сцены, которую занимает круг */
+  function cropD(){ return (cropStage.clientWidth || cropS) * CROP_RING; }
+  function cropApply(){
+    if (!cropSrc) return;
+    cropS = cropStage.clientWidth || cropS;
+    var scale = cropBase * cropZoomV;
+    var D = cropD();
+    var maxX = Math.max(0, (cropSrc.width * scale - D) / 2);
+    var maxY = Math.max(0, (cropSrc.height * scale - D) / 2);
+    cropDX = Math.max(-maxX, Math.min(maxX, cropDX));
+    cropDY = Math.max(-maxY, Math.min(maxY, cropDY));
+    cropImg.style.width = Math.round(cropSrc.width * scale) + "px";
+    cropImg.style.height = Math.round(cropSrc.height * scale) + "px";
+    cropImg.style.transform = "translate(-50%,-50%) translate(" + cropDX + "px," + cropDY + "px)";
+  }
+  function openCrop(dataUrl){
+    var img = new Image();
+    img.onload = function(){
+      cropSrc = img;
+      cropS = cropStage.clientWidth || 280;
+      var D0 = cropS * 0.78;
+      cropBase = Math.max(D0 / img.width, D0 / img.height);
+      cropZoomV = 1; cropDX = 0; cropDY = 0;
+      cropZoom.value = 1;
+      cropImg.src = dataUrl;
+      cropBack.hidden = false;
+      requestAnimationFrame(cropApply);
+    };
+    img.src = dataUrl;
+  }
+  function closeCrop(){
+    cropBack.hidden = true;
+    cropImg.removeAttribute("src");
+    cropSrc = null;
+  }
+  var cropDrag = null;
+  cropStage.addEventListener("pointerdown", function(e){
+    if (!cropSrc) return;
+    cropDrag = { x: e.clientX, y: e.clientY, dx: cropDX, dy: cropDY };
+    try { cropStage.setPointerCapture(e.pointerId); } catch(err){}
+  });
+  cropStage.addEventListener("pointermove", function(e){
+    if (!cropDrag) return;
+    cropDX = cropDrag.dx + (e.clientX - cropDrag.x);
+    cropDY = cropDrag.dy + (e.clientY - cropDrag.y);
+    cropApply();
+  });
+  function cropRelease(){ cropDrag = null; }
+  cropStage.addEventListener("pointerup", cropRelease);
+  cropStage.addEventListener("pointercancel", cropRelease);
+  cropZoom.addEventListener("input", function(){ cropZoomV = parseFloat(cropZoom.value) || 1; cropApply(); });
+  $("#cropCancel").addEventListener("click", closeCrop);
+  cropBack.addEventListener("click", function(e){ if (e.target === cropBack) closeCrop(); });
+  $("#cropDone").addEventListener("click", function(){
+    if (!cropSrc) { closeCrop(); return; }
+    var size = 256, D = cropD();
+    var c = document.createElement("canvas");
+    c.width = size; c.height = size;
+    var ctx = c.getContext("2d");
+    ctx.fillStyle = "#212121";
+    ctx.fillRect(0, 0, size, size);
+    var k = size / D, scale = cropBase * cropZoomV;
+    ctx.translate(size / 2, size / 2);
+    ctx.scale(k, k);
+    ctx.translate(cropDX, cropDY);
+    ctx.scale(scale, scale);
+    ctx.drawImage(cropSrc, -cropSrc.width / 2, -cropSrc.height / 2);
+    profile.avatar = c.toDataURL("image/jpeg", 0.9);
+    try { localStorage.setItem(LS_PROFILE, JSON.stringify(profile)); } catch(e){}
+    closeCrop();
+    paintProfile();
+  });
+
   $("#avatarPick").addEventListener("click", function(){ $("#avatarInput").click(); });
+  /* имя и «о себе» сохраняются сами, с небольшой задержкой */
+  (function bindAbout(){
+    ["memName", "memAbout"].forEach(function(id){
+      var el = document.getElementById(id);
+      if (!el) return;
+      var tmr = null;
+      el.addEventListener("input", function(){
+        clearTimeout(tmr);
+        tmr = setTimeout(function(){ saveSettings(); paintProfile(); }, 300);
+      });
+      el.addEventListener("blur", function(){ clearTimeout(tmr); saveSettings(); paintProfile(); });
+    });
+  })();
   $("#avatarClear").addEventListener("click", function(){
     profile.avatar = "";
     try { localStorage.setItem(LS_PROFILE, JSON.stringify(profile)); } catch(e){}
@@ -1900,21 +2066,9 @@
     var file = this.files && this.files[0];
     this.value = "";
     if (!file) return;
-    var url = URL.createObjectURL(file);
-    var img = new Image();
-    img.onload = function(){
-      var size = 256, c = document.createElement("canvas");
-      c.width = size; c.height = size;
-      var ctx = c.getContext("2d");
-      var side = Math.min(img.width, img.height);
-      ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
-      profile.avatar = c.toDataURL("image/jpeg", 0.86);
-      try { localStorage.setItem(LS_PROFILE, JSON.stringify(profile)); } catch(e){}
-      URL.revokeObjectURL(url);
-      paintProfile();
-    };
-    img.onerror = function(){ URL.revokeObjectURL(url); };
-    img.src = url;
+    var reader = new FileReader();
+    reader.onload = function(){ openCrop(String(reader.result)); };
+    reader.readAsDataURL(file);
   });
 
   /* ---------- язык интерфейса ---------- */
@@ -1933,6 +2087,14 @@
       "btn.close": "Закрыть",
       "profile.note": "Локальная фотография. Аккаунта нет — данные живут только на этом устройстве.",
       "profile.settings": "Настройки",
+      "sec.about": "О тебе",
+      "about.name": "Имя",
+      "about.me": "О себе",
+      "about.hint": "Яма прочитает это, когда подключим модели, — и будет учитывать в каждом ответе.",
+      "m.about": "Чем занимаешься, любимые темы, чего не предлагать…",
+      "crop.title": "Фото профиля",
+      "crop.sub": "Двигай фото пальцем и подгони масштаб — в круге видно, как будет выглядеть аватар.",
+      "crop.done": "Готово",
       "lang.hint": "Яма отвечает на языке, на котором ты пишешь. Этот выбор меняет только интерфейс.",
       "nav.search": "Поиск",
       "nav.models": "Мозги и лимиты",
@@ -1981,6 +2143,14 @@
       "btn.close": "Close",
       "profile.note": "A local photo. There is no account — everything stays on this device.",
       "profile.settings": "Settings",
+      "sec.about": "About you",
+      "about.name": "Name",
+      "about.me": "About me",
+      "about.hint": "Yama will read this once models are connected and keep it in mind in every answer.",
+      "m.about": "What you do, favourite topics, what never to suggest…",
+      "crop.title": "Profile photo",
+      "crop.sub": "Drag the photo and adjust the zoom — the circle shows how your avatar will look.",
+      "crop.done": "Done",
       "lang.hint": "Yama replies in the language you write in. This choice only changes the interface.",
       "nav.search": "Search",
       "nav.models": "Brains & limits",
@@ -2774,6 +2944,7 @@
     var w = v < 34 ? words[0] : (v < 67 ? words[1] : words[2]);
     out.textContent = w + " · " + v + "%";
   }
+  function fieldVal(id){ var el = document.getElementById(id); return el ? el.value : ""; }
   function saveSettings(){
     try {
       var act = document.querySelector(".preset.active");
@@ -2784,9 +2955,8 @@
         search: swS ? swS.checked : true,
         voice: swV ? swV.checked : false,
         enter: swE ? swE.checked : enterToSend,
-        name: document.getElementById("memName").value,
-        topics: document.getElementById("memTopics").value,
-        ban: document.getElementById("memBan").value
+        name: fieldVal("memName"),
+        about: fieldVal("memAbout")
       }));
     } catch(e){}
   }
@@ -2811,9 +2981,12 @@
       if (typeof s.enter === "boolean"){ swE.checked = s.enter; enterToSend = s.enter; }
       else swE.checked = enterToSend;
     }
-    if (typeof s.name === "string") document.getElementById("memName").value = s.name;
-    if (typeof s.topics === "string") document.getElementById("memTopics").value = s.topics;
-    if (typeof s.ban === "string") document.getElementById("memBan").value = s.ban;
+    if (typeof s.name === "string" && document.getElementById("memName")) document.getElementById("memName").value = s.name;
+    if (typeof s.about === "string" && document.getElementById("memAbout")) document.getElementById("memAbout").value = s.about;
+    /* старые поля из прошлой версии: подтягиваем в «О себе», чтобы ничего не потерялось */
+    if (!s.about && (s.topics || s.ban) && document.getElementById("memAbout")){
+      document.getElementById("memAbout").value = [s.topics, s.ban].filter(Boolean).join(". ");
+    }
   }
   loadSettings();
   ranges.forEach(function(r){
