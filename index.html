@@ -391,7 +391,9 @@
       .hero-rule{display:none}
     }
     @supports ((-webkit-background-clip:text) or (background-clip:text)){
-      .chat-empty h1, .chat-empty h1 .gw{
+      /* градиент только на анимируемых словах: клип градиента на родителе + transform детей
+         даёт в Chrome призрак текста (вторая копия на исходной позиции) */
+      .chat-empty h1 .gw{
         background:linear-gradient(180deg,#ffffff 0%,#e9e9e9 48%,#a8a8a8 100%);
         -webkit-background-clip:text;background-clip:text;color:transparent;
       }
@@ -3577,7 +3579,7 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v40";
+  var YAMA_BUILD_SW = "yama-pwa-v41";
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
     var reloadingForUpdate = false;
