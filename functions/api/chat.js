@@ -188,7 +188,7 @@ async function geminiChat(key, model, system, messages, temperature) {
       const url = bingCleanUrl(m[1].replace(/&amp;/g, "&"));
       const after = ch.slice(ch.indexOf("</h2>") + 5);
       const pm = after.match(/<p[^>]*>([\s\S]*?)<\/p>/i);
-      const snippet = pm ? stripTags(pm[1]).slice(0, 300) : "";
+      const snippet = pm ? stripTags(pm[1]).slice(0, 380) : "";
       if (title && url) out.push({ title: title, url: url, snippet: snippet });
     }
     return out;
@@ -207,7 +207,7 @@ async function geminiChat(key, model, system, messages, temperature) {
     const re = /<a[^>]*href="([^"]+)"[^>]*class='result-link'[^>]*>([\s\S]*?)<\/a>|<a[^>]*class='result-link'[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
     while ((m = re.exec(html)) && links.length < 8) links.push({ url: ddgCleanUrl(m[1] || m[3]), title: stripTags(m[2] || m[4]) });
     const sre = /class='result-snippet'[^>]*>([\s\S]*?)<\/td>/gi;
-    while ((m = sre.exec(html))) snips.push(stripTags(m[1]).slice(0, 300));
+    while ((m = sre.exec(html))) snips.push(stripTags(m[1]).slice(0, 380));
     const out = [];
     links.forEach(function (l, i) { if (l.title && l.url) out.push({ title: l.title, url: l.url, snippet: snips[i] || "" }); });
     return out;
@@ -218,7 +218,7 @@ async function geminiChat(key, model, system, messages, temperature) {
     const re = /<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
     while ((m = re.exec(html)) && links.length < 8) links.push({ url: ddgCleanUrl(m[1]), title: stripTags(m[2]) });
     const sre = /class="result__snippet"[^>]*>([\s\S]*?)<\/a>/gi;
-    while ((m = sre.exec(html))) snips.push(stripTags(m[1]).slice(0, 300));
+    while ((m = sre.exec(html))) snips.push(stripTags(m[1]).slice(0, 380));
     const out = [];
     links.forEach(function (l, i) { if (l.title && l.url) out.push({ title: l.title, url: l.url, snippet: snips[i] || "" }); });
     return out;
@@ -229,10 +229,33 @@ async function geminiChat(key, model, system, messages, temperature) {
     const re = /<a[^>]*href="(https?:\/\/[^"]+)"[^>]*class="[^"]*result-header[^"]*"[^>]*>([\s\S]*?)<\/a>/gi;
     while ((m = re.exec(html)) && links.length < 8) links.push({ url: m[1], title: stripTags(m[2]) });
     const sre = /<div class="snippet[^"]*"[^>]*>([\s\S]*?)<\/div>/gi;
-    while ((m = sre.exec(html))) snips.push(stripTags(m[1]).slice(0, 300));
+    while ((m = sre.exec(html))) snips.push(stripTags(m[1]).slice(0, 380));
     const out = [];
     links.forEach(function (l, i) { if (l.title && l.url) out.push({ title: l.title, url: l.url, snippet: snips[i] || "" }); });
     return out;
+  }
+  // Запрос для поиска: первое предложение без вопросительных/служебных слов,
+  // временные слова (сегодня/завтра/today) — в конец: иначе Bing тянет новости
+  // вместо фактов ("сегодня курс доллара" → новостные порталы, проверено вживую).
+  const SEARCH_STOPWORDS = new Set([
+    "какой", "какая", "какое", "какие", "каков", "сколько", "что", "кто", "где", "когда", "почему", "зачем", "как",
+    "назови", "назвать", "укажи", "указать", "ответь", "ответить", "скажи", "сказать", "расскажи", "цифру", "число",
+    "источник", "источники", "слово", "значение", "пожалуйста", "мне", "можно", "ли", "это",
+    "what", "which", "who", "where", "when", "why", "how", "much", "many", "tell", "give", "name", "say",
+    "please", "the", "a", "an", "me", "you", "can", "could", "is", "are", "was", "were", "does", "do"
+  ]);
+  const SEARCH_TEMPORAL = new Set(["сегодня", "завтра", "вчера", "сейчас", "today", "tomorrow", "yesterday", "now", "tonight"]);
+  function cleanQuery(text) {
+    const first = String(text || "").split(/[.?!\n]/).map(function (x) { return x.trim(); }).filter(Boolean)[0] || String(text || "");
+    const words = first.toLowerCase().match(/[a-zа-яё0-9][a-zа-яё0-9-]*/gi) || [];
+    const content = [], temporal = [];
+    words.forEach(function (w) {
+      if (SEARCH_STOPWORDS.has(w)) return;
+      if (SEARCH_TEMPORAL.has(w)) temporal.push(w);
+      else content.push(w);
+    });
+    const joined = content.concat(temporal).slice(0, 12).join(" ");
+    return joined || first.slice(0, 200);
   }
   async function webSearch(query) {
     const q = encodeURIComponent(String(query || "").slice(0, 200));
@@ -327,7 +350,7 @@ export async function onRequestPost(context) {
       if (messages[mi].role !== "assistant") { lastUser = messages[mi]; break; }
     }
     if (lastUser && needsSearch(lastUser.content)) {
-      const found = await webSearch(lastUser.content);
+      const found = await webSearch(cleanQuery(lastUser.content));
       if (found.length) {
         searchCount = found.length;
         const block = found.map(function (r, i) {
