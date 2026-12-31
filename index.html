@@ -178,10 +178,10 @@
     .switch-row .sw-text span{display:block;color:var(--muted);font-size:12px;margin-top:2px;line-height:1.45}
     .switch{position:relative;width:50px;height:30px;flex:0 0 auto}
     .switch input{opacity:0;width:100%;height:100%;position:absolute;margin:0;cursor:pointer;z-index:2}
-    .switch i{position:absolute;inset:0;border-radius:99px;background:#4a4a4a;transition:background .2s ease}
-    .switch i::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#d8d8d8;transition:all .2s ease}
-    .switch input:checked + i{background:#ececec}
-    .switch input:checked + i::after{transform:translateX(20px);background:#171717}
+    .switch i{position:absolute;inset:0;border-radius:99px;background:transparent;border:1.5px solid rgba(255,255,255,.3);transition:background .18s ease,border-color .18s ease}
+    .switch i::after{content:"";position:absolute;top:50%;left:4px;margin-top:-11px;width:22px;height:22px;border-radius:50%;background:#8f8f8f;transition:transform .18s ease,background .18s ease}
+    .switch input:checked + i{background:#fff;border-color:#fff}
+    .switch input:checked + i::after{transform:translateX(20px);background:#141414}
     .field{width:100%;background:var(--panel);border:1px solid var(--line-soft);border-radius:16px;color:var(--text);font:inherit;font-size:16px;padding:13px 15px;margin-bottom:10px;outline:none}
     .field:focus{border-color:#555}
     .field::placeholder{color:var(--muted-2)}
@@ -472,7 +472,7 @@
       border:1px solid rgba(0,0,0,.25);box-shadow:0 2px 8px rgba(0,0,0,.45);cursor:pointer;
     }
     .switch i{box-shadow:inset 0 1px 3px rgba(0,0,0,.35)}
-    .switch input:checked + i{background:linear-gradient(180deg,#ffffff,#d9d9d9)}
+    .switch input:checked + i{background:#ffffff}
     .install-wide{box-shadow:0 12px 28px rgba(255,255,255,.10);transition:transform .15s ease,box-shadow .2s ease}
     .install-wide:hover{transform:translateY(-1px);box-shadow:0 16px 34px rgba(255,255,255,.14)}
     .voice-wrap{
@@ -595,14 +595,14 @@
     .side-row{display:flex;align-items:center;border-radius:12px;transition:background .15s ease}
     @media (hover:hover) and (pointer:fine){.side-row:hover{background:rgba(255,255,255,.05)}}
     .side-row.current{background:rgba(255,255,255,.10)}
-    .side-ico{flex:0 0 auto;width:20px;height:20px;margin-left:11px;display:grid;place-items:center;color:var(--muted-2)}
+    .side-ico{flex:0 0 auto;width:16px;height:20px;margin-left:10px;display:grid;place-items:center;color:var(--muted-2)}
     .side-row.current .side-ico{color:var(--text)}
     .side-ico svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
     .side-ico .st-dot{width:9px;height:9px;border-radius:50%;background:#fff;animation:dotPulse 1.05s ease-in-out infinite}
     .side-ico .st-check{width:16px;height:16px;color:#4f9dff;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
     .side-ico.is-done{color:#4f9dff}
     .side-open{
-      flex:1 1 auto;min-width:0;text-align:left;padding:12px 6px 12px 11px;
+      flex:1 1 auto;min-width:0;text-align:left;padding:12px 6px 12px 9px;
       border:0;background:none;font:inherit;font-size:15.5px;color:var(--text);
       white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;
     }
@@ -725,7 +725,7 @@
     .sheet-back{position:fixed;inset:0;z-index:95;display:flex;align-items:flex-end;background:rgba(0,0,0,.5)}
     .sheet-back[hidden]{display:none}
     .sheet{
-      width:100%;max-height:calc(100dvh - 40px);display:flex;flex-direction:column;
+      width:100%;height:min(92dvh, 780px);display:flex;flex-direction:column;
       background:#232323;border-radius:22px 22px 0 0;border-top:1px solid rgba(255,255,255,.09);
       box-shadow:0 -22px 60px rgba(0,0,0,.6);
       animation:sheetUp .26s cubic-bezier(.22,.9,.28,1);
@@ -749,8 +749,8 @@
     }
     .sheet-tabs::-webkit-scrollbar{display:none}
     .sheet-tab{
-      flex:0 0 auto;height:44px;padding:0 16px;border:0;border-radius:13px;background:none;
-      color:var(--muted);font:inherit;font-size:15px;font-weight:500;cursor:pointer;white-space:nowrap;
+      flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 14px;border:0;border-radius:13px;background:none;
+      color:var(--muted);font:inherit;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap;
       transition:background .15s ease,color .15s ease;
     }
     .sheet-tab.active{background:#2f2f2f;color:var(--text)}
@@ -760,8 +760,19 @@
     @keyframes panelIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
     .sheet-panel .screen{padding:0;max-width:none}
     .sheet-panel .screen-head{display:none}
+    .sheet-panel .group-title{margin:20px 0 8px;font-size:11px;letter-spacing:.7px}
+    .sheet-panel .control-row label{font-size:14.5px}
+    .sheet-panel .control-row output{font-size:12px}
+    .sheet-panel .control p{font-size:12px}
+    .sheet-panel .switch-row .sw-text strong{font-size:14px}
+    .sheet-panel .switch-row .sw-text span{font-size:11.5px}
+    .sheet-panel .provider-name{font-size:14.5px}
+    .sheet-panel .provider-desc{font-size:12px}
+    .sheet-panel .note-card{font-size:12px}
+    .sheet-panel .field{font-size:14px}
+    .sheet-panel .preset{font-size:13.5px}
     .sheet-sec{
-      margin:22px 0 8px;font-size:11.5px;font-weight:600;letter-spacing:.7px;
+      margin:20px 0 8px;font-size:11px;font-weight:600;letter-spacing:.7px;
       text-transform:uppercase;color:var(--muted-2);
     }
     .sheet-card{
@@ -770,8 +781,8 @@
     }
     .sheet-card .profile-ava{width:46px;height:46px;font-size:17px}
     .sheet-card-meta{flex:1 1 auto;min-width:0}
-    .sheet-card-meta strong{display:block;font-size:15px;font-weight:500;margin-bottom:2px}
-    .sheet-card-meta span{display:block;font-size:12.5px;color:var(--muted-2);line-height:1.4}
+    .sheet-card-meta strong{display:block;font-size:14.5px;font-weight:500;margin-bottom:2px}
+    .sheet-card-meta span{display:block;font-size:12px;color:var(--muted-2);line-height:1.4}
     .sheet-btn{
       flex:0 0 auto;height:38px;padding:0 14px;border-radius:11px;border:1px solid rgba(255,255,255,.18);
       background:none;color:var(--text);font:inherit;font-size:13.5px;font-weight:500;cursor:pointer;
@@ -780,10 +791,14 @@
     .seg{display:flex;gap:6px;padding:4px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
     .seg button{
       flex:1 1 0;height:42px;border:0;border-radius:10px;background:none;color:var(--muted);
-      font:inherit;font-size:14.5px;cursor:pointer;transition:background .15s ease,color .15s ease;
+      font:inherit;font-size:14px;cursor:pointer;transition:background .15s ease,color .15s ease;
     }
     .seg button.active{background:#3a3a3a;color:var(--text);font-weight:600}
-    .sheet-hint{margin:10px 2px 0;font-size:12.5px;line-height:1.5;color:var(--muted-2)}
+    .sheet-hint{margin:10px 2px 0;font-size:12px;line-height:1.5;color:var(--muted-2)}
+    .sw-ico{flex:0 0 auto;width:20px;height:20px;display:grid;place-items:center;color:var(--muted)}
+    .sw-ico svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+    .sheet-panel .switch-row{gap:12px;padding:12px 14px;border-radius:15px;margin-bottom:8px}
+    .sheet-tab svg{width:17px;height:17px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
   </style>
 </head>
 <body>
@@ -852,9 +867,9 @@
           <div class="provider-badge">CF</div>
           <div class="provider-info">
             <strong>Cloudflare Workers AI</strong>
-            <span>GPT-OSS, Llama, Qwen, Whisper, FLUX · подключается первым, без новых ключей</span>
+            <span data-i18n="prov.cf">GPT-OSS, Llama, Qwen, Whisper, FLUX · подключается первым, без новых ключей</span>
                       </div>
-          <span class="status">Скоро</span>
+          <span class="status" data-i18n="st.soon">Скоро</span>
                   <div class="meter"><i style="--w:0%"></i></div>
         </article>
 
@@ -862,9 +877,9 @@
           <div class="provider-badge">PO</div>
           <div class="provider-info">
             <strong>Pollinations</strong>
-            <span>Текст и картинки без ключа · запасной мозг и генератор изображений</span>
+            <span data-i18n="prov.po">Текст и картинки без ключа · запасной мозг и генератор изображений</span>
                       </div>
-          <span class="status">Скоро</span>
+          <span class="status" data-i18n="st.soon">Скоро</span>
                   <div class="meter"><i style="--w:0%"></i></div>
         </article>
 
@@ -872,9 +887,9 @@
           <div class="provider-badge">GQ</div>
           <div class="provider-info">
             <strong>Groq</strong>
-            <span>Самый быстрый чат и код · бесплатный ключ добавим после настроек</span>
+            <span data-i18n="prov.gq">Самый быстрый чат и код · бесплатный ключ добавим после настроек</span>
                       </div>
-          <span class="status">Ключ позже</span>
+          <span class="status" data-i18n="st.later">Ключ позже</span>
                   <div class="meter"><i style="--w:0%"></i></div>
         </article>
 
@@ -882,9 +897,9 @@
           <div class="provider-badge">GM</div>
           <div class="provider-info">
             <strong>Google AI Studio</strong>
-            <span>Gemini Flash: сильные ответы и понимание фото · ключ позже</span>
+            <span data-i18n="prov.gm">Gemini Flash: сильные ответы и понимание фото · ключ позже</span>
                       </div>
-          <span class="status">Ключ позже</span>
+          <span class="status" data-i18n="st.later">Ключ позже</span>
                   <div class="meter"><i style="--w:0%"></i></div>
         </article>
 
@@ -892,13 +907,13 @@
           <div class="provider-badge">OR</div>
           <div class="provider-info">
             <strong>OpenRouter :free</strong>
-            <span>25+ свободных моделей одним ключом · ключ позже</span>
+            <span data-i18n="prov.or">25+ свободных моделей одним ключом · ключ позже</span>
                       </div>
-          <span class="status">Ключ позже</span>
+          <span class="status" data-i18n="st.later">Ключ позже</span>
                   <div class="meter"><i style="--w:0%"></i></div>
         </article>
 
-        <div class="note-card"><strong>Как это работает:</strong> лимиты каждого провайдера складываются в общий пул. Один мозг упёрся в лимит — Яма молча переключается на следующий.</div>
+        <div class="note-card" data-i18n="prov.note"><strong>Как это работает:</strong> лимиты каждого провайдера складываются в общий пул. Один мозг упёрся в лимит — Яма молча переключается на следующий.</div>
       </div>
     </section>
 
@@ -911,71 +926,74 @@
           <p>Ты задаёшь характер, а путь выполнения выбирает агент. Режимов нет — есть твои настройки.</p>
         </div>
 
-        <div class="group-title">Пресет характера</div>
+        <div class="group-title" data-i18n="g.preset">Пресет характера</div>
         <div class="presets" id="presets">
-          <button class="preset active" type="button" data-preset="friend">Друг</button>
-          <button class="preset" type="button" data-preset="expert">Эксперт</button>
-          <button class="preset" type="button" data-preset="calm">Спокойный</button>
-          <button class="preset" type="button" data-preset="bold">Дерзкий</button>
+          <button class="preset active" type="button" data-preset="friend" data-i18n="p.friend">Друг</button>
+          <button class="preset" type="button" data-preset="expert" data-i18n="p.expert">Эксперт</button>
+          <button class="preset" type="button" data-preset="calm" data-i18n="p.calm">Спокойный</button>
+          <button class="preset" type="button" data-preset="bold" data-i18n="p.bold">Дерзкий</button>
         </div>
 
-        <div class="group-title">Слайдеры</div>
+        <div class="group-title" data-i18n="g.sliders">Слайдеры</div>
 
         <div class="control">
-          <div class="control-row"><label for="rFreedom">Свобода общения</label><output id="oFreedom"></output></div>
+          <div class="control-row"><label for="rFreedom" data-i18n="s.freedom">Свобода общения</label><output id="oFreedom"></output></div>
           <input type="range" id="rFreedom" min="0" max="100" value="65">
           <small>Насколько свободно Яма держится в болтовне и неформальных темах.</small>
         </div>
 
         <div class="control">
-          <div class="control-row"><label for="rCreative">Креативность</label><output id="oCreative"></output></div>
+          <div class="control-row"><label for="rCreative" data-i18n="s.creative">Креативность</label><output id="oCreative"></output></div>
           <input type="range" id="rCreative" min="0" max="100" value="60">
           <small>От точных ответов — до дерзких идей.</small>
         </div>
 
         <div class="control">
-          <div class="control-row"><label for="rSpice">Дерзость тона</label><output id="oSpice"></output></div>
+          <div class="control-row"><label for="rSpice" data-i18n="s.spice">Дерзость тона</label><output id="oSpice"></output></div>
           <input type="range" id="rSpice" min="0" max="100" value="35">
           <small>От вежливого помощника до рубящего правду собеседника.</small>
         </div>
 
         <div class="control">
-          <div class="control-row"><label for="rLength">Длина ответов</label><output id="oLength"></output></div>
+          <div class="control-row"><label for="rLength" data-i18n="s.length">Длина ответов</label><output id="oLength"></output></div>
           <input type="range" id="rLength" min="0" max="100" value="45">
           <small>Коротко и по делу — или развёрнуто, с деталями.</small>
         </div>
 
-        <div class="group-title">Возможности</div>
+        <div class="group-title" data-i18n="g.features">Возможности</div>
         <label class="switch-row">
-          <span class="sw-text"><strong>Искать в интернете</strong><span>Свежие факты с источниками, когда это нужно задаче</span></span>
+          <span class="sw-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.7-3.7"/></svg></span>
+          <span class="sw-text"><strong data-i18n="sw.search">Искать в интернете</strong><span data-i18n="sw.search.h">Свежие факты с источниками, когда это нужно задаче</span></span>
           <span class="switch"><input type="checkbox" id="swSearch" checked><i></i></span>
         </label>
         <label class="switch-row">
-          <span class="sw-text"><strong>Голосовые ответы</strong><span>Яма озвучивает ответы вслух</span></span>
+          <span class="sw-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></span>
+          <span class="sw-text"><strong data-i18n="sw.voice">Голосовые ответы</strong><span data-i18n="sw.voice.h">Яма озвучивает ответы вслух</span></span>
           <span class="switch"><input type="checkbox" id="swVoice"><i></i></span>
         </label>
         <label class="switch-row">
-          <span class="sw-text"><strong>Отправка по Enter</strong><span>На телефоне выключено: Enter ставит новую строку. Включи, если отправляешь с физической клавиатуры</span></span>
+          <span class="sw-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 5v7a4 4 0 0 1-4 4H6"/><path d="m10 12-4 4 4 4"/></svg></span>
+          <span class="sw-text"><strong data-i18n="sw.enter">Отправка по Enter</strong><span data-i18n="sw.enter.h">На телефоне выключено: Enter ставит новую строку. Включи, если отправляешь с физической клавиатуры</span></span>
           <span class="switch"><input type="checkbox" id="swEnter"><i></i></span>
         </label>
 
-        <div class="group-title">Что Яма знает обо мне</div>
-        <input class="field" id="memName" type="text" placeholder="Имя" autocomplete="off">
-        <input class="field" id="memTopics" type="text" placeholder="Любимые темы: технологии, спорт, игры…" autocomplete="off">
-        <textarea class="field" id="memBan" placeholder="Не предлагать: …"></textarea>
+        <div class="group-title" data-i18n="g.memory">Что Яма знает обо мне</div>
+        <input class="field" id="memName" type="text" placeholder="Имя" data-i18n-ph="m.name" autocomplete="off">
+        <input class="field" id="memTopics" type="text" placeholder="Любимые темы: технологии, спорт, игры…" data-i18n-ph="m.topics" autocomplete="off">
+        <textarea class="field" id="memBan" placeholder="Не предлагать: …" data-i18n-ph="m.ban"></textarea>
 
-        <div class="group-title">Приложение</div>
+        <div class="group-title" data-i18n="g.app">Приложение</div>
         <button class="install-wide" data-install type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg>
-          Установить Yama Ai на телефон
+          <span data-i18n="app.install">Установить Yama Ai на телефон</span>
         </button>
-        <div class="ios-hint" id="iosHint">
+        <div class="ios-hint" id="iosHint" data-i18n="app.hint">
           <strong>На iPhone:</strong> нажми «Поделиться» внизу экрана и выбери
           <strong>«На экран “Домой”»</strong>. На Android в Chrome: меню ⋮ →
           <strong>«Установить приложение»</strong>. Приложение работает и без интернета после первого открытия.
         </div>
 
-        <div class="note-card">Настройки сохраняются на этом устройстве и будут влиять на ответы после подключения моделей.</div>
+        <div class="note-card" data-i18n="tune.note">Настройки сохраняются на этом устройстве и будут влиять на ответы после подключения моделей.</div>
       </div>
     </section>
 
@@ -1072,21 +1090,6 @@
     </div>
 
     <div class="side-list" id="sideList"></div>
-    <nav class="side-foot">
-      <button class="nav-item" type="button" data-nav="models">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>
-        <span data-i18n="nav.models">Мозги и лимиты</span>
-      </button>
-      <button class="nav-item" type="button" data-nav="tuning">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>
-        <span data-i18n="nav.tuning">Тюнинг Ямы</span>
-      </button>
-      <button class="nav-item" type="button" data-install>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg>
-        <span data-i18n="nav.install">Установить приложение</span>
-      </button>
-    </nav>
-
     <button class="profile-card" id="profileCard" type="button" aria-haspopup="dialog">
       <span class="profile-ava" id="profileAva">Y</span>
       <span class="profile-meta">
@@ -1115,9 +1118,18 @@
       </button>
     </div>
     <div class="sheet-tabs" role="tablist">
-      <button class="sheet-tab active" type="button" role="tab" data-tab="general" data-i18n="tab.general">Общие</button>
-      <button class="sheet-tab" type="button" role="tab" data-tab="usage" data-i18n="tab.usage">Использование и лимиты</button>
-      <button class="sheet-tab" type="button" role="tab" data-tab="tune" data-i18n="tab.tune">Настроить Yama</button>
+      <button class="sheet-tab active" type="button" role="tab" data-tab="general">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+        <span data-i18n="tab.general">Общие</span>
+      </button>
+      <button class="sheet-tab" type="button" role="tab" data-tab="usage">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+        <span data-i18n="tab.usage">Использование и лимиты</span>
+      </button>
+      <button class="sheet-tab" type="button" role="tab" data-tab="tune">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h7M15 7h5M4 12h3M11 12h9M4 17h9M17 17h3"/><circle cx="13" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="15" cy="17" r="2"/></svg>
+        <span data-i18n="tab.tune">Настроить Yama</span>
+      </button>
     </div>
     <div class="sheet-body" id="sheetBody">
       <div class="sheet-panel active" id="tab-general" role="tabpanel">
@@ -1933,7 +1945,29 @@
       "modal.delete.title": "Удалить чат?",
       "modal.delete.btn": "Удалить",
       "menu.rename": "Переименовать",
-      "menu.delete": "Удалить"
+      "menu.delete": "Удалить",
+      "prov.cf": "GPT-OSS, Llama, Qwen, Whisper, FLUX · подключается первым, без новых ключей",
+      "prov.po": "Текст и картинки без ключа · запасной мозг и генератор изображений",
+      "prov.gq": "Самый быстрый чат и код · бесплатный ключ добавим после настроек",
+      "prov.gm": "Gemini Flash: сильные ответы и понимание фото · ключ позже",
+      "prov.or": "25+ свободных моделей одним ключом · ключ позже",
+      "prov.note": "<strong>Как это работает:</strong> лимиты каждого провайдера складываются в общий пул. Один мозг упёрся в лимит — Яма молча переключается на следующий.",
+      "st.soon": "Скоро",
+      "st.later": "Ключ позже",
+      "g.preset": "Пресет характера",
+      "p.friend": "Друг", "p.expert": "Эксперт", "p.calm": "Спокойный", "p.bold": "Дерзкий",
+      "g.sliders": "Слайдеры",
+      "s.freedom": "Свобода общения", "s.creative": "Креативность", "s.spice": "Дерзость тона", "s.length": "Длина ответов",
+      "g.features": "Возможности",
+      "sw.search": "Искать в интернете", "sw.search.h": "Свежие факты с источниками, когда это нужно задаче",
+      "sw.voice": "Голосовые ответы", "sw.voice.h": "Яма озвучивает ответы вслух",
+      "sw.enter": "Отправка по Enter", "sw.enter.h": "На телефоне выключено: Enter ставит новую строку. Включи, если отправляешь с физической клавиатуры",
+      "g.memory": "Что Яма знает обо мне",
+      "m.name": "Имя", "m.topics": "Любимые темы: технологии, спорт, игры…", "m.ban": "Не предлагать: …",
+      "g.app": "Приложение",
+      "app.install": "Установить Yama Ai на телефон",
+      "app.hint": "<strong>На iPhone:</strong> нажми «Поделиться» внизу экрана и выбери <strong>«На экран \u201cДомой\u201d»</strong>. На Android в Chrome: меню ⋮ → <strong>«Установить приложение»</strong>. Приложение работает и без интернета после первого открытия.",
+      "tune.note": "Настройки сохраняются на этом устройстве и будут влиять на ответы после подключения моделей."
     },
     en: {
       "sheet.title": "Settings",
@@ -1959,12 +1993,34 @@
       "modal.delete.title": "Delete chat?",
       "modal.delete.btn": "Delete",
       "menu.rename": "Rename",
-      "menu.delete": "Delete"
+      "menu.delete": "Delete",
+      "prov.cf": "GPT-OSS, Llama, Qwen, Whisper, FLUX · connects first, no new keys",
+      "prov.po": "Text and images without a key · backup brain and image generator",
+      "prov.gq": "The fastest chat and code · free key added after setup",
+      "prov.gm": "Gemini Flash: strong answers and photo understanding · key later",
+      "prov.or": "25+ free models with one key · key later",
+      "prov.note": "<strong>How it works:</strong> every provider's limits add up to one shared pool. If one brain hits its limit, Yama silently moves to the next.",
+      "st.soon": "Soon",
+      "st.later": "Key later",
+      "g.preset": "Character preset",
+      "p.friend": "Friend", "p.expert": "Expert", "p.calm": "Calm", "p.bold": "Bold",
+      "g.sliders": "Sliders",
+      "s.freedom": "Freedom of speech", "s.creative": "Creativity", "s.spice": "Boldness", "s.length": "Answer length",
+      "g.features": "Features",
+      "sw.search": "Search the web", "sw.search.h": "Fresh facts with sources when the task needs them",
+      "sw.voice": "Spoken answers", "sw.voice.h": "Yama reads answers out loud",
+      "sw.enter": "Send with Enter", "sw.enter.h": "Off on phones: Enter makes a new line. Turn on if you use a physical keyboard",
+      "g.memory": "What Yama knows about me",
+      "m.name": "Name", "m.topics": "Favourite topics: tech, sports, games…", "m.ban": "Never suggest: …",
+      "g.app": "App",
+      "app.install": "Install Yama Ai on your phone",
+      "app.hint": "<strong>On iPhone:</strong> tap Share at the bottom and pick <strong>“Add to Home Screen”</strong>. On Android in Chrome: menu ⋮ → <strong>“Install app”</strong>. The app works offline after the first launch.",
+      "tune.note": "Settings are stored on this device and will shape answers once models are connected."
     }
   };
   function t(key){ var d = I18N[lang] || I18N.ru; return d[key] || (I18N.ru[key] || key); }
   function translate(){
-    $$("[data-i18n]").forEach(function(el){ el.textContent = t(el.getAttribute("data-i18n")); });
+    $$("[data-i18n]").forEach(function(el){ el.innerHTML = t(el.getAttribute("data-i18n")); });
     $$("[data-i18n-ph]").forEach(function(el){ el.placeholder = t(el.getAttribute("data-i18n-ph")); });
     /* динамические подписи */
     if ($("#profileCard")) {
@@ -1981,6 +2037,7 @@
     translate();
     paintProfile();
     renderSide();
+    if (typeof ranges !== "undefined" && ranges.forEach) ranges.forEach(paintRange);
   }
   $$("#langSeg button").forEach(function(b){ b.addEventListener("click", function(){ setLang(b.getAttribute("data-lang")); }); });
   setLang(lang);
@@ -2704,15 +2761,17 @@
   }
   applyGreeting();
   var ranges = [
-    { id: "rFreedom", out: "oFreedom", words: ["строго", "по ситуации", "свободно"] },
-    { id: "rCreative", out: "oCreative", words: ["точно", "в меру", "дерзко"] },
-    { id: "rSpice",    out: "oSpice",    words: ["вежливо", "с характером", "рубя правду"] },
-    { id: "rLength",   out: "oLength",   words: ["коротко", "средне", "развёрнуто"] }
+    { id: "rFreedom", out: "oFreedom", words: ["строго", "по ситуации", "свободно"], en: ["strict", "balanced", "free"] },
+    { id: "rCreative", out: "oCreative", words: ["точно", "в меру", "дерзко"], en: ["precise", "balanced", "bold"] },
+    { id: "rSpice",    out: "oSpice",    words: ["вежливо", "с характером", "рубя правду"], en: ["polite", "with character", "blunt"] },
+    { id: "rLength",   out: "oLength",   words: ["коротко", "средне", "развёрнуто"], en: ["short", "medium", "long"] }
   ];
   function paintRange(r){
     var el = document.getElementById(r.id), out = document.getElementById(r.out);
+    if (!el || !out) return;
     var v = parseInt(el.value, 10);
-    var w = v < 34 ? r.words[0] : (v < 67 ? r.words[1] : r.words[2]);
+    var words = (typeof lang !== "undefined" && lang === "en") ? r.en : r.words;
+    var w = v < 34 ? words[0] : (v < 67 ? words[1] : words[2]);
     out.textContent = w + " · " + v + "%";
   }
   function saveSettings(){
