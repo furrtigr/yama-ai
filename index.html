@@ -1744,9 +1744,7 @@
     input.value = "";
     autosize();
     setTiles(false, true); sheetScrim.hidden = true;
-    applyGreeting(true);
     switchView("chat");
-    setTimeout(function(){ input.focus(); }, 80);
   });
 
   /* ---------- Coming Soon pill (unavailable features) ---------- */
@@ -2265,7 +2263,8 @@
   autosize();
   loadChats();
   renderHistory();
-  var greetingCursor = 0;
+  var GREET_LAST = "yama-greeting-last-v1";
+  var greetingPicked = null;
   function greetingPhrases(){
     var h = new Date().getHours();
     if (h >= 5 && h < 12) return ["Доброе утро! Чем займёмся сегодня?", "Доброе утро! Что сделаем сегодня?", "С добрым утром! Чем могу помочь?"];
@@ -2273,13 +2272,24 @@
     if (h >= 17 && h < 23) return ["Добрый вечер! Чем займёмся сегодня?", "Добрый вечер! Чем могу помочь?", "Здравствуйте! Что сделаем сегодня?"];
     return ["Доброй ночи! Чем могу помочь?", "Здравствуйте! Чем займёмся ночью?", "Доброй ночи! Что нужно сделать?"];
   }
-  function applyGreeting(next){
-    var el = document.getElementById("heroTitle"); if (!el) return;
+  /* Фраза выбирается один раз при заходе на сайт (и при обновлении страницы),
+     дальше в рамках открытого приложения не меняется — новые чаты её не трогают.
+     Прошлую фразу не повторяем. */
+  function pickGreeting(){
+    if (greetingPicked) return greetingPicked;
     var list = greetingPhrases();
-    var daySeed = 0, ds = new Date().toDateString(), i;
-    for (i = 0; i < ds.length; i++) daySeed += ds.charCodeAt(i) * (i + 1);
-    if (next) greetingCursor++;
-    var phrase = list[(daySeed + greetingCursor) % list.length];
+    var prev = null;
+    try { prev = localStorage.getItem(GREET_LAST); } catch(e){}
+    var pool = list.filter(function(x){ return x !== prev; });
+    if (!pool.length) pool = list;
+    var phrase = pool[Math.floor(Math.random() * pool.length)];
+    greetingPicked = phrase;
+    try { localStorage.setItem(GREET_LAST, phrase); } catch(e){}
+    return phrase;
+  }
+  function applyGreeting(){
+    var el = document.getElementById("heroTitle"); if (!el) return;
+    var phrase = pickGreeting();
     var render = function(){
       el.innerHTML = "";
       phrase.split(/\s+/).forEach(function(word, wi){
@@ -2298,14 +2308,9 @@
         rule.style.animation = "";
       }
     };
-    if (next && el.querySelector(".gw")){
-      el.classList.add("gw-out");
-      setTimeout(render, 190);
-    } else {
-      render();
-    }
+    render();
   }
-  applyGreeting(false);
+  applyGreeting();
   var ranges = [
     { id: "rFreedom", out: "oFreedom", words: ["строго", "по ситуации", "свободно"] },
     { id: "rCreative", out: "oCreative", words: ["точно", "в меру", "дерзко"] },
