@@ -2135,13 +2135,13 @@
             <div class="agent-subs-inner">
               <button type="button" class="model-row agent-sub" id="modelArenaAutoRow">
                 <span class="pchip" data-prov="arena">A</span>
-                <span class="model-row-name" data-i18n="model.agent.arena">Авто</span>
+                <span class="model-row-name" data-i18n="model.agent.arena">Arena Auto</span>
                 <span class="ms-paid" aria-label="Arena paid pool">$</span>
                 <span class="model-agent" data-i18n="model.agent.router">Роутер</span>
               </button>
               <button type="button" class="model-row agent-sub" id="modelOrFreeRow">
                 <span class="pchip" data-prov="openrouter">R</span>
-                <span class="model-row-name" data-i18n="model.agent.free">Свободный авто</span>
+                <span class="model-row-name" data-i18n="model.agent.free">OpenRouter Free</span>
                 <span class="model-agent" data-i18n="model.agent.router">Роутер</span>
               </button>
             </div>
@@ -2251,7 +2251,7 @@
   <aside class="drawer" id="drawer" aria-label="Меню">
     <div class="drawer-head">
       <span class="logo-mark logo-sm" aria-hidden="true"></span>
-      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.7.9 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
+      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.7.10 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
       <button class="drawer-close" id="drawerClose" type="button" aria-label="Закрыть меню">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/><path d="m6.2 10.2 1.6 1.8-1.6 1.8"/></svg>
       </button>
@@ -2546,7 +2546,7 @@
 <div class="upd-back" id="updBack" hidden>
   <div class="upd" role="dialog" aria-modal="true" aria-labelledby="updTitle">
     <div class="upd-top">
-      <span class="drawer-ver" id="updVer">v1.7.9 Beta</span>
+      <span class="drawer-ver" id="updVer">v1.7.10 Beta</span>
       <button class="ss-close" id="updClose" type="button" aria-label="Закрыть">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
@@ -3255,8 +3255,7 @@
       { name: "Mistral Small 3.1 (CF)", ref: "cfai:@cf/mistralai/mistral-small-3.1", prov: "cfai", ico: "mistralai", caps: ["files", "web"] },
       { name: "Llama 4 Scout (CF)", ref: "cfai:@cf/meta/llama-4-scout-17b-16e-instruct", prov: "cfai", ico: "meta", caps: ["files", "web"] },
       { name: "GPT-OSS 120B (CF)", ref: "cfai:@cf/openai/gpt-oss-120b", prov: "cfai", ico: "openai", caps: ["files", "web"] },
-      { name: "allam-2-7b", ref: "groq:allam-2-7b", prov: "groq", ico: "groq", caps: ["files", "web"] },
-      { name: "openai", ref: "pollinations:openai", prov: "pollinations", ico: "openai", caps: ["files", "web"] }
+      { name: "allam-2-7b", ref: "groq:allam-2-7b", prov: "groq", ico: "groq", caps: ["files", "web"] }
     ],
     code: [
       { name: "claude-sonnet-5-6", ref: "arena:claude-sonnet-5-6", prov: "anthropic", ico: "anthropic", caps: ["vision", "files", "web"] },
@@ -3282,8 +3281,7 @@
       { name: "glm-5.3:free", ref: "openrouter:z-ai/glm-5.3:free", prov: "zhipu", ico: "zhipu", caps: ["files", "web"] },
       { name: "mistral-large-4", ref: "pollinations:mistralai/mistral-large-4", prov: "pollinations", ico: "mistralai", caps: ["files", "web"] },
       { name: "glm-5.3-flash", ref: "pollinations:z-ai/glm-5.3-flash", prov: "zhipu", ico: "zhipu", caps: ["files", "web"] },
-      { name: "gpt-oss-20b", ref: "groq:openai/gpt-oss-20b", prov: "groq", ico: "openai", caps: ["files", "web"] },
-      { name: "openai", ref: "pollinations:openai", prov: "pollinations", ico: "openai", caps: ["files", "web"] }
+      { name: "gpt-oss-20b", ref: "groq:openai/gpt-oss-20b", prov: "groq", ico: "openai", caps: ["files", "web"] }
     ],
     image: [
       { name: "FLUX.1.1 Pro", ref: "pollinations:black-forest-labs/flux.1.1-pro", prov: "bfl", ico: "bfl", caps: ["image"] },
@@ -3296,6 +3294,15 @@
       { name: "FLUX.1 Schnell (Workers AI)", ref: "cfai:@cf/black-forest-labs/flux-1-schnell", prov: "cfai", ico: "cloudflare", caps: ["image"] }
     ]
   };
+  /* голые имена компаний (openai, anthropic, google…) — не модели: отсекаем на всякий случай */
+  var YAMA_BARE_SLUGS = { openai:1, anthropic:1, google:1, meta:1, kimi:1, moonshot:1, qwen:1, zhipu:1, minimax:1, deepseek:1, mistralai:1, mistral:1, nvidia:1, xai:1, tencent:1, groq:1, pollinations:1, openrouter:1, cfai:1, bfl:1, microsoft:1, tongyi:1, arena:1, cloudflare:1 };
+  ["text", "code", "image"].forEach(function(k){
+    YAMA_MODELS[k] = (YAMA_MODELS[k] || []).filter(function(m){
+      var bare = String(m.name || "").trim().toLowerCase().replace(/^@cf\//i, "").replace(/^~/, "").replace(/^[a-z0-9][a-z0-9-]*\//i, "");
+      var refBare = String(m.ref || "").split(":").slice(1).join(":").split("/").pop().toLowerCase();
+      return !YAMA_BARE_SLUGS[bare] && !YAMA_BARE_SLUGS[refBare];
+    });
+  });
   var YAMA_PROV_LETTER = { google: "G", groq: "G", openrouter: "R", pollinations: "P", bfl: "B", microsoft: "M", tongyi: "TY", openmoss: "Mo", max: "M", zhipu: "Z", thinkingmachines: "Th", tencent: "Tc", arena: "A", minimax: "M", anthropic: "A", meta: "M", mistralai: "M", deepseek: "D", nvidia: "N", qwen: "Q", kimi: "K", openai: "O", xai: "X", respan: "Rs", prime: "Pi", particle: "Pa", recursive: "Rc", liquid: "L", scaledown: "Sd", cfai: "C" };
   var YAMA_CAP_ICO = {
     files: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/></svg>',
@@ -3307,7 +3314,12 @@
   var modelChoice = { ref: "auto", kind: "auto", name: "Max", prov: "max" };
   try {
     var savedModelChoice = JSON.parse(localStorage.getItem("yama-model-v1") || "null");
-    if (savedModelChoice && savedModelChoice.ref && savedModelChoice.name) modelChoice = savedModelChoice;
+    if (savedModelChoice && savedModelChoice.ref && savedModelChoice.name) {
+      var savedKnown = savedModelChoice.ref === "auto" || savedModelChoice.ref === "arena:arena-auto" || savedModelChoice.ref === "openrouter:openrouter/free";
+      if (!savedKnown) ["text", "code", "image"].forEach(function(k){ (YAMA_MODELS[k] || []).forEach(function(m){ if (m.ref === savedModelChoice.ref) savedKnown = true; }); });
+      if (savedKnown) modelChoice = savedModelChoice;
+      else try { localStorage.setItem("yama-model-v1", JSON.stringify(modelChoice)); } catch(e2){}
+    }
   } catch(e){}
   var lastAnswerRef = ""; /* ref ("provider:model") фактически ответившей модели */
   var lastEffort = ""; /* effort Агента из прокси (low/medium/high), только в Max */
@@ -5161,8 +5173,8 @@
       "model.show.more": "Показать ещё",
       "model.show.less": "Свернуть",
       "model.agent.subtitle": "Баланс нагрузки и сбалансированный стиль ответов",
-      "model.agent.arena": "Авто",
-      "model.agent.free": "Свободный авто",
+      "model.agent.arena": "Arena Auto",
+      "model.agent.free": "OpenRouter Free",
       "model.agent.router": "Роутер",
       "model.mainVersion": "Основная · резерв у другого провайдера",
       "model.reserveVia": "Резервная модель · через {provider}",
@@ -5376,8 +5388,8 @@
       "model.show.more": "Show more",
       "model.show.less": "Show less",
       "model.agent.subtitle": "Balanced load and response style",
-      "model.agent.arena": "Auto",
-      "model.agent.free": "Free auto",
+      "model.agent.arena": "Arena Auto",
+      "model.agent.free": "OpenRouter Free",
       "model.agent.router": "Router",
       "model.mainVersion": "Main · backup at another provider",
       "model.reserveVia": "Backup model · via {provider}",
@@ -5898,9 +5910,13 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.7.9 Beta";
+  var YAMA_VERSION = "v1.7.10 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.7.10 Beta", date: "01.01.2027",
+    ru: { "changed": ["Встроенные роутеры теперь подписаны по-правильному и с именем провайдера: Arena Auto и OpenRouter Free вместо просто «Авто» и «Свободный авто» — второй не выглядит отдельным Агентом, это только бесплатный роутер OpenRouter, а сам Агент по-прежнему Max"], "new": [], "fix": [], "removed": ["Странная модель openai из вкладок «Текст» и «Код» убрана — это было просто голое имя компании, а не модель; такие записи теперь отсекаются автоматически"] },
+    en: { "changed": ["Built-in routers now have proper provider-named labels: Arena Auto and OpenRouter Free instead of just “Auto” and “Free auto” — the latter no longer looks like a separate Agent, it is only OpenRouter's free router, while the Agent itself is still Max"], "new": [], "fix": [], "removed": ["The strange openai model removed from the Text and Code tabs — it was just a bare company name, not a model; such entries are now filtered out automatically"] }
+  }, {
     version: "v1.7.9 Beta", date: "01.01.2027",
     ru: { "changed": ["«Заголовки и списки» теперь по умолчанию на среднем уровне: для новых установок, сброса настроек и один раз для существующих сохранений"], "new": [], "fix": [], "removed": [] },
     en: { "changed": ["“Headings and lists” now defaults to the medium level: for new installs, settings reset, and once for existing saved settings"], "new": [], "fix": [], "removed": [] }
@@ -7394,8 +7410,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v95";
-  var YAMA_BUILD_NUM = 95; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v96";
+  var YAMA_BUILD_NUM = 96; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
