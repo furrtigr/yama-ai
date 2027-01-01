@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Max">
+  <rect x="1" y="1" width="62" height="62" rx="13" fill="#fff"/>
+  <g fill="#111">
+    <polygon points="19.2,24 22.2,24 18.2,49 15.2,49"/>
+    <polygon points="24.8,24 27.5,24 33.2,36.2 30.5,38"/>
+    <polygon points="36.5,24 39.2,24 33.5,38 30.8,36.2"/>
+    <polygon points="41.8,24 44.8,24 48.8,49 45.8,49"/>
+    <rect class="max-node" x="17" y="17" width="8.5" height="8.5" rx="0.7"/>
+    <rect class="max-node" x="38.5" y="17" width="8.5" height="8.5" rx="0.7"/>
+    <rect class="max-node" x="13" y="44" width="8.5" height="8.5" rx="0.7"/>
+    <rect class="max-node" x="42.5" y="44" width="8.5" height="8.5" rx="0.7"/>
+    <rect class="max-joint" x="27.5" y="33" width="9" height="9" rx="0.7"/>
+  </g>
+</svg>

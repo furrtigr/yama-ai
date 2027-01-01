@@ -4,3 +4,8 @@ compatibility_date = "2026-12-30"
 
 [ai]
 binding = "AI"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "borderland-terminal"
+database_id = "ece1d3a8-c4c1-4b12-92ea-a18bbe9dee8f"

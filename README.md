@@ -1,5 +1,7 @@
-# Yama Ai v1.1.7 Beta
+# Yama Ai v1.7.2 Beta
 
-Automatic updates in sync between the site and the installed app: a shared build number (`version.json`) on both the Cloudflare and GitHub Pages addresses, checks on launch/focus/return/online, and updates that apply by themselves as soon as you are not mid-action. No AI integration or backend changes.
+Мобильное PWA «Yama Ai — личный агент»: чат с автоцепочкой моделей (Groq, Gemini, OpenRouter, Pollinations, Arena, Workers AI), картинки, голос, архив и поиск. Прод — Cloudflare Pages, зеркало — GitHub Pages, единый номер сборки в `version.json`.
 
-See `REVIEW.md` for details.
+В v1.7.2: свой ключ в общем пуле, экран «Мозги и лимиты» с живым учётом, фото в хорошем качестве, мгновенный «Стоп», честные ошибки.
+
+See `REVIEW.md` for details, `PLAN.md` for current state.

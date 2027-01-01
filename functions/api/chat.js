@@ -7,8 +7,11 @@
 // Ответ: { reply, provider, model } или 502 { error, tried }.
 //
 // Цепочка провайдеров с автопереключением при исчерпании лимитов (429) и ошибках:
-//   текст:  Groq → Google Gemini → OpenRouter(:free) → Pollinations
-//   с фото: Google Gemini (vision) → OpenRouter(:free) → Groq/Pollinations (текст без фото)
+//   текст: сбалансированный порядок доступных пулов; при ошибке — следующий пул
+//   с фото: сбалансированный порядок vision-pull, затем текстовые запасные пулы
+
+import { withUserKeys } from "./keys.js";
+import { recordUsage, rankProvidersByUsage } from "./usage.js";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -166,7 +169,9 @@ async function geminiChat(key, model, system, messages, temperature, effort) {
   ];
   function needsSearch(text) {
     const t = String(text || "").toLowerCase();
-    return SEARCH_TRIGGERS.some(function (w) { return t.indexOf(w) >= 0; });
+    if (t.indexOf("```") >= 0) return false; // код — не повод искать в сети
+    // триггер только с начала слова: "расчет" не "счет", "underscore" не "score"
+    return SEARCH_TRIGGERS.some(function (w) { return new RegExp("(^|[^\\p{L}\\p{N}_])" + w, "u").test(t); });
   }
   function stripTags(html) {
     return String(html || "")
@@ -296,8 +301,14 @@ async function geminiChat(key, model, system, messages, temperature, effort) {
     return [];
   }
 
+const CFAI_MODELS = new Set([
+  "@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/mistralai/mistral-small-3.1",
+  "@cf/meta/llama-4-scout-17b-16e-instruct", "@cf/openai/gpt-oss-120b", "@cf/qwen/qwen2.5-coder-32b-instruct",
+]);
+let arenaMapCache = null; // на уровне модуля, иначе кэш жил только один запрос
+
 const keyCooldown = new Map(); // "provider:last4" -> ts, до которого ключ остывает (память изолята)
-async function tryPool(tried, provideName, keys, attempt) {
+async function tryPool(env, waitUntil, tried, provideName, keys, attempt) {
   for (let i = 0; i < keys.length; i++) {
     const key = keys[i];
     const ck = provideName + ":" + String(key).slice(-4);
@@ -305,7 +316,22 @@ async function tryPool(tried, provideName, keys, attempt) {
       tried.push(provideName + ":cooldown");
       continue;
     }
-    const res = await attempt(key);
+    let res;
+    try {
+      res = await attempt(key);
+    } catch (e) {
+      res = { ok: false, status: 0 };
+    }
+    // Some provider attempts try several model IDs before returning. Count
+    // each outbound generation attempt, not just each pool iteration.
+    const attempts = res && Number.isInteger(res.attempts) && res.attempts > 0 ? res.attempts : 1;
+    const statuses = res && Array.isArray(res.statuses) && res.statuses.length ? res.statuses : null;
+    const writes = [];
+    for (let n = 0; n < attempts; n++) {
+      const status = statuses && statuses[n] != null ? statuses[n] : res && res.status;
+      writes.push(recordUsage(env, provideName, { status: status }, waitUntil));
+    }
+    await Promise.all(writes);
     if (res && res.ok && res.reply) {
       return { reply: res.reply, provider: provideName, model: res.model || "" };
     }
@@ -325,13 +351,14 @@ async function tryPool(tried, provideName, keys, attempt) {
 // Последний запасной в цепочках; в пикере — отдельные модели cfai:*.
 async function cfaiChat(env, model, system, messages, temperature) {
   if (!env || !env.AI || typeof env.AI.run !== "function") return { ok: false, status: 0 };
-  const t = withTimeout(30000);
+  let timer;
   try {
-    const res = await env.AI.run(model, {
+    const limit = new Promise(function (_, reject) { timer = setTimeout(function () { reject(new Error("timeout")); }, 30000); });
+    const res = await Promise.race([limit, env.AI.run(model, {
       messages: oaMessages(system, messages, false),
       temperature: temperature,
       max_tokens: 1800,
-    });
+    })]);
     let reply = "";
     if (res && typeof res.response === "string") reply = res.response;
     else if (res && typeof res.output_text === "string") reply = res.output_text;
@@ -341,7 +368,7 @@ async function cfaiChat(env, model, system, messages, temperature) {
   } catch (e) {
     return { ok: false, status: 0 };
   } finally {
-    t.done();
+    clearTimeout(timer);
   }
 }
 
@@ -350,7 +377,7 @@ export async function onRequestOptions() {
 }
 
 export async function onRequestGet(context) {
-  const env = context.env || {};
+  const env = await withUserKeys(context.env);
   return json({
     ok: true,
     pools: {
@@ -365,22 +392,24 @@ export async function onRequestGet(context) {
 }
 
 export async function onRequestPost(context) {
-  const env = context.env || {};
+  const env = await withUserKeys(context.env);
+  const usageWait = typeof context.waitUntil === "function" ? context.waitUntil.bind(context) : null;
   let req;
   try {
     req = await context.request.json();
   } catch (e) {
     return json({ error: "bad json" }, 400);
   }
-  const messages = Array.isArray(req.messages) ? req.messages.slice(-30) : [];
+  const messages = Array.isArray(req.messages)
+    ? req.messages.filter(function (m) { return m && typeof m === "object"; }).slice(-30) : [];
   if (!messages.length) return json({ error: "no messages" }, 400);
   // чистка и обрезка входных данных
   let hasImages = false;
   messages.forEach(function (m, idx) {
     m.content = String(m.content || "").slice(0, idx === messages.length - 1 ? 16000 : 4000);
     if (Array.isArray(m.images)) {
-      m.images = m.images.filter(function (u) { return typeof u === "string" && u.indexOf("data:image/") === 0; })
-        .map(function (u) { return u.slice(0, 400000); })
+      // обрезать base64 нельзя: картинка портится. Слишком большие отбрасываем целиком.
+      m.images = m.images.filter(function (u) { return typeof u === "string" && u.indexOf("data:image/") === 0 && u.length <= 1500000; })
         .slice(0, 4);
       if (m.images.length) hasImages = true;
     } else {
@@ -402,6 +431,12 @@ export async function onRequestPost(context) {
   temperature = Math.min(1.2, Math.max(0, temperature));
   // выбранная пользователем модель ("provider:modelId") или пусто — тогда автоцепочка
   const modelRef = typeof req.modelRef === "string" ? req.modelRef.slice(0, 120) : "";
+  if (!modelRef) {
+    // Balanced Agent style is enforced by the server for every route, not
+    // only by the browser prompt: concise when possible, structured and
+    // sufficiently complete for a difficult task, without padding.
+    system += "\nСбалансированный стиль Агента: отвечай по сути, без повторов и лишних вступлений. Простой вопрос — коротко; сложный — структурированно и достаточно подробно. Не растягивай ответ ради объёма.";
+  }
   // дата — всегда в контексте; поиск — только когда запрос про свежее (см. needsSearch)
   let searchCount = 0;
   system += "\nТекущая дата: " + new Date().toISOString().slice(0, 10) + ".";
@@ -450,34 +485,45 @@ export async function onRequestPost(context) {
   const polKeys = pool(env, "POLLINATIONS_API_KEYS");
   const arenaKeys = pool(env, "ARENA_API_KEYS");
 
-  const groqAttempt = function (withImages, effort) {
+  const groqAttempt = function (withImages, effort, preferredModels) {
     return async function (key) {
-      const models = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"];
+      const models = preferredModels && preferredModels.length ? preferredModels : ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"];
+      const statuses = [];
+      let attempts = 0;
       for (let i = 0; i < models.length; i++) {
+        attempts += 1;
         const r = await oaChat("https://api.groq.com/openai/v1/chat/completions", key, models[i],
           system, messages, temperature, withImages, null, effort);
+        statuses.push(r.status);
+        r.statuses = statuses.slice();
         r.model = models[i];
+        r.attempts = attempts;
         if (r.ok) return r;
         if (r.status === 404) continue; // модель недоступна — следующая модель тем же ключом
         return r; // 429/401/403/5xx — следующий ключ
       }
-      return { ok: false, status: 404 };
+      return { ok: false, status: 404, attempts: attempts, statuses: statuses };
     };
   };
   const googleAttemptFor = function (effort) {
     return async function (key) {
       const models = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-3.5-flash"];
+      const statuses = [];
+      let attempts = 0;
       for (let i = 0; i < models.length; i++) {
+        attempts += 1;
         const r = await geminiChat(key, models[i], system, messages, temperature, effort);
+        statuses.push(r.status);
+        r.statuses = statuses.slice();
         r.model = models[i];
+        r.attempts = attempts;
         if (r.ok) return r;
         if (r.status === 404) continue;
         return r;
       }
-      return { ok: false, status: 404 };
+      return { ok: false, status: 404, attempts: attempts, statuses: statuses };
     };
   };
-  const googleAttempt = googleAttemptFor(null);
   const orAttempt = function (withImages, effort) {
     return async function (key) {
       const r = await oaChat("https://openrouter.ai/api/v1/chat/completions", key, "openrouter/free",
@@ -487,21 +533,30 @@ export async function onRequestPost(context) {
       return r;
     };
   };
-  const polAttemptFor = function (effort) {
+  const polAttemptFor = function (effort, preferredModel) {
     return async function (key) {
-      const r = await oaChat("https://gen.pollinations.ai/v1/chat/completions", key, "openai",
-        system, messages, temperature, false, null, effort);
-      r.model = "openai";
-      return r;
+      const models = preferredModel && preferredModel !== "openai" ? [preferredModel, "openai"] : ["openai"];
+      const statuses = [];
+      let attempts = 0;
+      for (let i = 0; i < models.length; i++) {
+        attempts += 1;
+        const r = await oaChat("https://gen.pollinations.ai/v1/chat/completions", key, models[i],
+          system, messages, temperature, false, null, effort);
+        statuses.push(r.status);
+        r.statuses = statuses.slice();
+        r.attempts = attempts;
+        r.model = models[i];
+        if (r.ok) return r;
+        if (r.status !== 404) return r;
+      }
+      return { ok: false, status: 404, attempts: attempts, statuses: statuses };
     };
   };
-  const polAttempt = polAttemptFor(null);
 
   // --- Arena: платный пул ($50 на ключах). Конкретные модели — только по явному
   // выбору в пикере; arena-auto встроен в Агента глубоким запасным шагом
   // (решение владельца): на простых задачах он не тратится.
   // endpoint модели ("chat" | "responses") резолвим из GET /v1/models с кэшем 10 мин.
-  let arenaMapCache = null;
   async function arenaEndpointFor(modelId) {
     const now = Date.now();
     if (!arenaMapCache || now - arenaMapCache.at > 600000) {
@@ -585,23 +640,6 @@ export async function onRequestPost(context) {
     }
   }
 
-  // Одно-модельные попытки для ступеней Агента (см. taskTier ниже).
-  const groqModelAttempt = function (model, effort) {
-    return async function (key) {
-      const r = await oaChat("https://api.groq.com/openai/v1/chat/completions", key, model,
-        system, messages, temperature, false, null, effort);
-      r.model = model;
-      return r;
-    };
-  };
-  const polModelAttempt = function (model, effort) {
-    return async function (key) {
-      const r = await oaChat("https://gen.pollinations.ai/v1/chat/completions", key, model,
-        system, messages, temperature, false, null, effort);
-      r.model = model;
-      return r;
-    };
-  };
   const cfaiAttempt = function (model) {
     return async function () {
       const r = await cfaiChat(env, model, system, messages, temperature);
@@ -641,25 +679,74 @@ export async function onRequestPost(context) {
     return 2;
   }
 
-  // Сначала — конкретная модель из пикера (если выбрана): пробуем её саму,
-  // затем ту же модель у других провайдеров (MODEL_GROUPS), затем цепочка Агента.
+  // Agent load balancing: rank only providers with a configured pool, using
+  // the same server-side rolling counters as the Limits screen. Ties rotate
+  // between isolates, so an idle provider does not always win forever.
+  const agentKeysFor = function (prov) {
+    if (prov === "groq") return groqKeys;
+    if (prov === "google") return googleKeys;
+    if (prov === "openrouter") return orKeys;
+    if (prov === "pollinations") return polKeys;
+    if (prov === "cfai") return env.AI && typeof env.AI.run === "function" ? ["ai"] : [];
+    if (prov === "arena") return arenaKeys;
+    return [];
+  };
+  const agentAttemptFor = function (prov, tier, withImages) {
+    if (prov === "groq") return groqAttempt(false, agentEffort, tier === 1 ? ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "qwen/qwen3.8-27b"] : null);
+    if (prov === "google") return googleAttemptFor(agentEffort);
+    if (prov === "openrouter") return orAttempt(withImages, agentEffort);
+    if (prov === "pollinations") return polAttemptFor(agentEffort, tier === 3 ? "x-ai/grok-4.7" : null);
+    if (prov === "cfai") return cfaiAttempt("@cf/meta/llama-3.3-70b-instruct-fp8-fast");
+    if (prov === "arena") return arenaAutoAttempt;
+    return null;
+  };
+  async function runBalancedAgent(tier, withImages) {
+    const ids = ["groq", "google", "openrouter", "pollinations", "cfai"]
+      .filter(function (id) { const keys = agentKeysFor(id); return keys && keys.length; });
+    let ordered = [];
+    if (withImages) {
+      // Vision providers get the first balanced pass; text-only providers
+      // remain fallbacks, as in the previous image-aware chain.
+      const vision = ids.filter(function (id) { return id === "google" || id === "openrouter"; });
+      const rest = ids.filter(function (id) { return vision.indexOf(id) < 0; });
+      ordered = (await rankProvidersByUsage(env, vision)).concat(await rankProvidersByUsage(env, rest));
+    } else {
+      ordered = await rankProvidersByUsage(env, ids);
+    }
+    // Arena remains a separate paid fallback. It is never included in the
+    // Agent's public aggregate and is not used to skew the free-pool balance.
+    if (arenaKeys.length) ordered.push("arena");
+    for (let i = 0; i < ordered.length; i++) {
+      const prov = ordered[i];
+      const keys = agentKeysFor(prov);
+      const attempt = agentAttemptFor(prov, tier, withImages && (prov === "google" || prov === "openrouter"));
+      if (!keys || !keys.length || !attempt) continue;
+      const attemptResult = await tryPool(env, usageWait, tried, prov, keys, attempt);
+      if (attemptResult) return attemptResult;
+    }
+    return null;
+  }
+
+  // Сначала — конкретная модель из пикера (если выбрана): пробуем только её.
+  // Другие модели, sibling-модели и цепочка Агента не используются как fallback.
   async function tryRoute(routeRef) {
     const i = routeRef.indexOf(":");
     if (i <= 0) return null;
     const prov = routeRef.slice(0, i);
     const model = routeRef.slice(i + 1);
     if (!model) return null;
+    if (prov === "cfai" && !CFAI_MODELS.has(model)) return null;
     const keys = prov === "groq" ? groqKeys
       : prov === "google" ? googleKeys
       : prov === "openrouter" ? orKeys
       : prov === "pollinations" ? polKeys
       : prov === "arena" ? arenaKeys
-      : prov === "cfai" ? ["ai"] : null;
+      : prov === "cfai" ? (env.AI && typeof env.AI.run === "function" ? ["ai"] : []) : null;
     if (!keys || !keys.length) return null;
     const visionOk = prov === "google" || prov === "openrouter"
       || (prov === "arena" && /^(claude|gemini|gpt|muse|kimi|glm|qwen|minimax|mistral)/.test(model));
-    if (hasImages && !visionOk) return null; // фото некому показать в этой модели — пусть ведёт цепочка
-    return tryPool(tried, prov, keys, async function (key) {
+    if (hasImages && !visionOk) return null; // фото некому показать: у выбранной модели нет cross-provider fallback
+    return tryPool(env, usageWait, tried, prov, keys, async function (key) {
       let r;
       if (prov === "google") {
         r = await geminiChat(key, model, system, messages, temperature);
@@ -687,89 +774,13 @@ export async function onRequestPost(context) {
     return tryRoute(modelRef);
   }
 
-  // Одна модель — несколько провайдеров. Если у выбранного провайдера модель
-  // недоступна/исчерпала квоту, та же модель запускается у следующего
-  // (бесплатные пулы раньше платной Arena). Дубли в пикере — намеренные.
-  const MODEL_GROUPS = [
-    ["groq:openai/gpt-oss-120b", "cfai:@cf/openai/gpt-oss-120b"],
-    ["groq:openai/gpt-oss-20b", "cfai:@cf/openai/gpt-oss-20b"],
-    ["cfai:@cf/meta/llama-3.3-70b-instruct-fp8-fast", "pollinations:meta/llama-3.3-70b-instruct", "groq:llama-3.3-70b-versatile"],
-    ["openrouter:z-ai/glm-5.3:free", "pollinations:z-ai/glm-5.3", "arena:glm-5p3"],
-    ["pollinations:z-ai/glm-5.3-flash", "arena:glm-5p3-flash"],
-    ["pollinations:moonshotai/kimi-k3", "arena:kimi-k3"],
-    ["pollinations:moonshotai/kimi-k3.1-pro", "arena:kimi-k3p1-pro"],
-    ["pollinations:deepseek/deepseek-v4.1-flash-1017", "arena:deepseek-v4p1-flash-1017", "arena:deepseek-v4p1-flash-1214"],
-    ["google:gemini-4-carbon", "arena:gemini-4-carbon"],
-    ["pollinations:openai/gpt-6.3-astra", "arena:gpt-6.3-astra"],
-    ["pollinations:openai/gpt-6.2-astra", "arena:gpt-6.2-astra"],
-    ["pollinations:openai/gpt-6.2-sol", "arena:gpt-6.2-sol"],
-    ["pollinations:openai/gpt-6.1-terra", "arena:gpt-6.1-terra"],
-    ["pollinations:openai/gpt-6.1-sol", "arena:gpt-6.1-sol"],
-    ["pollinations:openai/gpt-6-sol", "arena:gpt-6-sol"],
-    ["pollinations:openai/gpt-6-luna", "arena:gpt-6-luna"],
-    ["pollinations:openai/gpt-6-astra", "arena:gpt-6-astra"],
-    ["openrouter:nvidia/nemotron-3-ultra-550b-a55b:free", "pollinations:nvidia/nemotron-3-ultra"],
-  ];
-  async function trySiblings() {
-    if (!modelRef) return null;
-    for (let gi = 0; gi < MODEL_GROUPS.length; gi++) {
-      const group = MODEL_GROUPS[gi];
-      const at = group.indexOf(modelRef);
-      if (at < 0) continue;
-      for (let j = 0; j < group.length; j++) {
-        if (j === at) continue;
-        const r = await tryRoute(group[j]);
-        if (r) return r;
-      }
-      return null;
-    }
-    return null;
-  }
-
   // Effort — только Агент (Max), по сложности задачи: ступени taskTier 1/2/3
   // превращаются в low/medium/high. Явно выбранной модели effort не навязываем.
   const agentTier = modelRef ? 2 : taskTier();
   const agentEffort = modelRef ? null : (agentTier === 1 ? "low" : agentTier === 3 ? "high" : "medium");
 
   let result = await tryPreferred();
-  if (!result) result = await trySiblings();
-  if (!result && hasImages) {
-    result = await tryPool(tried, "google", googleKeys, googleAttemptFor(agentEffort))
-      || await tryPool(tried, "openrouter", orKeys, orAttempt(true, agentEffort))
-      || await tryPool(tried, "groq", groqKeys, groqAttempt(false, agentEffort))
-      || await tryPool(tried, "pollinations", polKeys, polAttemptFor(agentEffort))
-      || await tryPool(tried, "cfai", ["ai"], cfaiAttempt("@cf/meta/llama-3.3-70b-instruct-fp8-fast"))
-      || await tryPool(tried, "arena", arenaKeys, arenaAutoAttempt);
-  } else if (!result) {
-    // Агент (Max): старт цепочки — по сложности задачи (taskTier).
-    // arena-auto — встроенный роутер Агента: на сложных задачах идёт раньше,
-    // на простых/обычных — глубоким последним запасом (баланс $50 не жжём).
-    const tier = agentTier;
-    if (tier === 1) {
-      result = await tryPool(tried, "groq", groqKeys, groqModelAttempt("openai/gpt-oss-20b", agentEffort))
-        || await tryPool(tried, "cfai", ["ai"], cfaiAttempt("@cf/meta/llama-3.3-70b-instruct-fp8-fast"))
-        || await tryPool(tried, "groq", groqKeys, groqAttempt(false, agentEffort))
-        || await tryPool(tried, "google", googleKeys, googleAttemptFor(agentEffort))
-        || await tryPool(tried, "openrouter", orKeys, orAttempt(false, agentEffort))
-        || await tryPool(tried, "pollinations", polKeys, polAttemptFor(agentEffort))
-        || await tryPool(tried, "arena", arenaKeys, arenaAutoAttempt);
-    } else if (tier === 3) {
-      result = await tryPool(tried, "google", googleKeys, googleAttemptFor(agentEffort))
-        || await tryPool(tried, "openrouter", orKeys, orAttempt(false, agentEffort))
-        || await tryPool(tried, "groq", groqKeys, groqAttempt(false, agentEffort))
-        || await tryPool(tried, "arena", arenaKeys, arenaAutoAttempt)
-        || await tryPool(tried, "pollinations", polKeys, polModelAttempt("x-ai/grok-4.7", agentEffort))
-        || await tryPool(tried, "pollinations", polKeys, polAttemptFor(agentEffort))
-        || await tryPool(tried, "cfai", ["ai"], cfaiAttempt("@cf/meta/llama-3.3-70b-instruct-fp8-fast"));
-    } else {
-      result = await tryPool(tried, "groq", groqKeys, groqAttempt(false, agentEffort))
-        || await tryPool(tried, "google", googleKeys, googleAttemptFor(agentEffort))
-        || await tryPool(tried, "openrouter", orKeys, orAttempt(false, agentEffort))
-        || await tryPool(tried, "pollinations", polKeys, polAttemptFor(agentEffort))
-        || await tryPool(tried, "cfai", ["ai"], cfaiAttempt("@cf/meta/llama-3.3-70b-instruct-fp8-fast"))
-        || await tryPool(tried, "arena", arenaKeys, arenaAutoAttempt);
-    }
-  }
+  if (!modelRef && !result) result = await runBalancedAgent(agentTier, hasImages);
   if (!result) {
     return json({ error: "all providers failed", tried: tried.slice(0, 20) }, 502);
   }

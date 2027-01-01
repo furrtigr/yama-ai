@@ -9,6 +9,9 @@
 // Gemini image на free-уровне не используется: квота generate_content_free_tier
 // для image-моделей упирается в HTTP 429 (проверено 31.12.2026).
 
+import { withUserKeys } from "./keys.js";
+import { recordUsage } from "./usage.js";
+
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
@@ -71,7 +74,7 @@ export async function onRequestOptions() {
 }
 
 export async function onRequestGet(context) {
-  const env = context.env || {};
+  const env = await withUserKeys(context.env);
   return json({
     ok: true,
     pools: { pollinations: pool(env, "POLLINATIONS_API_KEYS").length },
@@ -80,7 +83,11 @@ export async function onRequestGet(context) {
 }
 
 export async function onRequestPost(context) {
-  const env = context.env || {};
+  const env = await withUserKeys(context.env);
+  const usageWait = typeof context.waitUntil === "function" ? context.waitUntil.bind(context) : null;
+  const track = async function (provider, status) {
+    await recordUsage(env, provider, { status: status }, usageWait);
+  };
   let req;
   try {
     req = await context.request.json();
@@ -91,46 +98,60 @@ export async function onRequestPost(context) {
   if (!prompt) return json({ error: "no prompt" }, 400);
 
   let preferred = null;
-  if (typeof req.modelRef === "string") {
+  let preferredProvider = "";
+  if (typeof req.modelRef === "string" && req.modelRef) {
     const i = req.modelRef.indexOf(":");
-    if (i > 0) preferred = req.modelRef.slice(i + 1).slice(0, 120);
-  }
-  const models = preferred
-    ? [preferred].concat(AUTO_MODELS.filter(function (m) { return m !== preferred; }))
-    : AUTO_MODELS.slice();
-  // Workers AI FLUX: если выбрана cfai-модель — пробуем её первой (нейроны аккаунта),
-  // при неудаче откатываемся на Pollinations-цепочку ниже.
-  if (preferred && preferred.indexOf("@cf/") === 0 && context.env && context.env.AI && typeof context.env.AI.run === "function") {
-    try {
-      const res = await context.env.AI.run(preferred, { prompt: prompt });
-      if (res && res.image) {
-        return json({ image: "data:image/png;base64," + res.image, provider: "cfai", model: preferred });
-      }
-    } catch (e) { /* дальше Pollinations */ }
+    if (i <= 0) return json({ error: "bad modelRef" }, 400);
+    preferredProvider = req.modelRef.slice(0, i);
+    preferred = req.modelRef.slice(i + 1).slice(0, 120);
+    if (!preferred) return json({ error: "bad modelRef" }, 400);
+    // A selected image model is bound to its own provider. There is no silent
+    // fallback to another provider or to a different model after a failure.
+    if (preferredProvider !== "pollinations" && preferredProvider !== "cfai") {
+      return json({ error: "image provider unavailable", provider: preferredProvider }, 502);
+    }
   }
 
+  if (preferredProvider === "cfai") {
+    if (preferred !== "@cf/black-forest-labs/flux-1-schnell") return json({ error: "bad modelRef" }, 400);
+    if (!env.AI || typeof env.AI.run !== "function") return json({ error: "image provider unavailable", provider: "cfai" }, 502);
+    try {
+      const res = await env.AI.run(preferred, { prompt: prompt });
+      await track("cfai", res && res.image ? 200 : 0);
+      if (res && res.image) return json({ image: "data:image/png;base64," + res.image, provider: "cfai", model: preferred });
+    } catch (e) {
+      await track("cfai", 0);
+    }
+    return json({ error: "image generation failed", tried: [preferred] }, 502);
+  }
+
+  // With no explicit modelRef, retain the automatic image chain. An explicit
+  // Pollinations model is a one-model/one-provider request.
+  const models = preferredProvider === "pollinations" ? [preferred] : AUTO_MODELS.slice();
   const keys = pool(env, "POLLINATIONS_API_KEYS");
   const tried = [];
   for (let k = 0; k < keys.length; k++) {
-    const attempts = models.slice(0, 3);
+    const attempts = preferredProvider ? models.slice(0, 1) : models.slice(0, 3);
     for (let mi = 0; mi < attempts.length; mi++) {
       const model = attempts[mi];
       const r = await genImage(keys[k], model, prompt);
+      await track("pollinations", r.status);
       if (r.ok) return json({ image: r.dataUrl, provider: "pollinations", model: model });
       tried.push(model + ":" + r.status);
-      // 401/403/429 — умирает ключ, не модель: следующий ключ пула.
-      // 404/5xx — пробуем следующую модель тем же ключом.
       if (r.status === 401 || r.status === 403 || r.status === 429) break;
     }
   }
-  // Та же FLUX у Workers AI: Pollinations-пул исчерпан — пробуем нейроны аккаунта.
-  if (preferred !== "@cf/black-forest-labs/flux-1-schnell" && context.env && context.env.AI && typeof context.env.AI.run === "function") {
+  if (preferredProvider) return json({ error: "image generation failed", tried: tried.slice(0, 12) }, 502);
+
+  // Automatic mode only: the same FLUX model in Workers AI as a final fallback.
+  if (env.AI && typeof env.AI.run === "function") {
     try {
-      const res = await context.env.AI.run("@cf/black-forest-labs/flux-1-schnell", { prompt: prompt });
-      if (res && res.image) {
-        return json({ image: "data:image/png;base64," + res.image, provider: "cfai", model: "@cf/black-forest-labs/flux-1-schnell" });
-      }
-    } catch (e) { /* дальше честный 502 */ }
+      const res = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", { prompt: prompt });
+      await track("cfai", res && res.image ? 200 : 0);
+      if (res && res.image) return json({ image: "data:image/png;base64," + res.image, provider: "cfai", model: "@cf/black-forest-labs/flux-1-schnell" });
+    } catch (e) {
+      await track("cfai", 0);
+    }
   }
   return json({ error: "image generation failed", tried: tried.slice(0, 12) }, 502);
 }

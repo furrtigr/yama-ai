@@ -1,17 +1,15 @@
-# Yama Ai v1.1.7 Beta — automatic site ↔ app updates
+# Yama Ai v1.7.2 Beta — свой ключ в общем пуле, лимиты, скорость и честные ошибки
 
 ## Changes
-- Updates now apply automatically (previously, since v1.0.1, a new version only marked itself ready with a green dot and an "Update" button). Checks run on load, every 30s, and on focus/pageshow/visibility-visible/online — in the browser site and in the installed PWA alike. Same-origin site and app already share the service worker, cache and storage; a page resumed from background now also picks the update up by itself.
-- Safe application: auto-reload is deferred while any modal/sheet/search/crop/update dialog is open, the drawer is open, voice input is active, the agent is processing, the user is typing in the composer, or speech is playing. A deferred update retries every 4 seconds and applies as soon as the action ends.
-- Loop guard: one automatic attempt per build per 10 minutes (sessionStorage). The green dot and the manual "Update" button remain available.
-- One build number everywhere: new `version.json` (`version` + monotonic `build`) is shipped identically to Cloudflare Pages and GitHub Pages. The app compares its own `version.json`/`sw.js` marker and also fetches the other canonical address's `version.json` (CORS `*` on both). If the other address is ahead while this one still lags (mirror deploying), it only marks readiness and auto-applies once this address serves the new build — no empty reload loop.
-- `version.json` added to the service-worker precache list and to Cloudflare `_headers` as no-cache.
+- Можно добавить свой ключ (Groq / Google / OpenRouter / Arena) в общий пул и поднять общий лимит: `POST /api/keys` проверяет ключ у провайдера и хранит его в D1 зашифрованно (AES-GCM, `KEY_SECRET`); `DELETE /api/keys` забирает свой ключ. Без D1/`KEY_SECRET` прокси работает только на ключах владельца.
+- Экран «Мозги и лимиты» показывает живые статусы: сколько ключей в пуле каждого провайдера, серверный учёт запросов в минуту/день (`/api/limits`, `functions/api/usage.js`). Рядом с выбором модели — полукруглый спидометр остатка (зелёный/жёлтый/оранжевый/красный).
+- Фото уходят в ИИ в хорошем качестве, а не миниатюрой; вопросы о картинке больше не запускают рисование.
+- Кнопка «Стоп» прерывает запрос сразу; ответы приходят быстрее; при сбое — честная ошибка вместо шаблонного ответа.
+- Исправлены лишний веб-поиск и сохранение истории при полной памяти.
+- D1-привязка `DB` (`borderland-terminal`) добавлена в `wrangler.toml`; новые Functions: `keys.js`, `limits.js`, `usage.js`.
 
 ## Scope
-No AI/backend changes. Storage keys unchanged (plus a sessionStorage retry guard).
-
-## Known one-time transition
-A page/app already running v1.1.6 or older keeps its old in-memory logic (mark-only). The first move to v1.1.7 needs a fresh open or one tap on "Update"; from v1.1.7 onward updates apply by themselves while open.
+Интерфейс и серверный прокси. Хранилище чатов на устройстве не менялось.
 
 ## Validation
-JavaScript syntax checked. Browser simulation on one origin (old page in memory, files swapped to simulate a deploy): alternate-origin-ahead marks ready with no reload; old page marks ready and the Update button lands on v1.1.7; with v1.1.7 code running, a simulated next build is deferred while typing and while the What's-New dialog is open, then auto-applies once idle — with no manual tap. Page errors clean. Screenshots/logs saved outside the repo.
+JavaScript syntax checked (Functions + inline). Live checks after deploy: `GET /api/chat` (счётчики пулов), `GET /api/limits`, `POST /api/keys` (пустой запрос → 400, не 503), `GET /api/image`, `version.json` = 84 на обоих адресах.
