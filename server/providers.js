@@ -3,7 +3,7 @@
 import { recordUsage } from "./usage.js";
 
 export const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
-export const KEY_ENV = { groq: "GROQ_API_KEYS", google: "GOOGLE_API_KEYS", openrouter: "OPENROUTER_API_KEYS", pollinations: "POLLINATIONS_API_KEYS", arena: "ARENA_API_KEYS" };
+export const KEY_ENV = { groq: "GROQ_API_KEYS", google: "GOOGLE_API_KEYS", openrouter: "OPENROUTER_API_KEYS", pollinations: "POLLINATIONS_API_KEYS", arena: "ARENA_API_KEYS", github: "GITHUB_MODELS_KEYS", mistral: "MISTRAL_API_KEYS" };
 
 export function pool(env, name) {
   const v = env[name] || "";
@@ -36,13 +36,13 @@ function oaMessages(system, messages, withImages) {
 
 // Один запрос к OpenAI-совместимому эндпоинту. Возвращает {ok, reply?, status}.
 async function oaChat(url, key, model, system, messages, temperature, withImages, extraHeaders, effort) {
-  const t = withTimeout(30000);
+  const t = withTimeout(60000);
   try {
     const body = {
       model: model,
       messages: oaMessages(system, messages, withImages),
       temperature: temperature,
-      max_tokens: 8192,
+      max_tokens: 16384,
     };
     // effort — только для Агента (Max); understanding зависит от провайдера
     if (effort) {
@@ -142,7 +142,7 @@ async function pumpSSE(body, kind, onText) {
       let timer = null;
       const chunk = await Promise.race([
         reader.read(),
-        new Promise(function (_, reject) { timer = setTimeout(function () { reject(new Error("stream idle timeout")); }, 60000); }),
+        new Promise(function (_, reject) { timer = setTimeout(function () { reject(new Error("stream idle timeout")); }, 90000); }),
       ]).finally(function () { clearTimeout(timer); });
       if (chunk.done) break;
       buf += dec.decode(chunk.value, { stream: true });
@@ -173,7 +173,7 @@ async function oaChatStream(url, key, model, system, messages, temperature, with
       model: model,
       messages: oaMessages(system, messages, withImages),
       temperature: temperature,
-      max_tokens: 8192,
+      max_tokens: 16384,
       stream: true,
     };
     if (effort) {
@@ -201,7 +201,7 @@ async function oaChatStream(url, key, model, system, messages, temperature, with
 
 // Один запрос к Google Gemini (нативный эндпоинт, умеет vision).
 async function geminiChat(key, model, system, messages, temperature, effort) {
-  const t = withTimeout(30000);
+  const t = withTimeout(60000);
   try {
     const contents = (messages || []).map(function (m) {
       const parts = [{ text: String(m.content || "") }];
@@ -215,8 +215,8 @@ async function geminiChat(key, model, system, messages, temperature, effort) {
     if (effort) {
       // thinking-бюджет под effort; maxOutputTokens растёт вместе с бюджетом,
       // иначе размышления съедят весь лимит и ответ придёт пустым
-      if (effort === "high") { genCfg.thinkingConfig = { thinkingBudget: 8192 }; genCfg.maxOutputTokens = 16384; }
-      else if (effort === "medium") { genCfg.thinkingConfig = { thinkingBudget: 2048 }; genCfg.maxOutputTokens = 8192; }
+      if (effort === "high") { genCfg.thinkingConfig = { thinkingBudget: 8192 }; genCfg.maxOutputTokens = 32768; }
+      else if (effort === "medium") { genCfg.thinkingConfig = { thinkingBudget: 2048 }; genCfg.maxOutputTokens = 16384; }
       else { genCfg.thinkingConfig = { thinkingBudget: 0 }; }
     }
     const body = {
@@ -267,8 +267,8 @@ async function geminiChatStream(key, model, system, messages, temperature, effor
     });
     const genCfg = { temperature: temperature, maxOutputTokens: 8192 };
     if (effort) {
-      if (effort === "high") { genCfg.thinkingConfig = { thinkingBudget: 8192, includeThoughts: true }; genCfg.maxOutputTokens = 16384; }
-      else if (effort === "medium") { genCfg.thinkingConfig = { thinkingBudget: 2048, includeThoughts: true }; genCfg.maxOutputTokens = 8192; }
+      if (effort === "high") { genCfg.thinkingConfig = { thinkingBudget: 8192, includeThoughts: true }; genCfg.maxOutputTokens = 32768; }
+      else if (effort === "medium") { genCfg.thinkingConfig = { thinkingBudget: 2048, includeThoughts: true }; genCfg.maxOutputTokens = 16384; }
       else { genCfg.thinkingConfig = { thinkingBudget: 0 }; }
     }
     const body = { contents: contents, generationConfig: genCfg };
@@ -389,7 +389,7 @@ async function arenaChat(key, model, epKind, system, messages, temperature, with
         model: model,
         messages: oaMessages(system, messages, withImages),
         temperature: temperature,
-        max_tokens: 8192,
+        max_tokens: 16384,
       };
     }
     const r = await fetch(url, {
@@ -483,7 +483,7 @@ async function arenaChatStream(key, model, epKind, system, messages, temperature
         model: model,
         messages: oaMessages(system, messages, withImages),
         temperature: temperature,
-        max_tokens: 8192,
+        max_tokens: 16384,
         stream: true,
       };
     }
@@ -526,6 +526,8 @@ const OA_URL = {
   groq: "https://api.groq.com/openai/v1/chat/completions",
   openrouter: "https://openrouter.ai/api/v1/chat/completions",
   pollinations: "https://gen.pollinations.ai/v1/chat/completions",
+  github: "https://models.github.ai/v1/chat/completions",
+  mistral: "https://api.mistral.ai/v1/chat/completions",
 };
 
 // Одна модель одного провайдера, все собственные ключи по очереди.

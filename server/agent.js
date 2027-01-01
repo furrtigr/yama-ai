@@ -17,19 +17,20 @@ export function taskTier(text) {
 const MODELS = {
   groq: "openai/gpt-oss-120b", google: "gemini-2.5-flash", openrouter: "openrouter/free",
   pollinations: "openai", cfai: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", arena: "arena-auto",
+  github: "openai/gpt-4.1-mini", mistral: "mistral-small-latest",
 };
 
 async function agentOrder(env, tier, task, counts) {
   let order;
   if (task.hasImages) order = ["google", "openrouter"];
-  else if (tier === 3) order = ["google", "groq", "openrouter", "pollinations", "cfai", "arena"];
-  else order = ["groq", "google", "cfai", "pollinations", "openrouter", "arena"];
+  else if (tier === 3) order = ["google", "groq", "openrouter", "pollinations", "github", "cfai", "mistral"];
+  else order = ["groq", "google", "cfai", "pollinations", "openrouter", "github", "mistral"];
   const ratios = {};
   await Promise.all(order.map(async function (id) {
     ratios[id] = await usageRatio(env, id, pool(env, KEY_ENV[id] || "").length + (counts[id] || 0));
   }));
   // почти исчерпанные по учёту провайдеры уходят в конец, порядок остальных сохраняется
-  return order.filter(function (id) { return ratios[id] < 0.9; }).concat(order.filter(function (id) { return ratios[id] >= 0.9; }));
+  return order.filter(function (id) { return ratios[id] < 0.97; }).concat(order.filter(function (id) { return ratios[id] >= 0.97; }));
 }
 
 function forDirect(task) {

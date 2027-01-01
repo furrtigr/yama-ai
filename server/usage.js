@@ -51,6 +51,22 @@ export const PROVIDER_DEFAULTS = {
     dayMode: "rolling",
     source: "public",
     note: "4800 RPM per account (rate ceiling, not a quota); no public daily cap — spend is bounded by balance"
+  },
+  github: {
+    name: "GitHub Models",
+    rpm: 15,
+    rpd: 150,
+    dayMode: "utc",
+    source: "public",
+    note: "Free tier with a GitHub account; per-model limits vary (roughly 15 RPM / 150 RPD for small models). PAT with models:read goes in Keys"
+  },
+  mistral: {
+    name: "Mistral La Plateforme",
+    rpm: 20,
+    rpd: null,
+    dayMode: "rolling",
+    source: "public",
+    note: "Free experiment plan after opting in: about 1 request/sec and 500K tokens/minute; caps vary by model"
   }
 };
 

@@ -47,7 +47,7 @@ function fenced(messages, context) {
   const out = messages.map(function (m) { return Object.assign({}, m); });
   const last = out[out.length - 1];
   const block = "\n\n```\n" + (context ? context.replace(/```/g, "'''") : "Служебная отметка приложения, не упоминай её.") + "\n```";
-  last.content = String(last.content || "").slice(0, 24000 - block.length) + block;
+  last.content = String(last.content || "").slice(0, 32000 - block.length) + block;
   return out;
 }
 
@@ -58,7 +58,7 @@ export async function vaultChat(task, modelRef, timeout) {
     messages: fenced(task.messages, task.context),
   };
   if (modelRef) body.modelRef = modelRef;
-  const r = await post("/api/chat", body, timeout || 70000);
+  const r = await post("/api/chat", body, timeout || 90000);
   return r.data && r.data.reply ? r.data : null;
 }
 

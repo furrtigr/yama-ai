@@ -322,8 +322,8 @@ async function prepareChat(context, req, emit) {
 
   const tier = taskTier(question);
   const effort = modelRef ? null : ["low", "medium", "high"][tier - 1];
-  const sysBudget = tier >= 3 ? 12000 : tier === 2 ? 8000 : 6000;
-  const memBudget = tier >= 3 ? 32000 : tier === 2 ? 22000 : 14000;
+  const sysBudget = tier >= 3 ? 16000 : tier === 2 ? 10000 : 8000;
+  const memBudget = tier >= 3 ? 48000 : tier === 2 ? 32000 : 20000;
   const task = {
     system: (rules.join("\n") + "\n" + String(req.system || "").slice(0, sysBudget) + (memoryAddition ? "\n\n" + memoryAddition.slice(0, memBudget) : "")).slice(0, sysBudget + memBudget + 6000),
     messages: effectiveMessages, temperature: temperature, hasImages: hasImages, context: found.context, effort: effort,
