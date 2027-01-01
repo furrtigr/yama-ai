@@ -80,6 +80,7 @@ const PLAN_TOOLS_SYSTEM = `Ты — планировщик умений (ски�
 - run_code {language:"python|javascript|bash|go|rust|ruby|php", code:"..."} — выполнить короткий самодостаточный код и показать вывод; код пиши сам, просто и без внешних сервисов.
 - create_file {name:"note.txt", content:"..."} — создать небольшой текстовый файл (до ~3000 символов) с полным готовым содержимым.
 Живой цикл: тебя могут вызвать повторно после выполнения шагов — в сообщении будет блок «Уже выполнено» с краткими результатами. Тогда: если данных хватает для точного ответа — {"steps":[]}; если не хватает кусочка — только следующий шаг для него, не повторяя сделанное. Типичные цепочки: поиск → открыть страницу из выдачи; поиск цен → calc разницы/итога; код завершился ошибкой → исправленный код; нашёл дату/факт → уточняющий поиск. В одном раунде максимум 5 шагов, обычно хватает 1-3.
+Каждый шаг может иметь поле "label" — короткую подпись шага на языке запроса (3-6 слов), например {"tool":"web_search","args":{...},"label":"Поиск высоты башни"}: из них складывается план-чеклист для пользователя.
 Правила: только реально нужные инструменты; шаги выполняются по порядку; при сомнении между «ничего» и инструментом выбирай инструмент, только если ошибка без него обойдётся дороже. Местоимения и уточнения («а завтра?») относи к истории чата.`;
 
 export function parseSteps(text) {
@@ -89,16 +90,18 @@ export function parseSteps(text) {
   try { obj = JSON.parse(m[0]); } catch (e) { return null; }
   if (!obj || typeof obj !== "object") return null;
   const steps = [], seen = {};
-  function push(tool, args) {
+  function push(tool, args, label) {
     if (TOOL_WHITELIST.indexOf(tool) < 0 || steps.length >= 5) return;
     const a = (args && typeof args === "object") ? args : {};
     const key = tool + ":" + JSON.stringify(a);
     if (seen[key]) return;
     seen[key] = true;
-    steps.push({ tool: tool, args: a });
+    const item = { tool: tool, args: a };
+    if (typeof label === "string" && label.trim()) item.label = label.trim().slice(0, 60);
+    steps.push(item);
   }
   if (Array.isArray(obj.steps)) {
-    obj.steps.forEach(function (st) { if (st && typeof st === "object") push(String(st.tool || ""), st.args || {}); });
+    obj.steps.forEach(function (st) { if (st && typeof st === "object") push(String(st.tool || ""), st.args || {}, st.label); });
     return steps;
   }
   const kind = String(obj.kind || "none");

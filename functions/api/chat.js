@@ -145,6 +145,40 @@ async function prepareChat(context, req, emit) {
       const isRu = /[а-яё]/i.test(question);
       const askFastFn = function (system, text) { return askFast(env, waitUntil, system, text); };
       const doneSteps = {};
+      /* План-чеклист (идея 2): пункты = настоящие шаги цикла; показываем при 2+ шагах */
+      const planItems = [];
+      const hostOf2 = function (u) { try { return new URL(String(u || "").indexOf("://") >= 0 ? String(u) : "https://" + String(u)).hostname; } catch (e) { return String(u || ""); } };
+      function emitPlan() {
+        if (planItems.length < 2) return;
+        say({ type: "activity", id: "plan", kind: "plan", status: "running", items: planItems.map(function (x) { return { label: x.label, state: x.state }; }) });
+      }
+      function stepLabel(step) {
+        if (step.label) return step.label;
+        const a = step.args || {};
+        const meta = TOOL_FEED[step.tool] || TOOL_FEED.calc;
+        const base = isRu ? meta.ru[1] : meta.en[1];
+        const short = function (v, n) { return String(v || "").replace(/\s+/g, " ").slice(0, n || 42); };
+        switch (step.tool) {
+          case "weather": return base + (a.place ? " · " + a.place : "");
+          case "web_search": case "deep_search": case "news_feed": return base + ((a.queries && a.queries[0]) ? ": " + short(a.queries[0]) : "");
+          case "open_url": case "read_webpage": case "fetch_page": case "url_analyzer": case "website_metadata": case "link_extractor": case "page_screenshot": case "website_monitor": return base + ": " + hostOf2(a.url);
+          case "site_search": return base + ": " + (a.site || "") + " " + short(a.query, 28);
+          case "video_search": case "image_search": return base + ": " + short(a.query);
+          case "fact_checker": return base + ": " + short(a.claim || a.query, 36);
+          case "source_finder": return base + ": " + short(a.query, 36);
+          case "domain_lookup": return base + ": " + short(a.domain || a.url, 36);
+          case "web_translate": return base + ": " + hostOf2(a.url) + (a.to ? " → " + a.to : "");
+          case "web_compare": return base + ": " + (Array.isArray(a.urls) ? a.urls.map(hostOf2).join(" + ") : hostOf2(a.url));
+          case "browser_navigate": return base + ": " + hostOf2(a.url) + (a.link ? " → " + short(a.link, 24) : "");
+          case "calc": return base + ": " + short(a.expression || a.expr, 36);
+          case "translate": return base + ": " + short(a.text, 36);
+          case "run_code": return base + " (" + (a.language || "code") + ")";
+          case "create_file": return base + ": " + short(a.name, 36);
+          case "reverse_image": return a.url ? base + ": " + hostOf2(a.url) : base;
+          case "fx_rates": case "crypto_price": return base + (Array.isArray(a.currencies) ? ": " + a.currencies.join(", ") : "");
+          default: return base;
+        }
+      }
       let feed = "", anySteps = false, loopStop = false;
       const loopStart = Date.now();
       for (let round = 0; round < (deep ? 4 : 3) && !loopStop; round++) {
@@ -155,10 +189,15 @@ async function prepareChat(context, req, emit) {
         if (!steps.length) break;
         if (!anySteps) say({ type: "stage", stage: "searching" });
         anySteps = true;
+        const planBase = planItems.length;
+        steps.forEach(function (st) { planItems.push({ label: stepLabel(st), state: "pending" }); });
+        emitPlan();
         const needFollowUp = steps.some(function (x) { return ["web_search", "news_feed", "fetch_page", "run_code", "deep_search", "image_search", "reverse_image", "site_search", "source_finder", "browser_navigate", "link_extractor", "fact_checker", "web_compare", "open_url", "read_webpage"].indexOf(x.tool) >= 0; });
         for (let ti = 0; ti < steps.length; ti++) {
           if (Date.now() - loopStart > (deep ? 105000 : 75000)) { loopStop = true; break; }
           const step = steps[ti];
+          const planIdx = planBase + ti;
+          if (planItems[planIdx]) { planItems[planIdx].state = "active"; emitPlan(); }
           const meta = TOOL_FEED[step.tool] || TOOL_FEED.calc;
           const sid = "tool:r" + round + ":" + ti + ":" + step.tool;
           say({ type: "activity", id: sid, kind: meta.kind, status: "running", label: isRu ? meta.ru[0] : meta.en[0] });
@@ -179,6 +218,7 @@ async function prepareChat(context, req, emit) {
           if (step.tool === "create_file" && res.file) doneLabel += " · " + res.file.name;
           say({ type: "activity", id: sid, kind: meta.kind, status: "done", label: doneLabel, durMs: res.durMs,
             sources: res.sources, item: res.item, command: res.command, output: res.output, detail: res.detail, file: res.file, images: res.images });
+          if (planItems[planIdx]) { planItems[planIdx].state = "done"; emitPlan(); }
           const obsBase = (step.tool === "run_code" && res.output) ? String(res.output) : String(res.context || "");
           let entry = "[" + step.tool + "] " + obsBase.replace(/\s+/g, " ").slice(0, 500);
           if (Array.isArray(res.sources) && res.sources.length) {

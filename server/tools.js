@@ -565,7 +565,7 @@ async function exRunCode(args) {
   const firstLine = code.split("\n").map(function (x) { return x.trim(); }).filter(Boolean)[0] || code.trim();
   return {
     context: "Код (" + langRaw + ") выполнен" + (okRun ? " успешно" : " и завершился с ошибкой") + ". Вывод:\n" + (out || "(пустой вывод)"),
-    command: langRaw + ": " + firstLine.slice(0, 90),
+    command: code.slice(0, 4000),
     output: out || "(пустой вывод)",
   };
 }

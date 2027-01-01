@@ -240,6 +240,17 @@
     .run-gallery{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
     .run-gallery a{display:block;width:64px;height:64px;border-radius:10px;overflow:hidden;background:rgba(var(--wh),.06);flex:none}
     .run-gallery img{width:100%;height:100%;object-fit:cover;display:block}
+    .plan-block{margin:2px 0 6px}
+    .plan-list{display:flex;flex-direction:column;gap:3px;margin-top:4px}
+    .plan-item{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--muted-2)}
+    .plan-item.done,.plan-item.active{color:var(--text)}
+    .plan-state{width:16px;height:16px;flex:none;margin-top:1px;display:flex;align-items:center;justify-content:center}
+    .plan-state svg{width:14px;height:14px;color:#3fbf5a}
+    .plan-spin{width:12px;height:12px;border-radius:50%;border:2px solid rgba(var(--wh),.25);border-top-color:var(--accent);animation:planSpin .7s linear infinite}
+    .plan-todo{width:10px;height:10px;border-radius:50%;border:1.6px solid rgba(var(--wh),.35)}
+    @keyframes planSpin{to{transform:rotate(360deg)}}
+    .run-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;line-height:1.45;background:rgba(var(--wh),.05);border:1px solid rgba(var(--wh),.09);border-radius:10px;padding:8px 10px;max-height:190px;overflow:auto;white-space:pre;margin:2px 0 4px}
+    .run-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;line-height:1.45;white-space:pre-wrap;word-break:break-word;margin:2px 0 4px;color:var(--muted-2)}
     .skills-list{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px}
     .skill-chip{font-size:12px;line-height:1.35;padding:5px 10px;border-radius:999px;border:1px solid rgba(var(--wh),.14);background:rgba(var(--wh),.05);color:var(--muted-2)}
     .skill-chip b{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--accent);font-weight:700}
@@ -1922,7 +1933,7 @@
     }
     @media (prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
-<link rel="stylesheet" href="css/markdown.css?v=113">
+<link rel="stylesheet" href="css/markdown.css?v=114">
 </head>
 <body>
 <div class="app" id="app">
@@ -2308,7 +2319,7 @@
   <aside class="drawer" id="drawer" aria-label="Меню">
     <div class="drawer-head">
       <span class="logo-mark logo-sm" aria-hidden="true"></span>
-      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.9.11 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
+      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.9.12 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
       <button class="drawer-close" id="drawerClose" type="button" aria-label="Закрыть меню">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/><path d="m6.2 10.2 1.6 1.8-1.6 1.8"/></svg>
       </button>
@@ -2678,8 +2689,8 @@
   <button type="button" id="undoBtn" data-i18n="undo.btn">Отменить</button>
 </div>
 
-<script src="js/api.js?v=113"></script>
-<script src="js/markdown.js?v=113"></script>
+<script src="js/api.js?v=114"></script>
+<script src="js/markdown.js?v=114"></script>
 <script>
 (function(){
   "use strict";
@@ -3160,8 +3171,8 @@
       if (r.title) o.title = String(r.title).slice(0, 160);
       if (r.planKind) o.planKind = String(r.planKind).slice(0, 24);
       if (r.durMs) o.durMs = Number(r.durMs) || 0;
-      if (r.command) o.command = String(r.command).slice(0, 300);
-      if (r.output) o.output = String(r.output).slice(0, 800);
+      if (r.command) o.command = String(r.command).slice(0, 2500);
+      if (r.output) o.output = String(r.output).slice(0, 1500);
       if (r.label) o.label = String(r.label).slice(0, 120);
       if (Array.isArray(r.items)) o.items = r.items.slice(0, 8).map(function(x){ return String(x).slice(0, 120); });
       if (Array.isArray(r.detail)) o.detail = r.detail.slice(0, 4).map(function(x){ return String(x).slice(0, 400); });
@@ -3172,7 +3183,8 @@
       return o;
     });
     var out = { thoughtMs: Number(run.thoughtMs || 0), reasoning: String(run.reasoning || "").slice(0, 6000), stages: (Array.isArray(run.stages) ? run.stages : []).slice(0, 8).map(function(x){ return String(x).slice(0, 32); }), rows: rows };
-    if (!out.rows.length && !out.reasoning && !out.stages.length) return null;
+    if (Array.isArray(run.plan) && run.plan.length) out.plan = run.plan.slice(0, 8).map(function(x){ return { label: String(x && x.label || "").slice(0, 80), state: (x && x.state === "done") ? "done" : ((x && x.state === "active") ? "active" : "pending") }; });
+    if (!out.rows.length && !out.reasoning && !out.stages.length && !out.plan) return null;
     return out;
   }
   function buildRunRowStatic(r){
@@ -3201,8 +3213,8 @@
     }
     if (r.kind === "fetch"){ var a2 = link(r.url, r.title || r.host); if (a2) det.appendChild(a2); }
     if (r.kind === "explored" && r.items) r.items.forEach(function(nm){ var sp = document.createElement("span"); sp.textContent = nm; det.appendChild(sp); });
-    if (r.command){ var cd = document.createElement("code"); cd.textContent = r.command; det.appendChild(cd); }
-    if (r.output){ var op = document.createElement("pre"); op.textContent = r.output; det.appendChild(op); }
+    if (r.command){ var cHeadS = document.createElement("span"); cHeadS.className = "run-detail-head"; cHeadS.textContent = "COMMAND"; det.appendChild(cHeadS); var cd = document.createElement("pre"); cd.className = "run-code"; cd.textContent = r.command; det.appendChild(cd); }
+    if (r.output){ var oHeadS = document.createElement("span"); oHeadS.className = "run-detail-head"; oHeadS.textContent = t("act.output"); det.appendChild(oHeadS); var op = document.createElement("pre"); op.className = "run-out"; op.textContent = r.output; det.appendChild(op); }
     if (r.detail) r.detail.forEach(function(x){ var sp = document.createElement("span"); sp.textContent = x; det.appendChild(sp); });
     if (r.sources && r.kind !== "search"){
       var sHead3 = document.createElement("span"); sHead3.className = "run-detail-head";
@@ -3243,6 +3255,20 @@
       chev.style.transform = body.hidden ? "" : "rotate(180deg)";
     });
     box.appendChild(head); box.appendChild(body);
+    if (run.plan && run.plan.length){
+      var pBox = document.createElement("div"); pBox.className = "plan-block";
+      var pHead2 = document.createElement("div"); pHead2.className = "run-detail-head"; pHead2.textContent = t("act.plan");
+      var pList = document.createElement("div"); pList.className = "plan-list";
+      run.plan.forEach(function(it){
+        var row2 = document.createElement("div");
+        row2.className = "plan-item" + (it.state === "done" ? " done" : "") + (it.state === "active" ? " active" : "");
+        var st2 = document.createElement("span"); st2.className = "plan-state";
+        st2.innerHTML = it.state === "done" ? RUN_CHECK : (it.state === "active" ? '<span class="plan-spin"></span>' : '<span class="plan-todo"></span>');
+        var lb2 = document.createElement("span"); lb2.textContent = it.label || "";
+        row2.appendChild(st2); row2.appendChild(lb2); pList.appendChild(row2);
+      });
+      pBox.appendChild(pHead2); pBox.appendChild(pList); box.appendChild(pBox);
+    }
     (run.rows || []).forEach(function(r){ box.appendChild(buildRunRowStatic(r)); });
     (run.rows || []).forEach(function(r){
       if (!r.file || !r.file.id) return;
@@ -5204,7 +5230,7 @@
     /* лента активности: Thought / Searched / Fetched / Explored (+ Bash на будущее) */
     var runT0 = Date.now(), runBlock = null, thoughtBodyEl = null, thoughtLabelEl = null, thoughtChevEl = null;
     var reasoningEl = null, stagesEl = null, rowsEl = null, thoughtFinal = false;
-    var actRows = {}, logRows = {}, runLogRaw = { thoughtMs: 0, reasoning: "", stages: [], rows: [] };
+    var actRows = {}, logRows = {}, runLogRaw = { thoughtMs: 0, reasoning: "", stages: [], rows: [] }, planBox = null, planListEl = null;
     var thoughtTimer = null;
     function currentRunLog(){ return runBlock ? sanitizeRun(runLogRaw) : null; }
     function dropRunBlock(){
@@ -5374,6 +5400,29 @@
           }
           return;
         }
+        if (kind === "plan"){
+          ensureRunBlock(); if (!runBlock) return;
+          var pItems = Array.isArray(obj.items) ? obj.items : [];
+          if (!planBox){
+            planBox = document.createElement("div"); planBox.className = "plan-block";
+            var pHead = document.createElement("div"); pHead.className = "run-detail-head"; pHead.textContent = t("act.plan");
+            planListEl = document.createElement("div"); planListEl.className = "plan-list";
+            planBox.appendChild(pHead); planBox.appendChild(planListEl);
+            runBlock.appendChild(planBox);
+          }
+          planListEl.innerHTML = "";
+          pItems.forEach(function(it){
+            var prow = document.createElement("div");
+            prow.className = "plan-item" + (it.state === "done" ? " done" : "") + (it.state === "active" ? " active" : "");
+            var pst = document.createElement("span"); pst.className = "plan-state";
+            pst.innerHTML = it.state === "done" ? RUN_CHECK : (it.state === "active" ? '<span class="plan-spin"></span>' : '<span class="plan-todo"></span>');
+            var plb = document.createElement("span"); plb.textContent = it.label || "";
+            prow.appendChild(pst); prow.appendChild(plb);
+            planListEl.appendChild(prow);
+          });
+          runLogRaw.plan = pItems.map(function(it){ return { label: it.label || "", state: (it.state === "done" || it.state === "active") ? it.state : "pending" }; });
+          return;
+        }
         /* локальные инструменты Агента и будущие действия: bash / run / command / tool и специальные kind */
         var tid = obj.id || (kind + ":" + Date.now());
         var recT = actRow(kind, tid);
@@ -5400,8 +5449,8 @@
           }
           if (obj.item && obj.item.url){ var aI = httpLink(obj.item.url, obj.item.title || hostOf(obj.item.url)); if (aI) recT.detail.appendChild(aI); }
           if (Array.isArray(obj.detail)) obj.detail.forEach(function(x){ var spT = document.createElement("span"); spT.textContent = String(x); recT.detail.appendChild(spT); });
-          if (obj.command){ var cd = document.createElement("code"); cd.textContent = obj.command; recT.detail.appendChild(cd); }
-          if (obj.output){ var op = document.createElement("pre"); op.textContent = String(obj.output).slice(0, 800); recT.detail.appendChild(op); }
+          if (obj.command){ var cHead = document.createElement("span"); cHead.className = "run-detail-head"; cHead.textContent = "COMMAND"; recT.detail.appendChild(cHead); var cd = document.createElement("pre"); cd.className = "run-code"; cd.textContent = obj.command; recT.detail.appendChild(cd); }
+          if (obj.output){ var oHead = document.createElement("span"); oHead.className = "run-detail-head"; oHead.textContent = t("act.output"); recT.detail.appendChild(oHead); var op = document.createElement("pre"); op.className = "run-out"; op.textContent = String(obj.output).slice(0, 1500); recT.detail.appendChild(op); }
           if (obj.file && obj.file.id){
             var aFd = document.createElement("a"); aFd.href = yamaFileUrl(obj.file.id);
             aFd.textContent = t("act.download") + " · " + (obj.file.name || "file.txt");
@@ -6156,6 +6205,8 @@
       "act.toolDone": "Выполнил действие",
       "act.noSources": "Страницы не открылись — ответ по выдержкам поиска",
       "act.download": "Скачать файл",
+      "act.plan": "План",
+      "act.output": "Вывод",
       "act.sources": "Источники",
       "stage.plan": "Планирую поиск",
       "stage.search": "Ищу в интернете",
@@ -6408,6 +6459,8 @@
       "act.toolDone": "Ran tool",
       "act.noSources": "Pages didn't open — answer from search snippets",
       "act.download": "Download file",
+      "act.plan": "Plan",
+      "act.output": "Output",
       "act.sources": "Sources",
       "stage.plan": "Planning the search",
       "stage.search": "Searching the web",
@@ -6950,9 +7003,13 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.9.11 Beta";
+  var YAMA_VERSION = "v1.9.12 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.9.12 Beta", date: "01.01.2027",
+    ru: {"changed": ["Лента активности обзавелась планом: на сложные запросы Агент сначала показывает план-чеклист из настоящих шагов, и пункты закрываются по мере их выполнения — видно, что уже сделано и что дальше", "Песочница в ленте выглядит как в настоящих агентных интерфейсах: блок COMMAND мелким моноширинным шрифтом с полным кодом и отдельный блок вывода программы"], "new": [], "fix": [], "removed": []},
+    en: {"changed": ["The activity feed gained a plan: for complex requests the Agent first shows a checklist of its real steps, ticking items off as they complete — you can see what's done and what's next", "The sandbox in the feed now looks like a real agent interface: a COMMAND block in small monospace with the full code, and the program output in its own block"], "new": [], "fix": [], "removed": []}
+  }, {
     version: "v1.9.11 Beta", date: "01.01.2027",
     ru: {"changed": ["Умения Агента выросли до двадцати семи — теперь с именами в настройках: Агент сам выбирает подходящее сложности задачи: от простого поиска до глубокого исследования и анализа серверов"], "new": ["Новые скиллы: /site_search (поиск внутри конкретного сайта), /video_search (видеоролики, прежде всего YouTube), /fact_checker (проверка достоверности по источникам), /source_finder (поиск первоисточников), /website_metadata (метаданные страниц), /link_extractor (ссылки со страницы), /page_screenshot (скриншот страницы), /website_monitor (отслеживание изменений на сайте), /domain_lookup (информация о домене), /web_translate (перевод страниц), /web_compare (сравнение сайтов) и /browser_navigate (переходы по ссылкам внутри сайтов)"], "fix": [], "removed": []},
     en: {"changed": ["Agent skills grew to twenty-seven, all named in Settings: the Agent itself picks what fits the task — from a simple search to deep research and server analysis"], "new": ["New skills: /site_search (search within a specific site), /video_search (videos, mainly YouTube), /fact_checker (verifying claims against sources), /source_finder (finding primary sources), /website_metadata (page metadata), /link_extractor (page links), /page_screenshot (page screenshot), /website_monitor (watching site changes), /domain_lookup (domain information), /web_translate (page translation), /web_compare (comparing sites) and /browser_navigate (following links inside sites)"], "fix": [], "removed": []}
@@ -8723,8 +8780,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v113";
-  var YAMA_BUILD_NUM = 113; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v114";
+  var YAMA_BUILD_NUM = 114; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
