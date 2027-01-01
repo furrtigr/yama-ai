@@ -264,7 +264,7 @@ async function prepareChat(context, req, emit) {
   // Детерминированные кодовые умения: проверка JSON / regex / запуск кода без лишнего раунда планировщика.
   if (codeSkill && !hasImages) {
     const pick = codeSkill.names.find(function (n) { return n === "json_validator" || n === "regex_builder" || n === "js_runner" || n === "python_runner"; });
-    if (pick) {
+    if (pick && found.context.indexOf("[Умение " + pick + "]") < 0) {
       let args = null;
       if (pick === "json_validator") {
         const blk = question.match(/```(?:json)?\s*([\s\S]*?)```/i) || question.match(/([\{\[][\s\S]*[\}\]])/);
