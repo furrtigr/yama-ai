@@ -731,12 +731,18 @@ export async function onRequestPost(context) {
       ordered = await rankProvidersByUsage(env, ids);
     }
     // Arena remains a separate paid pool/fallback and is never included in
-    // the Agent's public gauge. For the hardest tier (3) it steps in before
-    // the weakest CF fallback; for other tiers it stays the very last resort.
+    // the Agent's public gauge. For the hardest tier (3), it is placed after
+    // the main free providers but before the weakest CF fallback; for other
+    // tiers it stays the very last resort. If Arena fails, the loop simply
+    // continues to CFAI and then to the bridge fallback — no hard error here.
     if (arenaKeys.length) {
       if (tier === 3) {
         var cfIdx = ordered.indexOf("cfai");
-        if (cfIdx >= 0) ordered.splice(cfIdx, 0, "arena"); else ordered.push("arena");
+        if (cfIdx >= 0) {
+          ordered.splice(cfIdx, 1);
+          ordered.push("arena");
+          ordered.push("cfai");
+        } else ordered.push("arena");
       } else ordered.push("arena");
     }
     for (let i = 0; i < ordered.length; i++) {

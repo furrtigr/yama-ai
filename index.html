@@ -540,15 +540,15 @@
     .model-provider-limit{max-width:64px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:10px;font-weight:700;line-height:1;text-align:center;font-variant-numeric:tabular-nums;flex:0 1 auto}
     .model-provider-limit[hidden]{display:none}
     .ms-paid{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 4px;border-radius:6px;background:var(--tile-2);color:var(--warn);font-size:11px;font-weight:800;flex:none}
-    .limit-meter{position:relative;width:50px;height:38px;padding:0;border:0;background:transparent;color:var(--text);flex:none;cursor:pointer;transition:transform .16s ease,opacity .2s ease}
+    .limit-meter{position:relative;width:52px;height:46px;padding:0;border:0;background:transparent;color:var(--text);flex:none;cursor:pointer;transition:transform .16s ease,opacity .2s ease}
     .limit-meter[hidden]{display:none}
     .limit-meter.arena-meter .limit-meter-label{color:#8f7bff;font-weight:800}
     .arena-provider-limit{max-width:56px}
     @media (max-width:430px){
       .composer-bar{gap:2px}
-      .limit-meter{width:42px;height:34px}
-      .limit-meter>svg{width:40px!important;height:24px}
-      .limit-meter-value{top:13px;font-size:9px}
+      .limit-meter{width:44px;height:42px}
+      .limit-meter>svg{width:40px!important;height:34px}
+      .limit-meter-value{top:17px;font-size:9px}
       .model-provider-limit{max-width:52px;font-size:9px}
       .arena-provider-limit{max-width:46px}
       .model-btn{padding:5px 6px;font-size:14px}
@@ -556,11 +556,11 @@
     }
     .limit-meter:active{transform:scale(.92)}
     .limit-meter.loading{opacity:.55}
-    .limit-meter>svg{display:block;width:48px;height:28px;overflow:visible}
+    .limit-meter>svg{display:block;width:48px;height:40px;overflow:visible}
     .limit-meter-track,.limit-meter-arc{fill:none;stroke-width:4;stroke-linecap:round}
     .limit-meter-track{stroke:var(--line-2)}
     .limit-meter-arc{stroke:#35d07f;stroke-dasharray:100;stroke-dashoffset:0;transition:stroke-dashoffset .45s cubic-bezier(.22,1,.36,1),stroke .25s ease}
-    .limit-meter-value{position:absolute;z-index:2;left:0;right:0;top:16px;text-align:center;font-size:10px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;pointer-events:none}
+    .limit-meter-value{position:absolute;z-index:2;left:0;right:0;top:21px;text-align:center;font-size:10px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;pointer-events:none}
     .limit-meter-label{position:absolute;left:0;right:0;bottom:0;text-align:center;color:var(--muted);font-size:8px;font-weight:700;line-height:1;letter-spacing:.04em;pointer-events:none}
     .limit-meter-warning{position:absolute;right:0;top:0;width:15px;height:15px;border-radius:50%;display:grid;place-items:center;background:#ff5c5c;color:#fff;font-size:10px;font-weight:900;line-height:1;box-shadow:0 0 0 2px var(--composer)}
     .limit-meter-warning[hidden]{display:none}
@@ -2168,25 +2168,23 @@
         </button>
         <span class="spacer"></span>
         <button type="button" class="limit-meter good" id="limitMeterBtn" aria-label="Лимит модели" title="Лимит модели">
-          <svg viewBox="0 0 48 28" aria-hidden="true">
-            <path class="limit-meter-track" d="M6 24 A18 18 0 0 1 42 24" pathLength="100"/>
-            <path class="limit-meter-arc" id="limitMeterArc" d="M6 24 A18 18 0 0 1 42 24" pathLength="100"/>
+          <svg viewBox="0 0 48 40" aria-hidden="true">
+            <path class="limit-meter-track" d="M12 34 A17 17 0 1 1 36 34" pathLength="100"/>
+            <path class="limit-meter-arc" id="limitMeterArc" d="M12 34 A17 17 0 1 1 36 34" pathLength="100"/>
           </svg>
-          <span class="limit-meter-value" id="limitMeterValue">100%</span>
+          <span class="limit-meter-value" id="limitMeterValue">100</span>
           <span class="limit-meter-label" id="limitMeterLabel">A</span>
           <span class="limit-meter-warning" id="limitMeterWarning" hidden>!</span>
         </button>
-        <span class="model-provider-limit" id="modelProviderLimit" hidden></span>
         <button type="button" class="limit-meter arena-meter good" id="arenaLimitMeterBtn" aria-label="Лимит Arena" title="Arena · платный пул">
-          <svg viewBox="0 0 48 28" aria-hidden="true">
-            <path class="limit-meter-track" d="M6 24 A18 18 0 0 1 42 24" pathLength="100"/>
-            <path class="limit-meter-arc" id="arenaLimitMeterArc" d="M6 24 A18 18 0 0 1 42 24" pathLength="100"/>
+          <svg viewBox="0 0 48 40" aria-hidden="true">
+            <path class="limit-meter-track" d="M12 34 A17 17 0 1 1 36 34" pathLength="100"/>
+            <path class="limit-meter-arc" id="arenaLimitMeterArc" d="M12 34 A17 17 0 1 1 36 34" pathLength="100"/>
           </svg>
-          <span class="limit-meter-value" id="arenaLimitMeterValue">100%</span>
+          <span class="limit-meter-value" id="arenaLimitMeterValue">100</span>
           <span class="limit-meter-label" id="arenaLimitMeterLabel">AR</span>
           <span class="limit-meter-warning" id="arenaLimitMeterWarning" hidden>!</span>
         </button>
-        <span class="model-provider-limit arena-provider-limit" id="arenaProviderLimit" hidden></span>
         <button class="model-btn" id="modelBtn" type="button" aria-label="Выбор модели">
           <span class="pchip pchip-sm max-chip" id="modelBtnChip" aria-hidden="true"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="1" y="1" width="62" height="62" rx="13" fill="#fff"/><g fill="#111"><polygon points="19.2,24 22.2,24 18.2,49 15.2,49"/><polygon points="24.8,24 27.5,24 33.2,36.2 30.5,38"/><polygon points="36.5,24 39.2,24 33.5,38 30.8,36.2"/><polygon points="41.8,24 44.8,24 48.8,49 45.8,49"/><rect class="max-node" x="17" y="17" width="8.5" height="8.5" rx="0.7"/><rect class="max-node" x="38.5" y="17" width="8.5" height="8.5" rx="0.7"/><rect class="max-node" x="13" y="44" width="8.5" height="8.5" rx="0.7"/><rect class="max-node" x="42.5" y="44" width="8.5" height="8.5" rx="0.7"/><rect class="max-joint" x="27.5" y="33" width="9" height="9" rx="0.7"/></g></svg></span> <span id="modelBtnName">Max</span><span class="model-btn-paid" id="modelBtnPaid" hidden>$</span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
@@ -2242,7 +2240,7 @@
   <aside class="drawer" id="drawer" aria-label="Меню">
     <div class="drawer-head">
       <span class="logo-mark logo-sm" aria-hidden="true"></span>
-      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.7.5 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
+      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.7.6 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
       <button class="drawer-close" id="drawerClose" type="button" aria-label="Закрыть меню">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/><path d="m6.2 10.2 1.6 1.8-1.6 1.8"/></svg>
       </button>
@@ -2537,7 +2535,7 @@
 <div class="upd-back" id="updBack" hidden>
   <div class="upd" role="dialog" aria-modal="true" aria-labelledby="updTitle">
     <div class="upd-top">
-      <span class="drawer-ver" id="updVer">v1.7.5 Beta</span>
+      <span class="drawer-ver" id="updVer">v1.7.6 Beta</span>
       <button class="ss-close" id="updClose" type="button" aria-label="Закрыть">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
@@ -3913,7 +3911,7 @@
     var color = limitTone(p);
     var rounded = Math.round(p);
     if (arc) { arc.style.stroke = color; arc.style.strokeDashoffset = String(100 - p); }
-    if (value) { value.textContent = rounded + "%"; value.style.color = color; }
+    if (value) { value.textContent = String(rounded); value.style.color = color; }
     if (label) label.textContent = "AR";
     if (warning) warning.hidden = p > 5;
     meter.classList.add(p <= 5 ? "critical" : p < 20 ? "low" : p < 50 ? "warn" : "good");
@@ -3957,7 +3955,7 @@
     var color = limitTone(p);
     var rounded = Math.round(p);
     if (arc) { arc.style.stroke = color; arc.style.strokeDashoffset = String(100 - p); }
-    if (value) { value.textContent = rounded + "%"; value.style.color = color; }
+    if (value) { value.textContent = String(rounded); value.style.color = color; }
     var ids = meterIds;
     var providerLabels = { groq: "G", google: "G", openrouter: "OR", pollinations: "P", cfai: "CF", arena: "AR" };
     if (label) label.textContent = modelChoice && modelChoice.ref === "auto" ? "A" : (providerLabels[ids[0]] || "?");
@@ -5716,9 +5714,13 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.7.5 Beta";
+  var YAMA_VERSION = "v1.7.6 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.7.6 Beta", date: "01.01.2027",
+    ru: { "changed": ["Спидометры Агента и Arena стали круглее — дуга на 270° (4,5/6 круга), а цифра внутри опущена ниже и показывается без знака %"], "new": [], "fix": ["Убраны цифры XXX/YYY рядом со спидометрами в строке ввода: точные остатки смотрите в «Лимитах»", "Для самых сложных задач Arena в Агенте теперь идёт после основных бесплатных провайдеров, но перед Workers AI; если Arena недоступна, Агент спокойно продолжает дальше без ошибки"], "removed": [] },
+    en: { "changed": ["Agent and Arena gauges are rounder — a 270° arc (4.5/6 of a circle), with the number lower inside and no % sign"], "new": [], "fix": ["Removed the XXX/YYY numbers next to the composer gauges: see exact remainders in Limits", "For the hardest tasks Arena inside the Agent now comes after the main free providers but before Workers AI; if Arena is unavailable, the Agent simply continues without an error"], "removed": [] }
+  }, {
     version: "v1.7.5 Beta", date: "01.01.2027",
     ru: { "changed": [], "new": ["Одинаковые модели у разных провайдеров подписаны как основная и резервная версии с названием провайдера", "У Арены теперь свой отдельный спидометр общего платного пула рядом со спидометром Агента: добавил Arena-ключ — лимит сразу вырос на экране"], "fix": ["Для самых сложных задач Агент может подключить Arena как глубокий запасной слой раньше самого слабого Workers AI, но лимит Arena в спидометр Агента не добавляется"], "removed": [] },
     en: { "changed": [], "new": ["Identical models from different providers are now labelled as the main and backup versions with the provider name", "Arena now has its own separate gauge for the shared paid pool next to the Agent gauge: add an Arena key and the limit grows right on screen"], "fix": ["For the hardest tasks the Agent can bring in Arena as a deep fallback layer before the weakest Workers AI, without adding Arena's limit to the Agent gauge"], "removed": [] }
@@ -7186,8 +7188,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v88";
-  var YAMA_BUILD_NUM = 88; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v89";
+  var YAMA_BUILD_NUM = 89; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
