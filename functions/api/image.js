@@ -10,16 +10,10 @@
 // для image-моделей упирается в HTTP 429 (проверено 31.12.2026).
 
 import { withUserKeys } from "./keys.js";
-import { bridgePost } from "./bridge.js";
-import { recordUsage } from "./usage.js";
-
-const CORS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
-};
-
-const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
+import { json, preflight } from "../../server/http.js";
+import { UA, pool } from "../../server/providers.js";
+import { vaultCounts, vaultImage } from "../../server/vault.js";
+import { recordUsage } from "../../server/usage.js";
 
 const AUTO_MODELS = [
   "black-forest-labs/flux.1-schnell",
@@ -27,18 +21,6 @@ const AUTO_MODELS = [
   "black-forest-labs/flux.2-klein-4b",
   "microsoft/mai-image-2.7-flash",
 ];
-
-function json(obj, status) {
-  return new Response(JSON.stringify(obj), {
-    status: status || 200,
-    headers: Object.assign({}, CORS, { "Content-Type": "application/json" }),
-  });
-}
-
-function pool(env, name) {
-  const v = env[name] || "";
-  return String(v).split(",").map(function (s) { return s.trim(); }).filter(Boolean);
-}
 
 async function genImage(key, model, prompt) {
   const ctrl = new AbortController();
@@ -70,18 +52,12 @@ async function genImage(key, model, prompt) {
   }
 }
 
-export async function onRequestOptions() {
-  return new Response(null, { status: 204, headers: CORS });
-}
+export const onRequestOptions = preflight;
 
 export async function onRequestGet(context) {
   const env = await withUserKeys(context.env);
-  let n = pool(env, "POLLINATIONS_API_KEYS").length;
-  try {
-    const r = await fetch("https://2f457a31.yama-ai.pages.dev/api/image", { headers: { "User-Agent": "Mozilla/5.0" } });
-    if (r.ok) { const d = await r.json(); if (d && d.pools) n += d.pools.pollinations || 0; }
-  } catch (e) { /* мост недоступен */ }
-  return json({ ok: true, pools: { pollinations: n }, models: AUTO_MODELS });
+  const counts = await vaultCounts();
+  return json({ ok: true, pools: { pollinations: pool(env, "POLLINATIONS_API_KEYS").length + (counts.pollinations || 0) }, models: AUTO_MODELS });
 }
 
 export async function onRequestPost(context) {
@@ -98,11 +74,6 @@ export async function onRequestPost(context) {
   }
   const prompt = String(req.prompt || "").trim().slice(0, 600);
   if (!prompt) return json({ error: "no prompt" }, 400);
-  // Мост: пул Pollinations пуст — картинку рисует резервный деплой.
-  if (!pool(env, "POLLINATIONS_API_KEYS").length && req.modelRef !== "cfai:@cf/black-forest-labs/flux-1-schnell") {
-    return bridgePost("/api/image", req);
-  }
-
   let preferred = null;
   let preferredProvider = "";
   if (typeof req.modelRef === "string" && req.modelRef) {
@@ -147,6 +118,13 @@ export async function onRequestPost(context) {
       if (r.status === 401 || r.status === 403 || r.status === 429) break;
     }
   }
+  // Ключи владельца: рисует шлюз, но выбранная модель не подменяется другой.
+  const d = await vaultImage(preferred ? { prompt: prompt, modelRef: "pollinations:" + preferred } : { prompt: prompt });
+  if (d) {
+    await track(d.provider, 200);
+    if (!preferred || d.model === preferred) return json({ image: d.image, provider: d.provider, model: d.model });
+    tried.push("pollinations:" + preferred + ":unavailable");
+  }
   if (preferredProvider) return json({ error: "image generation failed", tried: tried.slice(0, 12) }, 502);
 
   // Automatic mode only: the same FLUX model in Workers AI as a final fallback.
@@ -159,7 +137,5 @@ export async function onRequestPost(context) {
       await track("cfai", 0);
     }
   }
-  // Мост как запасной: собственные ключи не справились — пробуем ключи владельца.
-  try { return await bridgePost("/api/image", req); } catch (e) { /* ниже — ошибка */ }
   return json({ error: "image generation failed", tried: tried.slice(0, 12) }, 502);
 }

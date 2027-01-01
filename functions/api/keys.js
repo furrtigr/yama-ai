@@ -1,5 +1,7 @@
 // Ключи пользователей, добавленные в общий пул. В D1 лежат только зашифрованными
 // (AES-GCM, секрет KEY_SECRET). Наружу ключи никогда не отдаются.
+import { json, preflight } from "../../server/http.js";
+
 const NAMES = { groq: "GROQ_API_KEYS", google: "GOOGLE_API_KEYS", openrouter: "OPENROUTER_API_KEYS", arena: "ARENA_API_KEYS" };
 const CHECK = {
   groq: "https://api.groq.com/openai/v1/models",
@@ -13,7 +15,6 @@ const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 const sha = async (s) => new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(s)));
 const aes = async (env) => crypto.subtle.importKey("raw", await sha(env.KEY_SECRET), "AES-GCM", false, ["encrypt", "decrypt"]);
 const table = (env) => env.DB.prepare("CREATE TABLE IF NOT EXISTS yama_keys (id TEXT PRIMARY KEY, provider TEXT NOT NULL, data TEXT NOT NULL)").run();
-const json = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
 // env + ключи пользователей. Любой сбой = работаем только на ключах владельца.
 export async function withUserKeys(env) {
@@ -65,3 +66,4 @@ async function handle(context, remove) {
 }
 export const onRequestPost = (c) => handle(c, false);
 export const onRequestDelete = (c) => handle(c, true);
+export const onRequestOptions = preflight;

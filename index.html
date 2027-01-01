@@ -1875,6 +1875,7 @@
     }
     @media (prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
+<link rel="stylesheet" href="css/markdown.css?v=98">
 </head>
 <body>
 <div class="app" id="app">
@@ -2256,7 +2257,7 @@
   <aside class="drawer" id="drawer" aria-label="Меню">
     <div class="drawer-head">
       <span class="logo-mark logo-sm" aria-hidden="true"></span>
-      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.7.11 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
+      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.8.0 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
       <button class="drawer-close" id="drawerClose" type="button" aria-label="Закрыть меню">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/><path d="m6.2 10.2 1.6 1.8-1.6 1.8"/></svg>
       </button>
@@ -2551,7 +2552,7 @@
 <div class="upd-back" id="updBack" hidden>
   <div class="upd" role="dialog" aria-modal="true" aria-labelledby="updTitle">
     <div class="upd-top">
-      <span class="drawer-ver" id="updVer">v1.7.11 Beta</span>
+      <span class="drawer-ver" id="updVer">v1.8.0 Beta</span>
       <button class="ss-close" id="updClose" type="button" aria-label="Закрыть">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
@@ -2613,6 +2614,8 @@
   <button type="button" id="undoBtn" data-i18n="undo.btn">Отменить</button>
 </div>
 
+<script src="js/api.js?v=98"></script>
+<script src="js/markdown.js?v=98"></script>
 <script>
 (function(){
   "use strict";
@@ -2922,7 +2925,7 @@
         window.speechSynthesis.cancel();
         $$(".msg-actions [aria-pressed]").forEach(function(x){ x.removeAttribute("aria-pressed"); });
         if (on) return;
-        var u = new SpeechSynthesisUtterance(text);
+        var u = new SpeechSynthesisUtterance(YamaMarkdown.plain(text));
         u.lang = lang === "en" ? "en-US" : "ru-RU";
         u.onend = u.onerror = function(){ say.removeAttribute("aria-pressed"); };
         say.setAttribute("aria-pressed", "true");
@@ -2950,7 +2953,10 @@
         d.appendChild(nm);
       }
     });
-    d.appendChild(document.createTextNode(text));
+    if (role === "agent" && text) d.appendChild(YamaMarkdown.render(text, {
+      codeLabel: t("md.code"), copyLabel: t("md.copy"), copiedLabel: t("md.copied")
+    }));
+    else d.appendChild(document.createTextNode(text));
     if (role === "agent") d.appendChild(msgActions(text));
     if (role === "user"){
       var ubar = document.createElement("div");
@@ -4228,7 +4234,7 @@
     var arenaMeter = document.getElementById("arenaLimitMeterBtn");
     if (arenaMeter) arenaMeter.classList.add("loading");
     try {
-      var res = await fetch("/api/limits", { cache: "no-store" });
+      var res = await fetch(YamaApi.url("/api/limits"), { cache: "no-store" });
       if (!res.ok) throw new Error("limits HTTP " + res.status);
       var data = await res.json();
       if (!data || !data.ok) throw new Error("limits unavailable");
@@ -4263,7 +4269,7 @@
   async function refreshPools(){
     var names = ["groq", "google", "openrouter", "pollinations"];
     try {
-      var res = await fetch("/api/chat", { method: "GET" });
+      var res = await fetch(YamaApi.url("/api/chat"), { method: "GET" });
       if (!res.ok) throw new Error("no proxy");
       var d = await res.json();
       names.forEach(function(k){
@@ -4287,10 +4293,8 @@
   });
 
   /* ---------- настоящий ИИ через серверный прокси Cloudflare ----------
-     Ключей в браузере нет: POST /api/chat на собственном сайте, ключи пулов
-     провайдеров живут только в серверных секретах Cloudflare. Если прокси
-     недоступен (GitHub Pages-зеркало без функций, офлайн) — вызывающий код
-     откатывается на шаблонный ответ. */
+     Ключей в браузере нет: они живут только на сервере. Адрес сервера — js/api.js,
+     GitHub Pages обращается к основному сайту. При сбое — честная ошибка. */
   function yamaSystem(){
     function rangeVal(id, dflt){
       var el = document.getElementById(id);
@@ -4366,7 +4370,7 @@
     var ctrl = activeCtrl = new AbortController();
     var timer = setTimeout(function(){ ctrl.abort(); }, 75000);
     try {
-      var res = await fetch("/api/chat", {
+      var res = await fetch(YamaApi.url("/api/chat"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -4421,7 +4425,7 @@
     var ctrl = activeCtrl = new AbortController();
     var timer = setTimeout(function(){ ctrl.abort(); }, 90000);
     try {
-      var res = await fetch("/api/image", {
+      var res = await fetch(YamaApi.url("/api/image"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -4486,9 +4490,7 @@
       await wait(400);
     }
     if (myRun !== runSeq) return;
-    /* Настоящий ИИ — через серверный прокси Cloudflare (/api/chat).
-       На GitHub Pages-зеркале прокси нет (404) или при ошибке сети —
-       ниже сработает шаблонный ответ, как раньше. */
+    /* Настоящий ИИ — через сервер Cloudflare; GitHub Pages ходит туда же (js/api.js). */
     var answer = "", answerImg = null;
     /* выбрана модель изображений — всегда генерация; в режиме Max (Агент)
        картинку просят явно («нарисуй…») — тоже генерация, иначе обычный чат */
@@ -4549,7 +4551,7 @@
     if (answer && !failed && voiceEl && voiceEl.checked && "speechSynthesis" in window){
       try {
         window.speechSynthesis.cancel();
-        var uu = new SpeechSynthesisUtterance(answer);
+        var uu = new SpeechSynthesisUtterance(YamaMarkdown.plain(answer));
         uu.lang = lang === "en" ? "en-US" : "ru-RU";
         window.speechSynthesis.speak(uu);
       } catch(e){}
@@ -5103,6 +5105,7 @@
       "group.older": "Раньше",
       "tag.you": "Ты",
       "chat.untitled": "Новый чат",
+      "md.code": "код", "md.copy": "Копировать", "md.copied": "Скопировано",
       "chat.fallback": "Чат",
       "msg.stopped": "Остановлено по запросу.",
       "msg.fail": "Не удалось отправить",
@@ -5319,6 +5322,7 @@
       "group.older": "Earlier",
       "tag.you": "You",
       "chat.untitled": "New chat",
+      "md.code": "code", "md.copy": "Copy", "md.copied": "Copied",
       "chat.fallback": "Chat",
       "msg.stopped": "Stopped by request.",
       "msg.fail": "Couldn't send",
@@ -5917,9 +5921,13 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.7.11 Beta";
+  var YAMA_VERSION = "v1.8.0 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.8.0 Beta", date: "01.01.2027",
+    ru: {"changed": ["Yama ищет по-настоящему: сама решает, нужны ли свежие данные, открывает и читает страницы и даёт ссылки на источники", "Сайт всегда отвечает из текущей версии: выбор моделей, поиск и правила ответа больше не зависят от старой сборки"], "new": ["Ответы оформлены: заголовки, списки, таблицы, ссылки и блоки кода с кнопкой «Копировать»", "Точные данные из первых рук: погода, курсы валют и криптовалют"], "fix": ["ИИ теперь отвечает и на адресе GitHub Pages", "Спидометры считают все запросы", "Большие фото больше не портятся при отправке", "Озвучка не читает вслух звёздочки, решётки и код"], "removed": []},
+    en: {"changed": ["Yama now really searches: it decides whether fresh data is needed, opens and reads pages, and links its sources", "The site always answers from the current version: model choice, search and answer rules no longer depend on an old build"], "new": ["Formatted answers: headings, lists, tables, links and code blocks with a Copy button", "First-hand data for weather, currency and crypto rates"], "fix": ["AI now works on the GitHub Pages address too", "Gauges count every request", "Large photos are no longer damaged when sent", "Read-aloud skips asterisks, hashes and code"], "removed": []}
+  }, {
     version: "v1.7.11 Beta", date: "01.01.2027",
     ru: { "changed": ["Голосовой ввод надёжнее на телефоне: на Android микрофон больше не делится между распознаванием и измерителем громкости, экран не гаснет во время диктовки, а кнопки старта, паузы и отправки дают лёгкую вибрацию"], "new": ["Голосом можно диктовать пунктуацию: «новая строка», «новый абзац», «двоеточие», «точка с запятой», «открыть скобку» — и то же самое по-английски"], "fix": ["Кнопки голосовой панели стали крупнее (42 px), пустая панель показывает подсказку, а кнопки отправки и вставки недоступны, пока нечего отправлять", "Подзаголовок карточки Max больше не обрывается на полуслове"], "removed": [] },
     en: { "changed": ["Voice input is more reliable on phones: on Android the microphone is no longer shared between recognition and the level meter, the screen stays awake while dictating, and start/pause/send give a light vibration"], "new": ["You can dictate punctuation by voice: “new line”, “new paragraph”, “colon”, “semicolon”, “open bracket” — in English and in Russian"], "fix": ["Voice panel buttons are larger (42 px), the empty panel shows a hint, and send/insert stay disabled until there is text", "The Max card subtitle no longer gets cut off mid-word"], "removed": [] }
@@ -6856,7 +6864,12 @@
     for (var i = 0; i < sentAtt.length; i++){
       var a = sentAtt[i];
       if (a.kind !== "image") continue;
-      a.send = await makeThumb(a, 1280, 0.82);
+      /* сервер принимает до 400 тыс. символов: крупное фото уменьшаем, пока не влезет */
+      var tries = [[1280, 0.82], [1280, 0.68], [1024, 0.68], [800, 0.65], [640, 0.6]];
+      for (var k = 0; k < tries.length; k++){
+        a.send = await makeThumb(a, tries[k][0], tries[k][1]);
+        if (!a.send || a.send.length <= 395000) break;
+      }
       if (!a.thumb) a.thumb = await makeThumb(a);
     }
   }
@@ -7495,8 +7508,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v97";
-  var YAMA_BUILD_NUM = 97; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v98";
+  var YAMA_BUILD_NUM = 98; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
@@ -7853,7 +7866,7 @@
     var v = key.value.trim(), prov = document.getElementById("ownProv").value;
     if (!v) return;
     msg.textContent = "…";
-    fetch("/api/keys", { method: method, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ provider: prov, key: v }) })
+    fetch(YamaApi.url("/api/keys"), { method: method, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ provider: prov, key: v }) })
       .then(function(r){ return r.json(); })
       .then(function(d){
         if (d.ok){ key.value = ""; msg.textContent = method === "POST" ? "Ключ добавлен в общий пул ✓" : "Ключ убран ✓"; var b = document.getElementById("limitsRefreshBtn"); if (b) b.click(); }

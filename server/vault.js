@@ -1,0 +1,68 @@
+// Хранилище ключей владельца.
+//
+// Ключи провайдеров лежат секретами в деплое 2f457a31 (и в более ранних копиях).
+// Cloudflare не отдаёт значения секретов наружу, поэтому этот деплой работает только
+// как шлюз к провайдерам: промпт, поиск, выбор модели и учёт живут в текущей версии.
+// НЕ УДАЛЯТЬ эти деплои, пока ключи не добавлены в текущий проект.
+const VAULTS = [
+  "https://2f457a31.yama-ai.pages.dev",
+  "https://b9b43e3f.yama-ai.pages.dev",
+  "https://1b79dff3.yama-ai.pages.dev",
+];
+const HEAD = { "Content-Type": "application/json", "User-Agent": "Mozilla/5.0" };
+export const VAULT_IMAGE_LIMIT = 400000; // шлюз обрезает более длинные data URL
+
+let countsCache = null;
+export async function vaultCounts() {
+  if (countsCache && Date.now() - countsCache.at < 600000) return countsCache.pools;
+  for (const base of VAULTS) {
+    try {
+      const r = await fetch(base + "/api/chat", { headers: HEAD, signal: AbortSignal.timeout(6000) });
+      const d = r.ok ? await r.json() : null;
+      if (d && d.pools) { countsCache = { pools: d.pools, at: Date.now() }; return d.pools; }
+    } catch (e) { /* следующая копия */ }
+  }
+  return {};
+}
+
+// Возвращает { data } при успехе или { status } при отказе. Следующую копию пробуем,
+// только если сама копия недоступна: 502 = провайдеры отказали, ключи у копий одни.
+async function post(path, body, timeout) {
+  for (const base of VAULTS) {
+    try {
+      const r = await fetch(base + path, { method: "POST", headers: HEAD, body: JSON.stringify(body), signal: AbortSignal.timeout(timeout) });
+      const d = await r.json().catch(function () { return null; });
+      if (r.ok && d) return { data: d };
+      if (d && d.error) return { status: r.status, tried: d.tried };
+    } catch (e) {
+      if (e && e.name === "TimeoutError") return { status: 0 };
+    }
+  }
+  return { status: 0 };
+}
+
+// Триггеры встроенного поиска шлюза: он не должен искать сам, это делает search.js.
+// Шлюз не ищет, если в последнем сообщении есть блок ``` — этим и пользуемся.
+function fenced(messages, context) {
+  const out = messages.map(function (m) { return Object.assign({}, m); });
+  const last = out[out.length - 1];
+  const block = "\n\n```\n" + (context ? context.replace(/```/g, "'''") : "Служебная отметка приложения, не упоминай её.") + "\n```";
+  last.content = String(last.content || "").slice(0, 15900 - block.length) + block;
+  return out;
+}
+
+export async function vaultChat(task, modelRef, timeout) {
+  const body = {
+    system: task.system,
+    temperature: task.temperature,
+    messages: fenced(task.messages, task.context),
+  };
+  if (modelRef) body.modelRef = modelRef;
+  const r = await post("/api/chat", body, timeout || 70000);
+  return r.data && r.data.reply ? r.data : null;
+}
+
+export async function vaultImage(body) {
+  const r = await post("/api/image", body, 85000);
+  return r.data && r.data.image ? r.data : null;
+}

@@ -1,0 +1,96 @@
+// Маршрут запроса: сложность → порядок моделей → собственные ключи → ключи владельца.
+import { askDirect, pool, KEY_ENV } from "./providers.js";
+import { vaultChat, vaultCounts } from "./vault.js";
+import { recordUsage, usageRatio } from "./usage.js";
+
+const HARD_WORDS = ["напиши код", "программу", "скрипт", "алгоритм", "спроектируй", "проанализируй", "сравни", "пошагово", "докажи", "реши задачу", "отлад", "разбери", "составь план", "эссе", "подробно", "развернуто", "развёрнуто",
+  "write code", "write a program", "algorithm", "design", "analyze", "analyse", "compare", "step by step", "prove", "debug", "implement", "refactor", "in detail"];
+
+// 1 — простая задача, 2 — обычная, 3 — сложная
+export function taskTier(text) {
+  const t = String(text || ""), low = t.toLowerCase();
+  const sentences = (t.match(/[.!?…]+/g) || []).length;
+  if (t.length > 700 || t.indexOf("```") >= 0 || HARD_WORDS.some(function (w) { return low.indexOf(w) >= 0; }) || (sentences >= 5 && t.length > 300)) return 3;
+  return t.length < 160 && sentences <= 2 ? 1 : 2;
+}
+
+const MODELS = {
+  groq: "openai/gpt-oss-120b", google: "gemini-2.5-flash", openrouter: "openrouter/free",
+  pollinations: "openai", cfai: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", arena: "arena-auto",
+};
+
+async function agentOrder(env, tier, task, counts) {
+  let order;
+  if (task.hasImages) order = ["google", "openrouter"];
+  else if (tier === 3) order = ["google", "groq", "openrouter", "pollinations", "arena", "cfai"];
+  else order = ["groq", "google", "cfai", "pollinations", "openrouter", "arena"];
+  const ratios = {};
+  await Promise.all(order.map(async function (id) {
+    ratios[id] = await usageRatio(env, id, pool(env, KEY_ENV[id] || "").length + (counts[id] || 0));
+  }));
+  // почти исчерпанные по учёту провайдеры уходят в конец, порядок остальных сохраняется
+  return order.filter(function (id) { return ratios[id] < 0.9; }).concat(order.filter(function (id) { return ratios[id] >= 0.9; }));
+}
+
+function forDirect(task) {
+  if (!task.context) return task;
+  const messages = task.messages.slice();
+  const last = Object.assign({}, messages[messages.length - 1]);
+  last.content = last.content + "\n\n" + task.context;
+  messages[messages.length - 1] = last;
+  return Object.assign({}, task, { messages: messages });
+}
+
+// Ответ шлюза с учётом расхода. Шлюз сам переключает провайдера при лимите
+// и честно возвращает, кто ответил, — записываем расход именно на него.
+async function viaVault(env, waitUntil, task, ref, timeout) {
+  const d = await vaultChat(task, ref, timeout);
+  if (d && d.provider && !d.cached) await recordUsage(env, d.provider, { status: 200 }, waitUntil);
+  return d ? { reply: d.reply, provider: d.provider, model: d.model } : null;
+}
+
+export async function runModel(env, waitUntil, tried, ref, task) {
+  const i = ref.indexOf(":");
+  const prov = ref.slice(0, i), model = ref.slice(i + 1);
+  if (i <= 0 || !model || (prov !== "cfai" && !KEY_ENV[prov])) return null;
+  const visionOk = prov === "google" || prov === "openrouter" || (prov === "arena" && /^(claude|gemini|gpt|muse|kimi|glm|qwen|minimax|mistral)/.test(model));
+  if (task.hasImages && !visionOk) { tried.push(prov + ":no-vision"); return null; }
+  const own = await askDirect(env, waitUntil, tried, prov, model, forDirect(task));
+  if (own || prov === "cfai") return own;
+  const r = await viaVault(env, waitUntil, task, ref);
+  if (!r) { tried.push("vault:" + prov); return null; }
+  // Выбранная модель не подменяется другой молча.
+  if (r.provider !== prov || r.model !== model) { tried.push(ref + ":unavailable"); return null; }
+  return r;
+}
+
+export async function runAgent(env, waitUntil, tried, tier, task) {
+  const counts = await vaultCounts();
+  const order = await agentOrder(env, tier, task, counts);
+  const direct = forDirect(task);
+  for (const prov of order) {
+    const own = await askDirect(env, waitUntil, tried, prov, MODELS[prov], direct);
+    if (own) return own;
+    if (prov === "cfai" || !counts[prov]) continue;
+    // Сложную задачу шлюз ведёт своей «сильной» цепочкой: там больше размышлений и длиннее ответ.
+    const strong = prov === "google" && (tier === 3);
+    const r = await viaVault(env, waitUntil, task, strong ? "" : prov + ":" + MODELS[prov]);
+    if (r) return r;
+    tried.push("vault:" + prov);
+  }
+  return null;
+}
+
+// Короткий служебный вопрос быстрой модели (планировщик поиска).
+export async function askFast(env, waitUntil, system, text) {
+  const task = { system: system, messages: [{ role: "user", content: text }], temperature: 0, hasImages: false, effort: "low" };
+  const own = await askDirect(env, waitUntil, [], "groq", "openai/gpt-oss-20b", task);
+  if (own) return own.reply;
+  // Шлюз обычно отвечает за полсекунды; если задержался — параллельно спрашиваем Workers AI.
+  const must = function (p) { return p.then(function (r) { if (!r) throw new Error("empty"); return r; }); };
+  const gate = must(viaVault(env, waitUntil, task, "groq:openai/gpt-oss-20b", 6000));
+  const backup = must(Promise.race([gate.then(function () { return true; }, function () { return false; }), new Promise(function (ok) { setTimeout(ok, 1000); })])
+    .then(function (done) { return done ? null : askDirect(env, waitUntil, [], "cfai", MODELS.cfai, task); }));
+  // если шлюз успел, запасной ответ не нужен: Promise.any отдаёт первый успешный
+  try { return (await Promise.any([gate, backup])).reply; } catch (e) { return ""; }
+}

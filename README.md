@@ -1,7 +1,8 @@
-# Yama Ai v1.7.2 Beta
+# Yama Ai v1.8.0 Beta
 
-Мобильное PWA «Yama Ai — личный агент»: чат с автоцепочкой моделей (Groq, Gemini, OpenRouter, Pollinations, Arena, Workers AI), картинки, голос, архив и поиск. Прод — Cloudflare Pages, зеркало — GitHub Pages, единый номер сборки в `version.json`.
+Мобильное PWA «Yama Ai — личный агент»: чат с автовыбором модели, веб-поиск с источниками, картинки, фото, голос, архив.
 
-В v1.7.2: свой ключ в общем пуле, экран «Мозги и лимиты» с живым учётом, фото в хорошем качестве, мгновенный «Стоп», честные ошибки.
+- Основной сайт: https://yama-ai.pages.dev
+- Зеркало: https://furrtigr.github.io/yama-ai/
 
-See `REVIEW.md` for details, `PLAN.md` for current state.
+Устройство проекта и правила выпуска — в `PLAN.md`, изменения версии — в `REVIEW.md`.

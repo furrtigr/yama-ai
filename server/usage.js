@@ -422,37 +422,11 @@ export async function getProviderStatus(env) {
   };
 }
 
-// Choose the least-used available provider for Agent routing. The score uses
-// the same rolling window for every provider; ties rotate instead of always
-// selecting the first provider in the chain.
-export async function rankProvidersByUsage(env, ids) {
-  const unique = ids.filter(function (id, index) { return ids.indexOf(id) === index; });
-  if (!unique.length) return [];
-  const now = Date.now();
-  const rows = await Promise.all(unique.map(async function (id, index) {
-    return { id: id, index: index, base: PROVIDER_DEFAULTS[id], usage: await readUsage(env, id, now) };
-  }));
-  function score(row) {
-    if (!row.usage || row.usage.usageAvailable === false) return null;
-    const rpm = positiveOrNull(row.base && row.base.rpm);
-    const rpd = positiveOrNull(row.base && row.base.rpd);
-    const ratios = [];
-    if (rpm) ratios.push((numberOrNull(row.usage.usedMinute) || 0) / rpm);
-    if (rpd) ratios.push((numberOrNull(row.usage.usedDayRolling) || 0) / rpd);
-    return ratios.length ? Math.max.apply(null, ratios) : 0;
-  }
-  const cursor = loadCursor;
-  loadCursor = (loadCursor + 1) % unique.length;
-  rows.sort(function (a, b) {
-    const aScore = score(a), bScore = score(b);
-    if (aScore === null && bScore !== null) return 1;
-    if (aScore !== null && bScore === null) return -1;
-    const scoreDiff = aScore === null && bScore === null ? 0 : aScore - bScore;
-    if (Math.abs(scoreDiff) > 0.000001) return scoreDiff;
-    const dayDiff = (numberOrNull(a.usage.usedDayRolling) || 0) - (numberOrNull(b.usage.usedDayRolling) || 0);
-    if (dayDiff) return dayDiff;
-    const n = unique.length;
-    return ((a.index - cursor + n) % n) - ((b.index - cursor + n) % n);
-  });
-  return rows.map(function (row) { return row.id; });
+// Доля израсходованного лимита (0…1) с учётом числа ключей; неизвестный лимит = 0.
+export async function usageRatio(env, id, keyCount) {
+  const base = PROVIDER_DEFAULTS[id];
+  if (!base) return 0;
+  const usage = await readUsage(env, id, Date.now());
+  const n = Math.max(1, keyCount || 0);
+  return Math.max(base.rpm ? usage.usedMinute / (base.rpm * n) : 0, base.rpd ? usage.usedDayRolling / (base.rpd * n) : 0);
 }
