@@ -22,7 +22,7 @@ const MODELS = {
 async function agentOrder(env, tier, task, counts) {
   let order;
   if (task.hasImages) order = ["google", "openrouter"];
-  else if (tier === 3) order = ["google", "groq", "openrouter", "pollinations", "arena", "cfai"];
+  else if (tier === 3) order = ["google", "groq", "openrouter", "pollinations", "cfai", "arena"];
   else order = ["groq", "google", "cfai", "pollinations", "openrouter", "arena"];
   const ratios = {};
   await Promise.all(order.map(async function (id) {
@@ -74,7 +74,7 @@ export async function runAgent(env, waitUntil, tried, tier, task) {
     if (prov === "cfai" || !counts[prov]) continue;
     // Сложную задачу шлюз ведёт своей «сильной» цепочкой: там больше размышлений и длиннее ответ.
     const strong = prov === "google" && (tier === 3);
-    const r = await viaVault(env, waitUntil, task, strong ? "" : prov + ":" + MODELS[prov]);
+    const r = await viaVault(env, waitUntil, task, strong ? "google:" + MODELS.google : prov + ":" + MODELS[prov]);
     if (r) return r;
     tried.push("vault:" + prov);
   }
@@ -121,7 +121,7 @@ export async function runAgentStream(env, waitUntil, tried, tier, task, emit) {
     if (own) return { reply: own.reply, provider: own.provider, model: own.model, partial: !!own.partial };
     if (prov === "cfai" || !counts[prov]) continue;
     const strong = prov === "google" && (tier === 3);
-    const r = await viaVault(env, waitUntil, task, strong ? "" : prov + ":" + MODELS[prov]);
+    const r = await viaVault(env, waitUntil, task, strong ? "google:" + MODELS.google : prov + ":" + MODELS[prov]);
     if (r) {
       if (emit({ type: "meta", provider: r.provider, model: r.model, effort: task.effort || null }) !== false) emit({ type: "delta", text: r.reply });
       return { reply: r.reply, provider: r.provider, model: r.model, partial: false };

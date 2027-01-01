@@ -50,7 +50,7 @@ export const PROVIDER_DEFAULTS = {
     rpd: null,
     dayMode: "rolling",
     source: "public",
-    note: "Account-wide 4800 RPM; the numeric daily request/credit cap is not publicly available"
+    note: "4800 RPM per account (rate ceiling, not a quota); no public daily cap — spend is bounded by balance"
   }
 };
 
@@ -390,8 +390,9 @@ export async function getProviderStatus(env) {
     // Каждый ключ в пуле добавляет свой лимит к общему.
     const names = { groq: "GROQ_API_KEYS", google: "GOOGLE_API_KEYS", openrouter: "OPENROUTER_API_KEYS", pollinations: "POLLINATIONS_API_KEYS", arena: "ARENA_API_KEYS" };
     const keys = names[id] ? Math.max(1, pool(env, names[id]).length) : 1;
+    // Arena: RPM заявлен «на аккаунт», поэтому потолок скорости не умножаем на число ключей.
     providers[id] = Object.assign({}, base, {
-      rpm: base.rpm && base.rpm * keys,
+      rpm: id === "arena" ? base.rpm : (base.rpm && base.rpm * keys),
       rpd: base.rpd && (override && keys === 1 && positiveOrNull(override.rpd) ? override.rpd : base.rpd * keys),
       usedMinute: usage.usedMinute,
       // A live account counter and a local rolling counter use different
