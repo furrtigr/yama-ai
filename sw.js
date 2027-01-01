@@ -1,12 +1,12 @@
 const CACHE_PREFIX = "yama-pwa-";
-const CACHE = "yama-pwa-v114";
+const CACHE = "yama-pwa-v115";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./css/markdown.css?v=114",
-  "./js/api.js?v=114",
-  "./js/markdown.js?v=114",
+  "./css/markdown.css?v=115",
+  "./js/api.js?v=115",
+  "./js/markdown.js?v=115",
   "./assets/logo-mark.png",
   "./assets/max-mark.svg",
   "./assets/max-mark.png",
@@ -43,10 +43,11 @@ self.addEventListener("fetch", (event) => {
   /* sw.js и version.json — всегда мимо Cache Storage: проверка обновлений иначе видит кэш
      и может вечно «не находить» новую сборку (залипание на старой версии, напр. 1.8.0) */
   if (path.endsWith("/sw.js") || path.endsWith("/version.json")) return;
-  /* чужие origin (API основного адреса с зеркала) SW не перехватывает вообще:
-     браузерный CORS-fetch надёжнее, чем fetch(req) внутри SW (на зеркале из-за перехвата
-     ломалась загрузка лимитов) */
-  if (url.origin !== self.location.origin) return;
+  /* чужие origin (API основного адреса с зеркала) и весь /api/ на любом адресе SW не
+     перехватывает вообще: браузерный fetch надёжнее, чем fetch(req) внутри SW (из-за
+     перехвата на зеркале ломалась загрузка лимитов, а на iOS перехват мог отдавать
+     давно закэшированные ответы сервера) */
+  if (url.origin !== self.location.origin || path.includes("/api/")) return;
 
   event.respondWith(
     (async () => {

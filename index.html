@@ -1933,7 +1933,7 @@
     }
     @media (prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
-<link rel="stylesheet" href="css/markdown.css?v=114">
+<link rel="stylesheet" href="css/markdown.css?v=115">
 </head>
 <body>
 <div class="app" id="app">
@@ -2319,7 +2319,7 @@
   <aside class="drawer" id="drawer" aria-label="Меню">
     <div class="drawer-head">
       <span class="logo-mark logo-sm" aria-hidden="true"></span>
-      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.9.12 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
+      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.9.13 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
       <button class="drawer-close" id="drawerClose" type="button" aria-label="Закрыть меню">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/><path d="m6.2 10.2 1.6 1.8-1.6 1.8"/></svg>
       </button>
@@ -2689,8 +2689,8 @@
   <button type="button" id="undoBtn" data-i18n="undo.btn">Отменить</button>
 </div>
 
-<script src="js/api.js?v=114"></script>
-<script src="js/markdown.js?v=114"></script>
+<script src="js/api.js?v=115"></script>
+<script src="js/markdown.js?v=115"></script>
 <script>
 (function(){
   "use strict";
@@ -4801,6 +4801,24 @@
     if (arena) arena.innerHTML = "";
     paintLimitMeter();
   }
+  /* автовосстановление залипшей оболочки на резервной ссылке: если лимиты не ходят именно
+     с зеркала (адрес не основной) и страница под контролем SW, один раз за сессию сбрасываем
+     SW и его кэши и перезагружаемся уже на свежей оболочке */
+  function selfHealStaleSw(){
+    try {
+      if (/(^|\.)yama-ai\.pages\.dev$/.test(location.hostname)) return;
+      if (!navigator.serviceWorker || !navigator.serviceWorker.controller) return;
+      if (sessionStorage.getItem("yama-sw-heal-115")) return;
+      sessionStorage.setItem("yama-sw-heal-115", "1");
+      var done = function(){ setTimeout(function(){ location.reload(); }, 300); };
+      var regsPromise = navigator.serviceWorker.getRegistrations ? navigator.serviceWorker.getRegistrations() : Promise.resolve([]);
+      Promise.resolve(regsPromise)
+        .then(function(regs){ return Promise.all((regs || []).map(function(r){ return r.unregister().catch(function(){}); })); })
+        .then(function(){ return caches.keys(); })
+        .then(function(keys){ return Promise.all(keys.filter(function(k){ return k.indexOf("yama-pwa-") === 0; }).map(function(k){ return caches.delete(k); })); })
+        .then(done, done);
+    } catch (e) { /* молча: кнопка «Обновить» в меню остаётся ручным выходом */ }
+  }
   async function refreshLimits(force) {
     if (limitsLoading && !force) return;
     limitsLoading = true;
@@ -4813,9 +4831,10 @@
     if (arenaMeter) arenaMeter.classList.add("loading");
     try {
       var res = null, data = null, lastLimitErr = null;
-      for (var limitAttempt = 0; limitAttempt < 2; limitAttempt++) {
+      for (var limitAttempt = 0; limitAttempt < 3; limitAttempt++) {
         try {
-          res = await fetch(YamaApi.url("/api/limits"), { cache: "no-store" });
+          /* антикэш-параметр: на резервной ссылке ответ лимитов никогда не берётся из кэшей и прокси */
+          res = await fetch(YamaApi.url("/api/limits") + "?_=" + Date.now(), { cache: "no-store" });
           if (!res.ok) throw new Error("limits HTTP " + res.status);
           data = await res.json();
           if (!data || !data.ok) throw new Error("limits unavailable");
@@ -4823,7 +4842,7 @@
           break;
         } catch (limitErr) {
           lastLimitErr = limitErr;
-          if (limitAttempt === 0) await new Promise(function (r) { setTimeout(r, 800); });
+          if (limitAttempt < 2) await new Promise(function (r) { setTimeout(r, limitAttempt === 0 ? 800 : 1600); });
         }
       }
       if (lastLimitErr) throw lastLimitErr;
@@ -4833,7 +4852,7 @@
       limitsLastFetchAt = Date.now();
       renderLimits();
     } catch (e) {
-      if (serial === limitsLoadSerial) renderLimitsError();
+      if (serial === limitsLoadSerial) { renderLimitsError(); selfHealStaleSw(); }
     } finally {
       if (serial === limitsLoadSerial) {
         limitsLoading = false;
@@ -4866,6 +4885,7 @@
   }, 20000);
   document.addEventListener("visibilitychange", function(){ if (!document.hidden && Date.now() - limitsLastFetchAt > 15000) refreshLimits(false); });
   window.addEventListener("focus", function(){ if (Date.now() - limitsLastFetchAt > 15000) refreshLimits(false); });
+  window.addEventListener("pageshow", function(){ if (Date.now() - limitsLastFetchAt > 15000) refreshLimits(false); });
 
   /* живые пулы ключей для экрана «Мозги и лимиты»: GET /api/chat отдаёт только счётчики */
   async function refreshPools(){
@@ -7003,9 +7023,13 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.9.12 Beta";
+  var YAMA_VERSION = "v1.9.13 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.9.13 Beta", date: "01.01.2027",
+    ru: {"changed": [], "new": [], "fix": ["Лимиты на резервной ссылке больше не залипают: запросы к серверу теперь полностью обходят service worker на обоих адресах, каждый запрос лимитов идёт мимо всех кэшей и при сбое повторяется до трёх раз, а установленное приложение на резервной ссылке, если оно застряло на старой оболочке, само сбросит её и обновится"], "removed": []},
+    en: {"changed": [], "new": [], "fix": ["Limits on the backup link no longer get stuck: server requests now bypass the service worker entirely on both addresses, every limits request goes past all caches and retries up to three times on failure, and an installed backup-link app stuck on an old shell now resets it itself and updates"], "removed": []}
+  }, {
     version: "v1.9.12 Beta", date: "01.01.2027",
     ru: {"changed": ["Лента активности обзавелась планом: на сложные запросы Агент сначала показывает план-чеклист из настоящих шагов, и пункты закрываются по мере их выполнения — видно, что уже сделано и что дальше", "Песочница в ленте выглядит как в настоящих агентных интерфейсах: блок COMMAND мелким моноширинным шрифтом с полным кодом и отдельный блок вывода программы"], "new": [], "fix": [], "removed": []},
     en: {"changed": ["The activity feed gained a plan: for complex requests the Agent first shows a checklist of its real steps, ticking items off as they complete — you can see what's done and what's next", "The sandbox in the feed now looks like a real agent interface: a COMMAND block in small monospace with the full code, and the program output in its own block"], "new": [], "fix": [], "removed": []}
@@ -8780,8 +8804,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v114";
-  var YAMA_BUILD_NUM = 114; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v115";
+  var YAMA_BUILD_NUM = 115; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
