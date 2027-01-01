@@ -387,10 +387,14 @@ export async function onRequestGet(context) {
     arena: pool(env, "ARENA_API_KEYS").length,
     cfai: (env.AI && typeof env.AI.run === "function") ? 1 : 0,
   };
-  // Мост: собственные пулы пусты — показываем пулы резервного деплоя.
-  if (!pools.groq && !pools.google && !pools.openrouter && !pools.pollinations && !pools.arena) {
-    const bridged = await bridgePools();
-    if (bridged) return json({ ok: true, pools: bridged, bridged: true });
+  // Мост: пулы резервного деплоя суммируются с собственными по каждому провайдеру.
+  // Ключ пользователя в D1 + ключи владельца в мосте = общий лимит больше.
+  const bridged = await bridgePools();
+  if (bridged) {
+    ["groq", "google", "openrouter", "pollinations", "arena"].forEach(function (k) {
+      pools[k] = (pools[k] || 0) + (bridged[k] || 0);
+    });
+    return json({ ok: true, pools: pools, bridged: true });
   }
   return json({ ok: true, pools: pools });
 }
@@ -795,6 +799,8 @@ export async function onRequestPost(context) {
   let result = await tryPreferred();
   if (!modelRef && !result) result = await runBalancedAgent(agentTier, hasImages);
   if (!result) {
+    // Мост как запасной: собственные ключи исчерпаны — пробуем ключи владельца.
+    try { return await bridgePost("/api/chat", req); } catch (e) { /* ниже — честная ошибка */ }
     return json({ error: "all providers failed", tried: tried.slice(0, 20) }, 502);
   }
   if (cacheReq) {

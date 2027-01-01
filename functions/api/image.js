@@ -77,12 +77,10 @@ export async function onRequestOptions() {
 export async function onRequestGet(context) {
   const env = await withUserKeys(context.env);
   let n = pool(env, "POLLINATIONS_API_KEYS").length;
-  if (!n) {
-    try {
-      const r = await fetch("https://2f457a31.yama-ai.pages.dev/api/image", { headers: { "User-Agent": "Mozilla/5.0" } });
-      if (r.ok) { const d = await r.json(); if (d && d.pools) n = d.pools.pollinations || 0; }
-    } catch (e) { /* мост недоступен */ }
-  }
+  try {
+    const r = await fetch("https://2f457a31.yama-ai.pages.dev/api/image", { headers: { "User-Agent": "Mozilla/5.0" } });
+    if (r.ok) { const d = await r.json(); if (d && d.pools) n += d.pools.pollinations || 0; }
+  } catch (e) { /* мост недоступен */ }
   return json({ ok: true, pools: { pollinations: n }, models: AUTO_MODELS });
 }
 
@@ -161,5 +159,7 @@ export async function onRequestPost(context) {
       await track("cfai", 0);
     }
   }
+  // Мост как запасной: собственные ключи не справились — пробуем ключи владельца.
+  try { return await bridgePost("/api/image", req); } catch (e) { /* ниже — ошибка */ }
   return json({ error: "image generation failed", tried: tried.slice(0, 12) }, 502);
 }

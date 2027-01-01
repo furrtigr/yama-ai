@@ -24,20 +24,22 @@ export async function onRequestOptions() {
 
 export async function onRequestGet(context) {
   try {
-    const data = await getProviderStatus(await withUserKeys(context.env));
-    // Мост: собственные пулы пусты — провайдеры доступны через резервный деплой.
-    const anyOwn = data.providers && Object.keys(data.providers).some(function (k) {
-      return k !== "cfai" && data.providers[k] && data.providers[k].available;
-    });
-    if (!anyOwn) {
-      const bridged = await bridgePools();
-      if (bridged && data.providers) {
-        Object.keys(bridged).forEach(function (k) {
-          if (data.providers[k] && bridged[k] > 0) data.providers[k].available = true;
-        });
-        data.bridged = true;
-      }
+    const env = await withUserKeys(context.env);
+    // Мост: суммируем счётчики резервного деплоя с собственными (D1).
+    // Для расчёта лимитов достаточно количества ключей — значения не нужны.
+    const bridged = await bridgePools();
+    let effEnv = env;
+    if (bridged) {
+      const names = { groq: "GROQ_API_KEYS", google: "GOOGLE_API_KEYS", openrouter: "OPENROUTER_API_KEYS", pollinations: "POLLINATIONS_API_KEYS", arena: "ARENA_API_KEYS" };
+      effEnv = Object.assign({}, env);
+      Object.keys(names).forEach(function (k) {
+        const own = String(effEnv[names[k]] || "").split(",").map(function (s) { return s.trim(); }).filter(Boolean).length;
+        const total = own + (bridged[k] || 0);
+        if (total > own) effEnv[names[k]] = Array(total).fill("bridged").join(",");
+      });
     }
+    const data = await getProviderStatus(effEnv);
+    if (bridged) data.bridged = true;
     return json(data);
   } catch (e) {
     return json({ ok: false, error: "limits_unavailable" }, 503);
