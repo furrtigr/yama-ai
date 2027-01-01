@@ -213,12 +213,15 @@
     .reasoning-text[hidden]{display:none}
     .thought-stage{font-size:12.5px;color:var(--muted-2);padding:1px 0}
     .run-rows{margin:0 0 4px}
-    .run-row{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;padding:4px 0;color:var(--muted);font-size:13.5px}
-    .run-row>svg{width:16px;height:16px;flex:0 0 auto;margin-top:2px;color:var(--muted)}
+    .run-row{display:flex;flex-wrap:wrap;align-items:flex-start;gap:7px;padding:3px 0;color:var(--muted);font-size:13px;line-height:1.35}
+    .run-row>svg{width:15px;height:15px;flex:0 0 auto;margin-top:2px;color:var(--muted)}
+    .run-row.is-bash .run-label::before{content:">_ ";font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;opacity:.7}
+    .run-row.has-detail .run-label::after{content:"›";margin-left:6px;opacity:.55;font-weight:700}
+    .run-row.has-detail:has(.run-detail:not([hidden])) .run-label::after{content:"⌄"}
     .run-label{background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;flex:1;min-width:0}
     .run-status{flex:0 0 auto;display:grid;place-items:center;margin-top:2px;min-width:14px}
     .run-check{width:14px;height:14px;color:#35d07f}
-    .run-detail{flex-basis:100%;margin:2px 0 4px 24px;display:flex;flex-direction:column;gap:3px;font-size:12.5px}
+    .run-detail{flex-basis:100%;margin:2px 0 4px 22px;display:flex;flex-direction:column;gap:3px;font-size:12.5px}
     .run-detail[hidden]{display:none}
     .run-detail a{color:var(--accent);text-decoration:none;word-break:break-word}
     .run-detail a:hover{text-decoration:underline}
@@ -635,33 +638,50 @@
     .limit-meter.critical{animation:limitMeterPulse 1.5s ease-in-out infinite}
     .limit-meter.unknown .limit-meter-arc{stroke:var(--muted-2)}
     @keyframes limitMeterPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
-    /* Limits settings */
-    .limits-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
-    .limits-heading .sheet-sec{margin-top:0}
-    .limits-lead{margin:0 4px 12px;color:var(--muted);font-size:12px;line-height:1.4}
-    .limits-refresh{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line);color:var(--muted);flex:none;transition:transform .25s ease,background .18s ease}
+    /* Limits settings — compact + live update feedback */
+    .limits-heading{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;overflow:hidden}
+    .limits-heading .sheet-sec{margin:0}
+    .limits-heading.updating::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,transparent,var(--accent),transparent);animation:limitsSweep 1s linear infinite}
+    .limits-lead{margin:3px 0 6px;color:var(--muted-2);font-size:11px;line-height:1.3}
+    .limits-live{display:inline-flex;align-items:center;gap:6px;margin:2px 0 8px;color:var(--muted-2);font-size:11px;line-height:1.2;font-variant-numeric:tabular-nums}
+    .limits-live-dot{width:6px;height:6px;border-radius:50%;background:#35d07f;box-shadow:0 0 0 0 rgba(53,208,127,.45);animation:limitsPulse 2.2s ease-out infinite;flex:none}
+    .limits-live.updating .limits-live-dot{background:var(--accent);animation:limitsPulseFast .8s ease-out infinite}
+    @keyframes limitsPulse{0%{box-shadow:0 0 0 0 rgba(53,208,127,.45)}70%{box-shadow:0 0 0 7px rgba(53,208,127,0)}100%{box-shadow:0 0 0 0 rgba(53,208,127,0)}}
+    @keyframes limitsPulseFast{0%{box-shadow:0 0 0 0 rgba(120,180,255,.6)}70%{box-shadow:0 0 0 8px rgba(120,180,255,0)}100%{box-shadow:0 0 0 0 rgba(120,180,255,0)}}
+    @keyframes limitsSweep{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+    .limits-refresh{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line);color:var(--muted);flex:none;transition:transform .25s ease,background .18s ease}
     .limits-refresh:active{transform:rotate(180deg);background:var(--tile)}
-    .limits-refresh svg{width:17px;height:17px}
+    .limits-refresh svg{width:15px;height:15px}
     .limits-refresh.loading svg{animation:limitsSpin .8s linear infinite}
     @keyframes limitsSpin{to{transform:rotate(360deg)}}
-    .limit-card{position:relative;margin:0 0 9px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden}
-    .limit-card.paid{background:linear-gradient(135deg,rgba(255,180,70,.08),transparent 65%),var(--panel)}
-    .limit-card.agent-card{background:linear-gradient(135deg,rgba(80,160,255,.1),rgba(60,205,185,.05) 60%,transparent),var(--panel)}
-    .limit-card-head{display:flex;align-items:center;gap:9px}
+    #tab-usage .sheet-sec{margin:11px 0 5px}
+    .limit-card{position:relative;margin:0 0 6px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+    .limit-card.paid{background:linear-gradient(135deg,rgba(255,180,70,.07),transparent 65%),var(--panel)}
+    .limit-card.agent-card{background:linear-gradient(135deg,rgba(80,160,255,.09),rgba(60,205,185,.04) 60%,transparent),var(--panel)}
+    .limit-card-head{display:flex;align-items:center;gap:8px}
     .limit-card-title{flex:1;min-width:0}
-    .limit-card-title strong{display:block;font-size:14px;line-height:1.2}
-    .limit-card-title span{display:block;margin-top:3px;color:var(--muted);font-size:11px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .limit-card-percent{font-size:19px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;flex:none}
+    .limit-card-title strong{display:block;font-size:13px;line-height:1.2}
+    .limit-card-title span{display:block;margin-top:2px;color:var(--muted);font-size:10.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .limit-card-percent{font-size:16px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;flex:none}
     .limit-tone-good{color:#35d07f}.limit-tone-warn{color:#f2c94c}.limit-tone-low{color:#ff8a3d}.limit-tone-critical{color:#ff5c5c}.limit-tone-unknown{color:var(--muted)}
-    .limit-metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:11px}
-    .limit-metric-label{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:5px;color:var(--muted);font-size:11px;line-height:1.2}
+    .limit-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+    .limit-metric-label{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:3px;color:var(--muted);font-size:10px;line-height:1.2}
     .limit-metric-label b{color:var(--text);font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
-    .limit-track{height:5px;border-radius:99px;background:var(--tile);overflow:hidden}
+    .limit-track{height:4px;border-radius:99px;background:var(--tile);overflow:hidden}
     .limit-track i{display:block;height:100%;border-radius:99px;background:var(--solid);transition:width .4s cubic-bezier(.22,1,.36,1)}
-    .limit-card-note{margin:9px 0 0;color:var(--muted);font-size:11px;line-height:1.4}
+    .limit-card-note{margin:8px 0 0;color:var(--muted);font-size:11px;line-height:1.4}
     .limit-card-note strong{color:var(--text);font-weight:600}
+    #limitsProviderList .limit-card{border:0;border-bottom:1px solid var(--line-soft);border-radius:0;background:transparent;margin:0;padding:7px 2px}
+    #limitsProviderList .limit-card:last-child{border-bottom:0}
+    #limitsProviderList .limit-card.changed{animation:limitFlash 1.5s ease;border-radius:8px}
+    .limits-note-wrap{margin:2px 0 8px;font-size:11px;color:var(--muted-2)}
+    .limits-note-wrap summary{cursor:pointer;padding:4px 0;list-style:none;color:var(--accent)}
+    .limits-note-wrap summary::-webkit-details-marker{display:none}
+    .limits-note-wrap summary::before{content:"▸ ";font-size:10px}
+    .limits-note-wrap[open] summary::before{content:"▾ "}
+    .limits-note{font-size:10.5px;line-height:1.4;margin:4px 0 0}
     .limits-note{line-height:1.5}
-    @media (prefers-reduced-motion:reduce){.limit-meter.critical,.limits-refresh.loading svg{animation:none!important}.limit-meter-arc,.limit-track i{transition:none!important}}
+    @media (prefers-reduced-motion:reduce){.limit-meter.critical,.limits-refresh.loading svg,.limits-live-dot,.limits-heading.updating::after{animation:none!important}.limit-meter-arc,.limit-track i{transition:none!important}}
     body.model-open{overflow:hidden}
     .plus-sheet{
       display:grid;grid-template-columns:repeat(4,1fr);gap:10px;
@@ -1937,7 +1957,7 @@
     button:active{scale:.96}
     @media (prefers-reduced-motion:reduce){details::details-content,button{transition:none}}
 </style>
-<link rel="stylesheet" href="css/markdown.css?v=117">
+<link rel="stylesheet" href="css/markdown.css?v=118">
 </head>
 <body>
 <div class="app" id="app">
@@ -2320,7 +2340,7 @@
   <aside class="drawer" id="drawer" aria-label="Меню">
     <div class="drawer-head">
       <span class="logo-mark logo-sm" aria-hidden="true"></span>
-      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.9.15 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
+      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.9.16 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
       <button class="drawer-close" id="drawerClose" type="button" aria-label="Закрыть меню">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/><path d="m6.2 10.2 1.6 1.8-1.6 1.8"/></svg>
       </button>
@@ -2472,7 +2492,7 @@
 <button class="ghost-btn" id="resetGeneral" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6"/><path d="M4.6 14a8 8 0 1 0 2.2-7.6L4 10"/></svg><span data-i18n="btn.default">По умолчанию</span></button>
 </div>
       <div class="sheet-panel" id="tab-usage" role="tabpanel">
-        <div class="limits-heading">
+        <div class="limits-heading" id="limitsHeading">
           <div>
             <div class="sheet-sec" data-i18n="limits.title">Лимиты</div>
             <p class="limits-lead" data-i18n="limits.lead">Остатки запросов по провайдерам</p>
@@ -2481,6 +2501,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
           </button>
         </div>
+        <div class="limits-live" id="limitsLive" role="status" aria-live="polite"><i class="limits-live-dot"></i><span id="limitsLiveText"></span></div>
         <div id="limitsSummary"></div>
         <div class="sheet-sec" data-i18n="limits.providers">Провайдеры</div>
         <div id="limitsProviderList"></div>
@@ -2495,7 +2516,9 @@
           <button type="button" class="drawer-ver" id="ownDel">Убрать · Remove</button>
           <p class="sheet-hint" id="ownMsg" role="status"></p>
         </div>
+        <details class="limits-note-wrap"><summary data-i18n="limits.how">Как считаются лимиты</summary>
         <p class="sheet-hint limits-note" id="limitsNote" data-i18n="limits.formula">Спидометр Агента суммирует доступные пулы кроме Arena; у Arena свой спидометр общего платного пула. Для самых сложных задач Агент может подключить Arena как глубокий запасной слой, но её лимит в Агента не добавляется.</p>
+        </details>
       </div>
       <div class="sheet-panel" id="tab-tune" role="tabpanel"></div>
       <div class="sheet-panel" id="tab-features" role="tabpanel">
@@ -2690,8 +2713,8 @@
   <button type="button" id="undoBtn" data-i18n="undo.btn">Отменить</button>
 </div>
 
-<script src="js/api.js?v=117"></script>
-<script src="js/markdown.js?v=117"></script>
+<script src="js/api.js?v=118"></script>
+<script src="js/markdown.js?v=118"></script>
 <script>
 (function(){
   "use strict";
@@ -3114,7 +3137,7 @@
   }
   /* лента активности Агента: иконки, длительности, статичный рендер для истории */
   var RUN_ICONS = {
-    thought: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>',
+    thought: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 4.5a3 3 0 0 0-5.2 2A3 3 0 0 0 3 12a3 3 0 0 0 1.3 5.5A3 3 0 0 0 9.5 20a2.5 2.5 0 0 0 2.5-2.2V6.7A2.5 2.5 0 0 0 9.5 4.5Z"/><path d="M14.5 4.5a3 3 0 0 1 5.2 2A3 3 0 0 1 21 12a3 3 0 0 1-1.3 5.5A3 3 0 0 1 14.5 20a2.5 2.5 0 0 1-2.5-2.2V6.7a2.5 2.5 0 0 1 2.5-2.2Z"/><path d="M12 6v12M7 9.5h2M7 13h2M15 9.5h2M15 13h2"/></svg>',
     search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.5-4.5"/></svg>',
     fetch: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 3.9 5.8 3.9 9S14.6 18.3 12 21c-2.6-2.7-3.9-5.8-3.9-9S9.4 5.7 12 3Z"/></svg>',
     explored: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9 13h6M9 17h6"/></svg>',
@@ -3235,6 +3258,8 @@
     }
     if (r.file && r.file.id){ var aF3 = link(yamaFileUrl(r.file.id), t("act.download") + " · " + (r.file.name || "file.txt")); if (aF3) det.appendChild(aF3); }
     lab.addEventListener("click", function(){ if (det.hasChildNodes()) det.hidden = !det.hidden; });
+    if (r.kind === "bash" || r.kind === "run" || r.kind === "command") row.classList.add("is-bash");
+    if (det.hasChildNodes()) row.classList.add("has-detail");
     row.appendChild(lab); row.appendChild(st); row.appendChild(det);
     return row;
   }
@@ -4723,13 +4748,13 @@
       '</b>' + (hint ? '<span class="limit-hint">' + escapeLimitHtml(hint) + '</span>' : '') +
       '</div><div class="limit-track"><i style="width:' + (known ? percent : 0) + '%;background:' + limitTone(percent) + '"></i></div></div>';
   }
-  function limitCardHtml(title, subtitle, scope, extraClass, paid) {
+  function limitCardHtml(title, subtitle, scope, extraClass, paid, tip) {
     var percent = scope && scope.percent != null ? Math.round(scope.percent) : null;
     var color = limitTone(percent);
     if (scope && percent != null && (scope.partial || scope.dayEstimate) && subtitle && subtitle.indexOf(t("limits.estimate")) < 0) {
       subtitle += " · " + t("limits.estimate");
     }
-    return '<div class="limit-card ' + (extraClass || "") + (paid ? " paid" : "") + '">' +
+    return '<div class="limit-card ' + (extraClass || "") + (paid ? " paid" : "") + '"' + (tip ? ' title="' + escapeLimitHtml(tip) + '"' : '') + '>' +
       '<div class="limit-card-head"><div class="limit-card-title"><strong>' + escapeLimitHtml(title) + '</strong><span>' + escapeLimitHtml(subtitle || "") + '</span></div>' +
       '<span class="limit-card-percent" style="color:' + color + '">' + (percent == null ? "—" : percent + "%") + '</span></div>' +
       '<div class="limit-metrics">' + limitMetricHtml(t("limits.perMinute"), scope && scope.limitMinute, scope && scope.usedMinute, t("limits.minReset")) +
@@ -4775,7 +4800,7 @@
     if (!limitsData) return;
     var agentScope = limitsData.agent || {};
     var agentInfo = limitsChangedInfo && limitsChangedInfo.agent;
-    summary.innerHTML = limitCardHtml(t("limits.agent"), t("limits.formula") + limitsDeltaText(agentInfo), agentScope, "agent-card" + (agentInfo && agentInfo.changed ? " changed" : ""), false);
+    summary.innerHTML = limitCardHtml(t("limits.agent"), t("limits.agentSub") + limitsDeltaText(agentInfo), agentScope, "agent-card" + (agentInfo && agentInfo.changed ? " changed" : ""), false, t("limits.formula"));
     var providerIds = LIMIT_PROVIDERS.filter(function (id) { return limitsData.providers[id]; });
     Object.keys(limitsData.providers).forEach(function (id) {
       if (id !== "arena" && providerIds.indexOf(id) < 0) providerIds.push(id);
@@ -4785,12 +4810,12 @@
       var scope = summarizeClientScope(limitsData.providers, [id], "text");
       var providerSubtitle = p.available === false ? t("limits.unavailablePool") : (p.source === "api" ? t("limits.live") : t("limits.fallback"));
       var pInfo = limitsChangedInfo && limitsChangedInfo.providers ? limitsChangedInfo.providers[id] : null;
-      return limitCardHtml(p.name || id, providerSubtitle + " · " + (p.note || "") + limitsDeltaText(pInfo), scope, pInfo && pInfo.changed ? "changed" : "", false);
+      return limitCardHtml(p.name || id, providerSubtitle + limitsDeltaText(pInfo), scope, pInfo && pInfo.changed ? "changed" : "", false, p.note || "");
     }).join("");
     var ap = limitsData.providers.arena || {};
     var arenaSubtitle = ap.available === false ? t("limits.unavailablePool") : (ap.source === "api" ? t("limits.live") : t("limits.fallback"));
     var arenaInfo = limitsChangedInfo && limitsChangedInfo.arena;
-    arena.innerHTML = limitCardHtml(ap.name || "Arena", arenaSubtitle + " · " + (ap.note || "") + limitsDeltaText(arenaInfo), limitsData.arena || {}, arenaInfo && arenaInfo.changed ? "changed" : "", true);
+    arena.innerHTML = limitCardHtml(ap.name || "Arena", arenaSubtitle + limitsDeltaText(arenaInfo), limitsData.arena || {}, arenaInfo && arenaInfo.changed ? "changed" : "", true, ap.note || "");
     paintLimitMeter();
   }
   function renderLimitsError() {
@@ -4826,6 +4851,11 @@
     var serial = ++limitsLoadSerial;
     var button = document.getElementById("limitsRefreshBtn");
     if (button) button.classList.add("loading");
+    var heading = document.getElementById("limitsHeading");
+    if (heading) heading.classList.add("updating");
+    var live = document.getElementById("limitsLive"), liveText = document.getElementById("limitsLiveText");
+    if (live) live.classList.add("updating");
+    if (liveText) liveText.textContent = t("limits.updating");
     var meter = document.getElementById("limitMeterBtn");
     if (meter) meter.classList.add("loading");
     var arenaMeter = document.getElementById("arenaLimitMeterBtn");
@@ -4852,11 +4882,18 @@
       limitsData = data;
       limitsLastFetchAt = Date.now();
       renderLimits();
+      if (liveText) {
+        try { var lf = new Date().toLocaleTimeString(lang === "en" ? "en-GB" : "ru-RU", { hour: "2-digit", minute: "2-digit", second: "2-digit" }); }
+        catch (le) { lf = ""; }
+        liveText.textContent = t("limits.updated") + (lf ? " · " + lf : "");
+      }
     } catch (e) {
       if (serial === limitsLoadSerial) { renderLimitsError(); selfHealStaleSw(); }
     } finally {
       if (serial === limitsLoadSerial) {
         limitsLoading = false;
+        if (heading) heading.classList.remove("updating");
+        if (live) live.classList.remove("updating");
         if (button) button.classList.remove("loading");
         if (meter) meter.classList.remove("loading");
         if (arenaMeter) arenaMeter.classList.remove("loading");
@@ -5266,15 +5303,16 @@
     }
     function actRow(kind, id){
       if (actRows[id]) return actRows[id];
-      var row = document.createElement("div"); row.className = "run-row";
+      var row = document.createElement("div"); row.className = "run-row" + (kind === "bash" || kind === "run" || kind === "command" ? " is-bash" : "");
       row.innerHTML = RUN_ICONS[kind] || RUN_ICONS.bash;
       var lab = document.createElement("button"); lab.type = "button"; lab.className = "run-label";
       var st = document.createElement("span"); st.className = "run-status"; st.innerHTML = '<span class="run-spin"></span>';
       var det = document.createElement("div"); det.className = "run-detail"; det.hidden = true;
       row.appendChild(lab); row.appendChild(st); row.appendChild(det);
       lab.addEventListener("click", function(){ if (det.hasChildNodes()) det.hidden = !det.hidden; });
+      var markDetail = function(){ row.classList.toggle("has-detail", det.hasChildNodes()); };
       rowsEl.appendChild(row);
-      var rec = { row: row, label: lab, status: st, detail: det, kind: kind };
+      var rec = { row: row, label: lab, status: st, detail: det, kind: kind, markDetail: markDetail };
       actRows[id] = rec;
       return rec;
     }
@@ -5338,6 +5376,7 @@
           if (status === "done") setRowDone(recF, doneTxtF);
           else setRowRun(recF, t("act.fetchRun") + (host ? " · " + host : ""));
           if (item.url){ recF.detail.innerHTML = ""; var aF = httpLink(item.url, item.title || host); if (aF) recF.detail.appendChild(aF); }
+          recF.markDetail();
           logRow(fid, { kind: "fetch", host: host, url: item.url || "", title: item.title || "" });
           if (status !== "done"){
             (function(rec, id, host2, it, txtDone){
@@ -5362,6 +5401,7 @@
             recS.detail.appendChild(sHead);
             if (srcs.length) srcs.forEach(function(src){ var aS = httpLink(src.url, src.title || src.url); if (aS) recS.detail.appendChild(aS); });
             else { var sp = document.createElement("span"); sp.textContent = t("act.noSources"); recS.detail.appendChild(sp); }
+            recS.markDetail();
             logRow("search", { kind: "search", planKind: obj.planKind || "", durMs: sDur, sources: srcs.map(function(x){ return { title: x.title || "", url: x.url || "" }; }) });
           } else setRowRun(recS, t("act.searchRun"));
           return;
@@ -5373,6 +5413,7 @@
             setRowDone(recE, t("act.exploreDone"));
             recE.detail.innerHTML = "";
             items.forEach(function(nm){ var sp2 = document.createElement("span"); sp2.textContent = nm; recE.detail.appendChild(sp2); });
+            recE.markDetail();
             logRow("explored", { kind: "explored", items: items.slice() });
           } else {
             setRowRun(recE, t("act.exploreRun"));
@@ -5436,6 +5477,7 @@
             aFd.textContent = t("act.download") + " · " + (obj.file.name || "file.txt");
             recT.detail.appendChild(aFd);
           }
+          recT.markDetail();
           logRow(tid, { kind: kind, label: obj.label || "", durMs: obj.durMs || 0, command: obj.command || "", output: obj.output || "",
             sources: srcsT.map(function(x){ return { title: x.title || "", url: x.url || "" }; }),
             item: (obj.item && obj.item.url) ? { title: obj.item.title || "", url: obj.item.url } : null,
@@ -6159,6 +6201,10 @@
       "model.filter.free": "Бесплатные",
       "model.filter.paid": "Платные",
       "limits.title": "Лимиты",
+      "limits.updating": "Обновляем…",
+      "limits.updated": "Обновлено",
+      "limits.how": "Как считаются лимиты",
+      "limits.agentSub": "сумма пулов без Arena",
       "limits.lead": "Остатки запросов по провайдерам · обновляются с сервера",
       "limits.providers": "Провайдеры",
       "limits.arena": "Arena · платный пул",
@@ -6411,6 +6457,10 @@
       "model.filter.free": "Free",
       "model.filter.paid": "Paid",
       "limits.title": "Limits",
+      "limits.updating": "Updating…",
+      "limits.updated": "Updated",
+      "limits.how": "How limits are counted",
+      "limits.agentSub": "sum of pools except Arena",
       "limits.lead": "Request allowances by provider · server-side data",
       "limits.providers": "Providers",
       "limits.arena": "Arena · paid pool",
@@ -6979,9 +7029,13 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.9.15 Beta";
+  var YAMA_VERSION = "v1.9.16 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.9.16 Beta", date: "01.01.2027",
+    ru: {"changed": ["Вкладка «Лимиты» стала компактнее: карточки сжаты в плотный список, длинные пояснения убраны в раскрывающийся блок, а во время обновления бежит световая полоса и пульсирует индикатор с временем последнего обновления", "Лента работы Агента ближе к референсу: компактнее строки, мозг-иконка этапа размышления, префикс >_ у команд и стрелка раскрытия деталей"], "new": ["Кодовые умения теперь выбираются планировщиком по смыслу задачи в том же быстром проходе, а не только по ключевым словам"], "fix": [], "removed": []},
+    en: {"changed": ["Limits tab is more compact: tight provider list, collapsible explanation, animated sweep and pulsing timestamp while refreshing", "Agent activity feed matches the reference more closely: tighter rows, brain icon for thinking, >_ prefix for commands and a chevron for expandable details"], "new": ["Code skills are now picked semantically by the planner in the same fast pass, not only by keyword patterns"], "fix": [], "removed": []}
+  }, {
     version: "v1.9.15 Beta", date: "01.01.2027",
     ru: {"changed": ["Настройки стали чище: каталог умений убран из интерфейса — Агент и так сам выбирает нужные под задачу"], "new": ["20 новых кодовых умений: генерация, объяснение, отладка, рефакторинг, оптимизация, ревью, форматирование и перевод кода, регулярные выражения, проверка и генерация API, JSON и SQL, HTML/CSS, запуск JavaScript и Python в изолированной среде, помощь с Git, проверка зависимостей и анализ проекта"], "fix": [], "removed": []},
     en: {"changed": ["Cleaner Settings: the skills catalogue is hidden from the interface — the Agent already picks the right skill for each task"], "new": ["20 new code skills: generation, explanation, debugging, refactoring, optimization, review, formatting and translation of code, regexes, API testing and templates, JSON and SQL, HTML/CSS, isolated JavaScript and Python execution, Git help, dependency checks and project analysis"], "fix": [], "removed": []}
@@ -8769,8 +8823,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v117";
-  var YAMA_BUILD_NUM = 117; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v118";
+  var YAMA_BUILD_NUM = 118; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;

@@ -136,6 +136,34 @@ export const CODE_SKILLS_DOC = CODE_SKILLS.filter(function (s) { return s.exec; 
 
 const CODE_SIGNAL = /```|\b(def|function|class|import|const|let|var|async|await|return|print|select|from|where|create table)\b|код|скрипт|программ|функц|алгоритм|компил|переменн|класс|python|javascript|\bjs\b|typescript|\bts\b|sql|json|html|css|regex|регулярн|git|api|зависимост|вёрстк|разметк|коммит|ветк|баг|рефактор/i;
 
+export const CODE_SKILLS_ALL_DOC = CODE_SKILLS.map(function (s) { return "- " + s.name + " — " + s.ru + "."; }).join("\n");
+
+// Проверка списка кодовых умений, выбранного планировщиком по смыслу запроса.
+export function parseCodeSkills(text) {
+  const m = String(text || "").match(/\{[\s\S]*\}/);
+  if (!m) return [];
+  let obj = null;
+  try { obj = JSON.parse(m[0]); } catch (e) { return []; }
+  if (!obj || !Array.isArray(obj.skills)) return [];
+  const out = [];
+  for (const n of obj.skills) {
+    const key = String(n || "").replace(/^\//, "").trim();
+    if (CODE_SKILLS_BY_NAME[key] && out.indexOf(key) < 0 && out.length < 3) out.push(key);
+  }
+  return out;
+}
+
+// Собирает инструкции для уже выбранных имён умений (семантический выбор или запасные паттерны).
+export function codeGuide(names) {
+  const picked = (Array.isArray(names) ? names : []).filter(function (n) { return CODE_SKILLS_BY_NAME[n]; }).slice(0, 3);
+  if (!picked.length) return null;
+  return {
+    names: picked,
+    prompt: "Активные кодовые умения (применяй их к ответу, не называя вслух):\n" +
+      picked.map(function (n) { return "- " + n + ": " + CODE_SKILLS_BY_NAME[n].guide; }).join("\n"),
+  };
+}
+
 export function codeSkillsFor(text) {
   const s = String(text || "");
   if (!s.trim()) return null;
@@ -148,11 +176,7 @@ export function codeSkillsFor(text) {
   }
   const names = explicit.concat(byIntent).slice(0, 3);
   if (!names.length || !CODE_SIGNAL.test(s)) return null;
-  return {
-    names: names,
-    prompt: "Активные кодовые умения (применяй их к ответу, не называя вслух):\n" +
-      names.map(function (n) { return "- " + n + ": " + CODE_SKILLS_BY_NAME[n].guide; }).join("\n"),
-  };
+  return codeGuide(names);
 }
 
 /* ---------- детерминированные исполнители ---------- */

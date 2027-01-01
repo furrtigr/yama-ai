@@ -1,5 +1,5 @@
 import { EXTRA, EXTRA_DOC } from "./tools-extra.js";
-import { CODE_SKILLS, CODE_SKILLS_DOC } from "./code-skills.js";
+import { CODE_SKILLS, CODE_SKILLS_DOC, CODE_SKILLS_ALL_DOC, parseCodeSkills } from "./code-skills.js";
 // Поиск Yama: план → данные → чтение страниц.
 // 1) быстрая модель решает, нужны ли свежие данные, и формулирует запросы;
 // 2) погода и курсы берутся из открытых API, остальное — из веба;
@@ -53,7 +53,7 @@ export async function planSearch(messages, today, askFast, deep) {
 /* ---------- планировщик локальных инструментов Агента (build 109) ---------- */
 const TOOL_WHITELIST = ["web_search", "open_url", "read_webpage", "url_analyzer", "weather", "fx_rates", "crypto_price", "news_feed", "deep_search", "image_search", "reverse_image", "site_search", "video_search", "fact_checker", "source_finder", "website_metadata", "link_extractor", "page_screenshot", "website_monitor", "domain_lookup", "web_translate", "web_compare", "browser_navigate", "calc", "translate", "run_code", "create_file", ...Object.keys(EXTRA), ...CODE_SKILLS.filter(function(s){ return s.exec; }).map(function(s){ return s.name; })];
 const PLAN_TOOLS_SYSTEM = `Ты — планировщик умений (скиллов) ИИ-агента Yama и его «мыслящий» центр живого цикла: реши, какие локальные инструменты нужны, чтобы точно выполнить запрос. Сам на запрос не отвечай.
-Верни только JSON одной строкой: {"steps":[{"tool":"web_search","args":{"queries":["..."]}}]} — или {"steps":[]}, если инструменты не нужны (обычное общение, код без запуска, неизменные знания) либо данных уже хватает.
+Верни только JSON одной строкой: {"steps":[{"tool":"web_search","args":{"queries":["..."]}}],"skills":["code_..."]} — или {"steps":[],"skills":[]}, если инструменты и умения не нужны (обычное общение, неизменные знания) либо данных уже хватает.
 Инструменты и их аргументы:
 - web_search {queries:[1-3 строки]} — поиск в интернете ключевыми словами без вопросов; запросы разных движков сливаются сами, второй — на английском для мировых тем.
 - open_url {url} — открыть веб-страницу по ссылке и прочитать её (он же read_webpage: внутри это fetching → fetched); URL бери только из сообщения пользователя, истории чата или «Уже выполнено» ниже.
@@ -85,6 +85,8 @@ ${CODE_SKILLS_DOC}
 - create_file {name:"note.txt", content:"..."} — создать небольшой текстовый файл (до ~3000 символов) с полным готовым содержимым.
 Кодовые умения выше вызывай только для детерминированной проверки или запуска (валидация JSON, тест regex, выполнение JS/Python, проверка HTTP API, форматирование JSON); написание, объяснение, отладка, рефакторинг, ревью и остальные кодовые задачи уже получают нужные правила в системном промпте — отдельный вызов для них не нужен.
 Локальные утилиты списка выше береги: не вызывай их «на всякий случай» и не более чем 1–2 за раунд, если пользователь прямо не попросил серию вычислений — простые подсчёты и преобразования финальная модель сделает сама в ответе.
+Кодовые умения (выбирай по СМЫСЛУ запроса, до 3 штук в поле "skills", не по отдельным словам; ставить их нужно только когда задача действительно про код, иначе "skills":[]):
+${CODE_SKILLS_ALL_DOC}
 Живой цикл: тебя могут вызвать повторно после выполнения шагов — в сообщении будет блок «Уже выполнено» с краткими результатами. Тогда: если данных хватает для точного ответа — {"steps":[]}; если не хватает кусочка — только следующий шаг для него, не повторяя сделанное. Типичные цепочки: поиск → открыть страницу из выдачи; поиск цен → calc разницы/итога; код завершился ошибкой → исправленный код; нашёл дату/факт → уточняющий поиск. В одном раунде максимум 5 шагов, обычно хватает 1-3.
 Каждый шаг может иметь поле "label" — короткую подпись шага на языке запроса (3-6 слов), например {"tool":"web_search","args":{...},"label":"Поиск высоты башни"}: из них складывается план-чеклист для пользователя.
 Правила: только реально нужные инструменты; шаги выполняются по порядку; при сомнении между «ничего» и инструментом выбирай инструмент, только если ошибка без него обойдётся дороже. Местоимения и уточнения («а завтра?») относи к истории чата.`;
@@ -121,7 +123,7 @@ export function parseSteps(text) {
   return steps;
 }
 
-export async function planTools(messages, today, askFast, doneFeed, deepMode) {
+export async function planTools(messages, today, askFast, doneFeed, deepMode, onSkills) {
   const text = String(messages[messages.length - 1].content || "");
   const question = text.split("[Материалы от пользователя]")[0].trim();
   if (!question || SMALL_TALK.test(question)) return [];
@@ -131,7 +133,9 @@ export async function planTools(messages, today, askFast, doneFeed, deepMode) {
   try {
     let userText = (history ? "Раньше в чате:\n" + history + "\n\n" : "") + "Запрос: " + short;
     if (doneFeed) userText += "\n\nУже выполнено инструментами в прошлых раундах:\n" + doneFeed + "\nРеши по этим результатам: данных хватает для точного ответа — верни {\"steps\":[]} — или нужен следующий шаг только для недостающего (не повторяй уже сделанное).";
-    steps = parseSteps(await askFast(PLAN_TOOLS_SYSTEM + (deepMode ? "\nРежим глубокого исследования: первым шагом спланируй deep_search с 3-5 подзапросами по разным аспектам вопроса; остальные инструменты (fetch_page, calc, run_code, image_search, create_file) добавляй по ситуации; не завершай цикл, пока основные аспекты не закрыты." : "") + "\nСегодня " + today + ".", userText));
+    const rawPlan = await askFast(PLAN_TOOLS_SYSTEM + (deepMode ? "\nРежим глубокого исследования: первым шагом спланируй deep_search с 3-5 подзапросами по разным аспектам вопроса; остальные инструменты (fetch_page, calc, run_code, image_search, create_file) добавляй по ситуации; не завершай цикл, пока основные аспекты не закрыты." : "") + "\nСегодня " + today + ".", userText);
+    if (typeof onSkills === "function") onSkills(parseCodeSkills(rawPlan));
+    steps = parseSteps(rawPlan);
   } catch (e) { /* ниже — запасной план по старым правилам, только для первого раунда */ }
   if (!steps && !doneFeed) {
     const p = FRESH.test(question) ? { kind: "web", queries: [question.slice(0, 150)] } : { kind: "none" };

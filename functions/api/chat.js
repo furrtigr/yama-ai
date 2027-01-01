@@ -9,7 +9,7 @@ import { vaultCounts, VAULT_IMAGE_LIMIT } from "../../server/vault.js";
 import { taskTier, runAgent, runModel, runAgentStream, runModelStream, askFast } from "../../server/agent.js";
 import { planSearch, planTools, freshSteps, research, linkSources } from "../../server/search.js";
 import { runTool, TOOL_FEED } from "../../server/tools.js";
-import { codeSkillsFor } from "../../server/code-skills.js";
+import { codeGuide, codeSkillsFor } from "../../server/code-skills.js";
 import {
   validChatId, namespaceFromToken, ensureChatRow, countMessages, seedMessages,
   assembleContext, persistExchange, schedulePostProcessing,
@@ -82,13 +82,9 @@ async function prepareChat(context, req, emit) {
   const deep = !!(req && req.deep === true);
   const latest = messages[messages.length - 1];
   const question = latest.content;
-  const codeSkill = codeSkillsFor(question);
-  if (codeSkill && codeSkill.names.length) {
-    const isRuC = /[а-яё]/i.test(question);
-    say({ type: "activity", id: "code-skills", kind: "analyze", status: "done",
-      label: (isRuC ? "Применил кодовые умения" : "Applied code skills") + ": " + codeSkill.names.join(", "),
-      detail: codeSkill.names.map(function (n) { return "/" + n; }) });
-  }
+  const codeFallback = codeSkillsFor(question);
+  let plannedCodeSkills = [];
+  let codeSkill = null;
   const hasImages = latest.images.length > 0;
   const attachNames = (Array.isArray(req.attachNames) ? req.attachNames : [])
     .filter(function (x) { return typeof x === "string" && x.trim(); })
@@ -188,11 +184,12 @@ async function prepareChat(context, req, emit) {
         }
       }
       let feed = "", anySteps = false, loopStop = false;
+      const onCodeSkills = function (sk) { if (sk && sk.length && !plannedCodeSkills.length) plannedCodeSkills = sk; };
       const loopStart = Date.now();
       for (let round = 0; round < (deep ? 4 : 3) && !loopStop; round++) {
         if (round > 0 && Date.now() - loopStart > (deep ? 90000 : 60000)) break;
         if (round > 0) say({ type: "stage", stage: "planning_search" });
-        const planned = await planTools(effectiveMessages, today, askFastFn, feed || null, deep);
+        const planned = await planTools(effectiveMessages, today, askFastFn, feed || null, deep, onCodeSkills);
         const steps = freshSteps(planned, doneSteps);
         if (!steps.length) break;
         if (!anySteps) say({ type: "stage", stage: "searching" });
@@ -294,6 +291,14 @@ async function prepareChat(context, req, emit) {
         } catch (e) { /* сбой проверки не должен ронять ответ */ }
       }
     }
+  }
+
+  codeSkill = codeGuide(plannedCodeSkills.length ? plannedCodeSkills : (codeFallback ? codeFallback.names : []));
+  if (codeSkill && codeSkill.names.length) {
+    const isRuC = /[а-яё]/i.test(question);
+    say({ type: "activity", id: "code-skills", kind: "analyze", status: "done",
+      label: (isRuC ? "Применил кодовые умения" : "Applied code skills") + ": " + codeSkill.names.join(", "),
+      detail: codeSkill.names.map(function (n) { return "/" + n; }) });
   }
 
   ms.search = Date.now() - t0 - (ms.plan || 0);
