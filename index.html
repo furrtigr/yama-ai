@@ -572,7 +572,7 @@
     .limit-meter-track,.limit-meter-arc{fill:none;stroke-width:4;stroke-linecap:round}
     .limit-meter-track{stroke:var(--line-2)}
     .limit-meter-arc{stroke:#35d07f;stroke-dasharray:100;stroke-dashoffset:0;transition:stroke-dashoffset .45s cubic-bezier(.22,1,.36,1),stroke .25s ease}
-    .limit-meter-value{position:absolute;z-index:2;left:0;right:0;top:17px;transform:translateX(1px);text-align:center;font-size:10px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;pointer-events:none}
+    .limit-meter-value{position:absolute;z-index:2;left:0;right:0;top:17px;transform:translateX(-2px);text-align:center;font-size:10px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;pointer-events:none}
     .limit-meter-label{position:absolute;left:0;right:0;bottom:0;text-align:center;color:var(--muted);font-size:8px;font-weight:700;line-height:1;letter-spacing:.04em;pointer-events:none}
     .limit-meter-warning{position:absolute;right:0;top:0;width:15px;height:15px;border-radius:50%;display:grid;place-items:center;background:#ff5c5c;color:#fff;font-size:10px;font-weight:900;line-height:1;box-shadow:0 0 0 2px var(--composer)}
     .limit-meter-warning[hidden]{display:none}
@@ -7309,8 +7309,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v91";
-  var YAMA_BUILD_NUM = 91; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v92";
+  var YAMA_BUILD_NUM = 92; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
