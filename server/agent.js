@@ -1,5 +1,5 @@
 // Маршрут запроса: сложность → порядок моделей → собственные ключи → ключи владельца.
-import { askDirect, pool, KEY_ENV } from "./providers.js";
+import { askDirect, askDirectStream, pool, KEY_ENV } from "./providers.js";
 import { vaultChat, vaultCounts } from "./vault.js";
 import { recordUsage, usageRatio } from "./usage.js";
 
@@ -76,6 +76,54 @@ export async function runAgent(env, waitUntil, tried, tier, task) {
     const strong = prov === "google" && (tier === 3);
     const r = await viaVault(env, waitUntil, task, strong ? "" : prov + ":" + MODELS[prov]);
     if (r) return r;
+    tried.push("vault:" + prov);
+  }
+  return null;
+}
+
+/* ---------- потоковые маршруты (SSE в /api/chat) ---------- */
+// emit(obj) пишет событие клиенту и возвращает false, если клиент ушёл.
+function streamDeltaMaker(emit, prov, model, effort) {
+  let metaSent = false;
+  return async function (t) {
+    if (!metaSent) {
+      metaSent = true;
+      if (emit({ type: "meta", provider: prov, model: model, effort: effort || null }) === false) throw new Error("client gone");
+    }
+    if (emit({ type: "delta", text: t }) === false) throw new Error("client gone");
+  };
+}
+
+export async function runModelStream(env, waitUntil, tried, ref, task, emit) {
+  const i = ref.indexOf(":");
+  const prov = ref.slice(0, i), model = ref.slice(i + 1);
+  if (i <= 0 || !model || (prov !== "cfai" && !KEY_ENV[prov])) return null;
+  const visionOk = prov === "google" || prov === "openrouter" || (prov === "arena" && /^(claude|gemini|gpt|muse|kimi|glm|qwen|minimax|mistral)/.test(model));
+  if (task.hasImages && !visionOk) { tried.push(prov + ":no-vision"); return null; }
+  const own = await askDirectStream(env, waitUntil, tried, prov, model, forDirect(task), streamDeltaMaker(emit, prov, model, null));
+  if (own || prov === "cfai") return own;
+  const r = await viaVault(env, waitUntil, task, ref);
+  if (!r) { tried.push("vault:" + prov); return null; }
+  if (r.provider !== prov || r.model !== model) { tried.push(ref + ":unavailable"); return null; }
+  // Шлюз стрима не умеет — отдаём его ответ одним куском.
+  if (emit({ type: "meta", provider: r.provider, model: r.model, effort: null }) !== false) emit({ type: "delta", text: r.reply });
+  return r;
+}
+
+export async function runAgentStream(env, waitUntil, tried, tier, task, emit) {
+  const counts = await vaultCounts();
+  const order = await agentOrder(env, tier, task, counts);
+  const direct = forDirect(task);
+  for (const prov of order) {
+    const own = await askDirectStream(env, waitUntil, tried, prov, MODELS[prov], direct, streamDeltaMaker(emit, prov, MODELS[prov], task.effort));
+    if (own) return { reply: own.reply, provider: own.provider, model: own.model, partial: !!own.partial };
+    if (prov === "cfai" || !counts[prov]) continue;
+    const strong = prov === "google" && (tier === 3);
+    const r = await viaVault(env, waitUntil, task, strong ? "" : prov + ":" + MODELS[prov]);
+    if (r) {
+      if (emit({ type: "meta", provider: r.provider, model: r.model, effort: task.effort || null }) !== false) emit({ type: "delta", text: r.reply });
+      return { reply: r.reply, provider: r.provider, model: r.model, partial: false };
+    }
     tried.push("vault:" + prov);
   }
   return null;

@@ -75,6 +75,105 @@ async function oaChat(url, key, model, system, messages, temperature, withImages
   }
 }
 
+/* ---------- стриминг: SSE-парсер и потоковые варианты провайдеров ---------- */
+// Текст из одного SSE-события разных форматов (OA-совместимые, Gemini, Workers AI, Arena Responses).
+function sseText(kind, obj) {
+  if (!obj || typeof obj !== "object") return "";
+  if (kind === "cfai") return typeof obj.response === "string" ? obj.response : "";
+  if (kind === "gemini") {
+    const c = obj.candidates && obj.candidates[0];
+    const parts = c && c.content && c.content.parts;
+    if (!parts) return "";
+    return parts.filter(function (p) { return p && !p.thought && typeof p.text === "string"; }).map(function (p) { return p.text; }).join("");
+  }
+  if (kind === "arena-responses" && obj.type === "response.output_text.delta" && typeof obj.delta === "string") return obj.delta;
+  const ch = obj.choices && obj.choices[0];
+  if (ch) {
+    const d = ch.delta || {};
+    if (typeof d.content === "string") return d.content;
+    if (typeof ch.text === "string") return ch.text;
+    if (typeof d.text === "string") return d.text;
+  }
+  return "";
+}
+
+// Читает SSE-поток, отдаёт текст кусками в onText. Пауза потока >60 c — обрыв.
+async function pumpSSE(body, kind, onText) {
+  if (!body || typeof body.getReader !== "function") throw new Error("no stream body");
+  const reader = body.getReader();
+  const dec = new TextDecoder();
+  let buf = "";
+  function handleLine(line) {
+    const s = String(line || "").trim();
+    if (s.indexOf("data:") !== 0) return null;
+    const data = s.slice(5).trim();
+    if (!data || data === "[DONE]") return null;
+    let obj = null;
+    try { obj = JSON.parse(data); } catch (e) { return null; }
+    return sseText(kind, obj);
+  }
+  try {
+    for (;;) {
+      let timer = null;
+      const chunk = await Promise.race([
+        reader.read(),
+        new Promise(function (_, reject) { timer = setTimeout(function () { reject(new Error("stream idle timeout")); }, 60000); }),
+      ]).finally(function () { clearTimeout(timer); });
+      if (chunk.done) break;
+      buf += dec.decode(chunk.value, { stream: true });
+      let idx;
+      while ((idx = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, idx); buf = buf.slice(idx + 1);
+        const t = handleLine(line);
+        if (t) await onText(t);
+      }
+    }
+    const tail = handleLine(buf);
+    if (tail) await onText(tail);
+  } catch (e) {
+    try { await reader.cancel(); } catch (err) { /* уже закрыто */ }
+    throw e;
+  }
+}
+
+function streamSignal() {
+  return typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(180000) : withTimeout(180000).signal;
+}
+
+// Потоковый OA-вызов. onDelta(text) получает куски; при обрыве после текста возвращает partial.
+async function oaChatStream(url, key, model, system, messages, temperature, withImages, extraHeaders, effort, onDelta) {
+  let acc = "";
+  try {
+    const body = {
+      model: model,
+      messages: oaMessages(system, messages, withImages),
+      temperature: temperature,
+      max_tokens: 3000,
+      stream: true,
+    };
+    if (effort) {
+      if (url.indexOf("groq.com") >= 0) body.reasoning_effort = effort;
+      else if (url.indexOf("openrouter.ai") >= 0) body.reasoning = { effort: effort };
+      else if (url.indexOf("pollinations") >= 0) body.reasoning_effort = effort;
+    }
+    const headers = Object.assign({
+      "Content-Type": "application/json",
+      "Authorization": "Bearer " + key,
+      "User-Agent": UA,
+    }, extraHeaders || {});
+    const r = await fetch(url, { method: "POST", signal: streamSignal(), headers: headers, body: JSON.stringify(body) });
+    if (!r.ok || !r.body) {
+      try { await r.text(); } catch (e) { /* тело не нужно */ }
+      return { ok: false, status: r.status };
+    }
+    await pumpSSE(r.body, "oa", async function (t) { acc += t; await onDelta(t); });
+    return { ok: !!acc, status: r.status, reply: acc, partial: false };
+  } catch (e) {
+    if (acc) return { ok: true, status: 200, reply: acc, partial: true };
+    return { ok: false, status: 0 };
+  }
+}
+
 // Один запрос к Google Gemini (нативный эндпоинт, умеет vision).
 async function geminiChat(key, model, system, messages, temperature, effort) {
   const t = withTimeout(30000);
@@ -129,6 +228,45 @@ async function geminiChat(key, model, system, messages, temperature, effort) {
   }
 }
 
+// Потоковый Gemini: :streamGenerateContent?alt=sse, thought-части не показываем.
+async function geminiChatStream(key, model, system, messages, temperature, effort, onDelta) {
+  let acc = "";
+  try {
+    const contents = (messages || []).map(function (m) {
+      const parts = [{ text: String(m.content || "") }];
+      (m.images || []).forEach(function (u) {
+        const mm = String(u).match(/^data:([^;]+);base64,(.*)$/);
+        if (mm) parts.push({ inline_data: { mime_type: mm[1], data: mm[2] } });
+      });
+      return { role: m.role === "assistant" ? "model" : "user", parts: parts };
+    });
+    const genCfg = { temperature: temperature, maxOutputTokens: 4096 };
+    if (effort) {
+      if (effort === "high") { genCfg.thinkingConfig = { thinkingBudget: 8192 }; genCfg.maxOutputTokens = 8192; }
+      else if (effort === "medium") { genCfg.thinkingConfig = { thinkingBudget: 2048 }; genCfg.maxOutputTokens = 4096; }
+      else { genCfg.thinkingConfig = { thinkingBudget: 0 }; }
+    }
+    const body = { contents: contents, generationConfig: genCfg };
+    if (system) body.systemInstruction = { parts: [{ text: String(system) }] };
+    const url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":streamGenerateContent?alt=sse";
+    const r = await fetch(url, {
+      method: "POST",
+      signal: streamSignal(),
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key, "User-Agent": UA },
+      body: JSON.stringify(body),
+    });
+    if (!r.ok || !r.body) {
+      try { await r.text(); } catch (e) { /* тело не нужно */ }
+      return { ok: false, status: r.status };
+    }
+    await pumpSSE(r.body, "gemini", async function (t) { acc += t; await onDelta(t); });
+    return { ok: !!acc, status: r.status, reply: acc, partial: false };
+  } catch (e) {
+    if (acc) return { ok: true, status: 200, reply: acc, partial: true };
+    return { ok: false, status: 0 };
+  }
+}
+
 const CFAI_MODELS = new Set([
   "@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/mistralai/mistral-small-3.1",
   "@cf/meta/llama-4-scout-17b-16e-instruct", "@cf/openai/gpt-oss-120b", "@cf/qwen/qwen2.5-coder-32b-instruct",
@@ -161,7 +299,7 @@ async function tryPool(env, waitUntil, tried, provideName, keys, attempt) {
     }
     await Promise.all(writes);
     if (res && res.ok && res.reply) {
-      return { reply: res.reply, provider: provideName, model: res.model || "" };
+      return { reply: res.reply, provider: provideName, model: res.model || "", partial: !!res.partial };
     }
     tried.push(provideName + ":" + (res ? res.status : 0));
     if (res && (res.status === 429 || res.status === 503)) {
@@ -263,6 +401,85 @@ async function arenaChat(key, model, epKind, system, messages, temperature, with
 }
 
 
+// Потоковый Workers AI: env.AI.run(..., stream:true) возвращает SSE-поток {"response": "..."}
+async function cfaiChatStream(env, model, system, messages, temperature, onDelta) {
+  if (!env || !env.AI || typeof env.AI.run !== "function") return { ok: false, status: 0 };
+  let acc = "";
+  try {
+    let timer;
+    const limit = new Promise(function (_, reject) { timer = setTimeout(function () { reject(new Error("timeout")); }, 30000); });
+    const res = await Promise.race([limit, env.AI.run(model, {
+      messages: oaMessages(system, messages, false),
+      temperature: temperature,
+      max_tokens: 3000,
+      stream: true,
+    })]).finally(function () { clearTimeout(timer); });
+    if (res && typeof res.getReader === "function") {
+      await pumpSSE(res, "cfai", async function (t) { acc += t; await onDelta(t); });
+    } else {
+      // модель не отдала поток — один кусок из обычного ответа
+      let reply = "";
+      if (res && typeof res.response === "string") reply = res.response;
+      else if (res && typeof res.output_text === "string") reply = res.output_text;
+      else if (res && res.choices && res.choices[0] && res.choices[0].message) reply = res.choices[0].message.content || "";
+      reply = String(reply || "");
+      if (reply) { acc = reply; await onDelta(reply); }
+    }
+    return { ok: !!acc, status: 200, reply: acc, partial: false };
+  } catch (e) {
+    if (acc) return { ok: true, status: 200, reply: acc, partial: true };
+    return { ok: false, status: 0 };
+  }
+}
+
+// Потоковый Arena (chat completions и responses)
+async function arenaChatStream(key, model, epKind, system, messages, temperature, withImages, onDelta) {
+  let acc = "";
+  try {
+    let url, body;
+    if (epKind === "responses") {
+      url = "https://api.arena.ai/v1/responses";
+      const input = [];
+      (messages || []).forEach(function (m) {
+        const role = m.role === "assistant" ? "assistant" : "user";
+        if (withImages && m.images && m.images.length) {
+          const parts = [{ type: "input_text", text: String(m.content || "") }];
+          m.images.forEach(function (u) { parts.push({ type: "input_image", image_url: String(u) }); });
+          input.push({ role: role, content: parts });
+        } else {
+          input.push({ role: role, content: String(m.content || "") });
+        }
+      });
+      body = { model: model, input: input, max_output_tokens: 3000, stream: true };
+      if (system) body.instructions = String(system);
+    } else {
+      url = "https://api.arena.ai/v1/chat/completions";
+      body = {
+        model: model,
+        messages: oaMessages(system, messages, withImages),
+        temperature: temperature,
+        max_tokens: 3000,
+        stream: true,
+      };
+    }
+    const r = await fetch(url, {
+      method: "POST",
+      signal: streamSignal(),
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key, "User-Agent": UA },
+      body: JSON.stringify(body),
+    });
+    if (!r.ok || !r.body) {
+      try { await r.text(); } catch (e) { /* тело не нужно */ }
+      return { ok: false, status: r.status };
+    }
+    await pumpSSE(r.body, epKind === "responses" ? "arena-responses" : "oa", async function (t) { acc += t; await onDelta(t); });
+    return { ok: !!acc, status: r.status, reply: acc, partial: false };
+  } catch (e) {
+    if (acc) return { ok: true, status: 200, reply: acc, partial: true };
+    return { ok: false, status: 0 };
+  }
+}
+
 // endpoint модели Arena ("chat" | "responses"): GET /v1/models, кэш 10 минут
 async function arenaEndpointFor(key, modelId) {
   const now = Date.now();
@@ -299,6 +516,24 @@ export async function askDirect(env, waitUntil, tried, prov, model, task) {
     else if (prov === "arena") r = await arenaChat(key, model, await arenaEndpointFor(key, model), task.system, task.messages, task.temperature, task.hasImages);
     else r = await oaChat(OA_URL[prov], key, model, task.system, task.messages, task.temperature, task.hasImages && prov === "openrouter",
       prov === "openrouter" ? { "HTTP-Referer": "https://yama-ai.pages.dev", "X-Title": "Yama AI" } : null, task.effort);
+    r.model = model;
+    return r;
+  });
+}
+
+// Потоковый вариант askDirect: куски уходят в onDelta по ходу генерации.
+// Если поток оборвался после первых кусков — возвращается частичный ответ (partial).
+export async function askDirectStream(env, waitUntil, tried, prov, model, task, onDelta) {
+  const keys = prov === "cfai" ? (env.AI && typeof env.AI.run === "function" ? ["ai"] : []) : pool(env, KEY_ENV[prov]);
+  if (!keys.length) return null;
+  if (prov === "cfai" && !CFAI_MODELS.has(model)) return null;
+  return tryPool(env, waitUntil, tried, prov, keys, async function (key) {
+    let r;
+    if (prov === "google") r = await geminiChatStream(key, model, task.system, task.messages, task.temperature, task.effort, onDelta);
+    else if (prov === "cfai") r = await cfaiChatStream(env, model, task.system, task.messages, task.temperature, onDelta);
+    else if (prov === "arena") r = await arenaChatStream(key, model, await arenaEndpointFor(key, model), task.system, task.messages, task.temperature, task.hasImages, onDelta);
+    else r = await oaChatStream(OA_URL[prov], key, model, task.system, task.messages, task.temperature, task.hasImages && prov === "openrouter",
+      prov === "openrouter" ? { "HTTP-Referer": "https://yama-ai.pages.dev", "X-Title": "Yama AI" } : null, task.effort, onDelta);
     r.model = model;
     return r;
   });

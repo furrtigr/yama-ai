@@ -1,11 +1,12 @@
-// POST /api/chat { system, temperature, messages: [{role, content, images?}], modelRef? }
-//   → { reply, provider, model, search, sources, effort } или 502 { error, tried }
+// POST /api/chat { system, temperature, messages: [{role, content, images?}], modelRef?, chatId?, stream? }
+//   stream выключен → { reply, provider, model, search, sources, effort } или 502 { error, tried }
+//   stream:true → SSE: stage / meta / delta... / done | error (reply собирается из delta на клиенте)
 // GET /api/chat → число ключей по провайдерам. Логика — в /server.
 import { withUserKeys } from "./keys.js";
-import { json, preflight } from "../../server/http.js";
+import { json, preflight, CORS } from "../../server/http.js";
 import { pool, KEY_ENV } from "../../server/providers.js";
 import { vaultCounts, VAULT_IMAGE_LIMIT } from "../../server/vault.js";
-import { taskTier, runAgent, runModel, askFast } from "../../server/agent.js";
+import { taskTier, runAgent, runModel, runAgentStream, runModelStream, askFast } from "../../server/agent.js";
 import { planSearch, research, linkSources } from "../../server/search.js";
 
 export const onRequestOptions = preflight;
@@ -31,13 +32,16 @@ function cleanMessages(raw) {
   while (total > 26000 && messages.length > 3) total -= messages.shift().content.length;
   return messages;
 }
+export const cleanMessagesForTest = cleanMessages;
 
-export async function onRequestPost(context) {
-  let req;
-  try { req = await context.request.json(); } catch (e) { return json({ error: "bad json" }, 400); }
+// Общая подготовка: разбор запроса, поиск, системные правила, задача для провайдеров.
+// emit(obj) — необязательный репортёр этапов для SSE-стрима.
+// Возвращает { error, status } или { task, modelRef, effort, tier, found, ms, t0, env, waitUntil, messages, question }.
+async function prepareChat(context, req, emit) {
+  const say = typeof emit === "function" ? emit : function () { return true; };
   const messages = cleanMessages(req && req.messages);
-  if (!messages.length || messages[messages.length - 1].role !== "user") return json({ error: "no messages" }, 400);
-  if (messages.some(function (m) { return m.images.some(function (u) { return u.length > VAULT_IMAGE_LIMIT; }); })) return json({ error: "image too large" }, 413);
+  if (!messages.length || messages[messages.length - 1].role !== "user") return { error: "no messages", status: 400 };
+  if (messages.some(function (m) { return m.images.some(function (u) { return u.length > VAULT_IMAGE_LIMIT; }); })) return { error: "image too large", status: 413 };
 
   const env = await withUserKeys(context.env);
   const waitUntil = typeof context.waitUntil === "function" ? context.waitUntil.bind(context) : null;
@@ -49,9 +53,14 @@ export async function onRequestPost(context) {
   const t0 = Date.now(), ms = {};
   let found = { context: "", sources: [] }, plan = { kind: "none" };
   if (!hasImages) {
+    say({ type: "stage", stage: "planning_search" });
     plan = await planSearch(messages, today, function (system, text) { return askFast(env, waitUntil, system, text); });
     ms.plan = Date.now() - t0;
-    if (plan.kind !== "none") found = await research(plan, today);
+    if (plan.kind !== "none") {
+      say({ type: "stage", stage: "searching" });
+      found = await research(plan, today);
+      say({ type: "stage", stage: "searched", sources: found.sources.length });
+    }
   }
 
   ms.search = Date.now() - t0 - (ms.plan || 0);
@@ -73,8 +82,66 @@ export async function onRequestPost(context) {
     system: (rules.join("\n") + "\n" + String(req.system || "")).slice(0, 3900),
     messages: messages, temperature: temperature, hasImages: hasImages, context: found.context, effort: effort,
   };
+  return { task: task, modelRef: modelRef, effort: effort, tier: tier, found: found, ms: ms, t0: t0, env: env, waitUntil: waitUntil, messages: messages, question: question };
+}
+
+export async function onRequestPost(context) {
+  let req;
+  try { req = await context.request.json(); } catch (e) { return json({ error: "bad json" }, 400); }
+
+  if (req && req.stream === true) {
+    const enc = new TextEncoder();
+    const ts = new TransformStream();
+    const writer = ts.writable.getWriter();
+    let gone = false;
+    const emit = function (obj) {
+      if (gone) return false;
+      try {
+        const p = writer.write(enc.encode("data: " + JSON.stringify(obj) + "\n\n"));
+        if (p && p.catch) p.catch(function () { gone = true; });
+        return true;
+      } catch (e) { gone = true; return false; }
+    };
+    const work = (async function () {
+      try {
+        emit({ type: "stage", stage: "understood" });
+        const prep = await prepareChat(context, req, emit);
+        if (prep.error) { emit({ type: "error", error: prep.error }); return; }
+        emit({ type: "stage", stage: "generating" });
+        const tried = [];
+        const result = prep.modelRef
+          ? await runModelStream(prep.env, prep.waitUntil, tried, prep.modelRef, prep.task, emit)
+          : await runAgentStream(prep.env, prep.waitUntil, tried, prep.tier, prep.task, emit);
+        if (!result) { emit({ type: "error", error: prep.modelRef ? "model unavailable" : "all providers failed", tried: tried.slice(0, 20) }); return; }
+        emit({
+          type: "done",
+          reply: linkSources(result.reply, prep.found.sources),
+          provider: result.provider, model: result.model,
+          search: prep.found.sources.length, sources: prep.found.sources,
+          effort: prep.effort, partial: !!result.partial,
+          ms: Object.assign(prep.ms, { total: Date.now() - prep.t0 }),
+        });
+      } catch (e) {
+        emit({ type: "error", error: "internal" });
+      } finally {
+        try { await writer.close(); } catch (e) { /* клиент ушёл */ }
+      }
+    })();
+    if (typeof context.waitUntil === "function") context.waitUntil(work);
+    return new Response(ts.readable, {
+      headers: Object.assign({}, CORS, {
+        "Content-Type": "text/event-stream; charset=utf-8",
+        "Cache-Control": "no-cache",
+        "Connection": "keep-alive",
+        "X-Accel-Buffering": "no",
+      }),
+    });
+  }
+
+  const prep = await prepareChat(context, req, null);
+  if (prep.error) return json({ error: prep.error }, prep.status || 400);
   const tried = [];
-  const result = modelRef ? await runModel(env, waitUntil, tried, modelRef, task) : await runAgent(env, waitUntil, tried, tier, task);
-  if (!result) return json({ error: modelRef ? "model unavailable" : "all providers failed", tried: tried.slice(0, 20) }, 502);
-  return json({ reply: linkSources(result.reply, found.sources), provider: result.provider, model: result.model, search: found.sources.length, sources: found.sources, effort: effort, ms: Object.assign(ms, { total: Date.now() - t0 }) });
+  const result = prep.modelRef ? await runModel(prep.env, prep.waitUntil, tried, prep.modelRef, prep.task) : await runAgent(prep.env, prep.waitUntil, tried, prep.tier, prep.task);
+  if (!result) return json({ error: prep.modelRef ? "model unavailable" : "all providers failed", tried: tried.slice(0, 20) }, 502);
+  return json({ reply: linkSources(result.reply, prep.found.sources), provider: result.provider, model: result.model, search: prep.found.sources.length, sources: prep.found.sources, effort: prep.effort, ms: Object.assign(prep.ms, { total: Date.now() - prep.t0 }) });
 }

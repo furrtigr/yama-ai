@@ -1875,7 +1875,7 @@
     }
     @media (prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
-<link rel="stylesheet" href="css/markdown.css?v=99">
+<link rel="stylesheet" href="css/markdown.css?v=100">
 </head>
 <body>
 <div class="app" id="app">
@@ -2614,8 +2614,8 @@
   <button type="button" id="undoBtn" data-i18n="undo.btn">Отменить</button>
 </div>
 
-<script src="js/api.js?v=99"></script>
-<script src="js/markdown.js?v=99"></script>
+<script src="js/api.js?v=100"></script>
+<script src="js/markdown.js?v=100"></script>
 <script>
 (function(){
   "use strict";
@@ -4337,7 +4337,7 @@
     if (triEmoji && triEmoji.getAttribute("data-val") === "2") parts.push("Небольшое количество эмодзи уместно.");
     return parts.filter(Boolean).join(" ");
   }
-  async function askProxy(text, extraContext, sentAtt, chatId){
+  async function askProxy(text, extraContext, sentAtt, chatId, hooks){
     lastAnswerRef = "";
     lastEffort = "";
     var c = chatById(chatId);
@@ -4364,23 +4364,68 @@
     var body = {
       system: yamaSystem(),
       temperature: Math.round((0.25 + (rc / 100) * 0.85) * 100) / 100,
-      messages: msgs
+      messages: msgs,
+      stream: true,
+      chatId: chatId || (c && c.id) || currentChatId || ""
     };
     if (modelChoice.ref !== "auto") body.modelRef = modelChoice.ref;
     var ctrl = activeCtrl = new AbortController();
-    var timer = setTimeout(function(){ ctrl.abort(); }, 75000);
+    var timer = setTimeout(function(){ ctrl.abort(); }, 240000);
+    var accStream = "";
+    function hook(name, a, b){ try { if (hooks && hooks[name]) hooks[name](a, b); } catch(e){} }
     try {
       var res = await fetch(YamaApi.url("/api/chat"), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-Yama-Sync": (window.__yamaSyncToken || "") },
         body: JSON.stringify(body),
         signal: ctrl.signal
       });
       if (!res.ok) return "";
+      var ctype = res.headers.get("content-type") || "";
+      if (ctype.indexOf("text/event-stream") >= 0 && res.body && res.body.getReader){
+        var reader = res.body.getReader(), dec = new TextDecoder(), buf = "", done = null, errObj = null;
+        function handleEvent(obj){
+          if (!obj) return;
+          if (obj.type === "stage") hook("onStage", obj);
+          else if (obj.type === "meta"){
+            lastAnswerRef = obj.provider && obj.model ? (obj.provider + ":" + obj.model) : lastAnswerRef;
+            if (obj.effort) lastEffort = obj.effort;
+            hook("onMeta", obj);
+          }
+          else if (obj.type === "delta"){ accStream += obj.text || ""; hook("onDelta", obj.text || "", accStream); }
+          else if (obj.type === "done"){
+            done = obj;
+            if (obj.provider && obj.model) lastAnswerRef = obj.provider + ":" + obj.model;
+            if (obj.effort) lastEffort = obj.effort;
+          }
+          else if (obj.type === "error") errObj = obj;
+        }
+        function feed(text){
+          var parts = text.split("\n\n");
+          parts.forEach(function(part){
+            part.split("\n").forEach(function(line){
+              if (line.indexOf("data:") === 0){ try { handleEvent(JSON.parse(line.slice(5))); } catch(e){} }
+            });
+          });
+          return parts.pop() || "";
+        }
+        for (;;){
+          var rr = await reader.read();
+          if (rr.done) break;
+          buf = feed(buf + dec.decode(rr.value, { stream: true }));
+        }
+        if (buf.trim()) feed(buf + "\n\n");
+        if (done && done.reply) return { reply: String(done.reply), provider: done.provider, model: done.model, partial: !!done.partial };
+        if (accStream) return { reply: accStream, partial: true, failed: !!errObj };
+        return "";
+      }
       var data = await res.json();
       lastAnswerRef = data && data.provider && data.model ? (data.provider + ":" + data.model) : "";
       lastEffort = (data && data.effort) || "";
       return data && data.reply ? String(data.reply).trim() : "";
+    } catch(e) {
+      if (accStream) return { reply: accStream, partial: true, aborted: true };
+      return "";
     } finally {
       clearTimeout(timer);
     }
@@ -4464,39 +4509,80 @@
     typingRow.classList.remove("on");
     scrollBottom();
 
-    /* запрос уходит сразу, анимация шагов идёт параллельно */
+    /* Настоящий ИИ — через сервер Cloudflare; GitHub Pages ходит туда же (js/api.js). */
+    /* запрос уходит сразу; шаги ведёт сервер событиями stage/meta/delta, ответ печатается по ходу */
     var wantImage = modelChoice.kind === "image"
       || (modelChoice.kind === "auto" && isDrawIntent(text)
           && !(sentAtt || []).some(function(a){ return a.kind === "image"; }));
     pendingChatId = runChatId;
     lastEffort = ""; lastAnswerRef = "";
-    var request = (wantImage ? askImage(text, extraContext) : askProxy(text, extraContext, sentAtt, runChatId))
+    var liveEl = null, liveBody = null, liveTag = null, liveLastScroll = 0;
+    function markStep(i, state){
+      var li = steps[i]; if (!li) return;
+      li.classList.remove("active", "done");
+      if (state === "active") li.classList.add("active");
+      else if (state === "done"){ li.classList.add("done"); $(".step-ico", li).textContent = "✓"; }
+    }
+    markStep(0, "done"); markStep(1, "active");
+    if (wantImage){ markStep(1, "done"); markStep(2, "active"); }
+    function ensureLive(){
+      if (liveEl || myRun !== runSeq || stopRequested) return;
+      agentCard.hidden = true;
+      liveEl = document.createElement("div"); liveEl.className = "msg agent live-stream";
+      liveTag = document.createElement("span"); liveTag.className = "tag";
+      liveTag.textContent = modelChoice.kind === "auto" ? "Yama" : (modelChoiceLabel(modelChoice) || "Yama");
+      liveBody = document.createElement("div"); liveBody.className = "md live-body";
+      liveBody.style.whiteSpace = "pre-wrap"; liveBody.style.wordBreak = "break-word";
+      liveEl.appendChild(liveTag); liveEl.appendChild(liveBody);
+      messages.appendChild(liveEl);
+      scrollBottom();
+    }
+    function dropLive(){
+      if (liveEl){ try { liveEl.remove(); } catch(e){ if (liveEl.parentNode) liveEl.parentNode.removeChild(liveEl); } liveEl = null; liveBody = null; liveTag = null; }
+    }
+    var streamHooks = {
+      onStage: function(obj){
+        if (myRun !== runSeq || stopRequested) return;
+        var st = obj && obj.stage;
+        if (st === "planning_search" || st === "searching"){ markStep(0, "done"); markStep(1, "active"); }
+        else if (st === "searched"){ markStep(1, "done"); markStep(2, "active"); }
+        else if (st === "generating"){ markStep(2, "done"); markStep(3, "active"); }
+      },
+      onMeta: function(obj){
+        if (myRun !== runSeq) return;
+        lastAnswerRef = obj.provider && obj.model ? (obj.provider + ":" + obj.model) : lastAnswerRef;
+        if (obj.effort) lastEffort = obj.effort;
+        if (liveTag) liveTag.textContent = modelChoice.kind === "auto"
+          ? ("Yama" + (obj.effort ? (" · effort " + obj.effort) : ""))
+          : (lastAnswerRef ? displayNameOfRef(lastAnswerRef) : liveTag.textContent);
+      },
+      onDelta: function(delta, acc){
+        if (myRun !== runSeq || stopRequested) return;
+        markStep(3, "done"); markStep(4, "active");
+        ensureLive();
+        if (liveBody){
+          liveBody.textContent = acc;
+          var nowTs = Date.now();
+          if (nowTs - liveLastScroll > 120){ liveLastScroll = nowTs; scrollBottom(); }
+        }
+      }
+    };
+    var request = (wantImage ? askImage(text, extraContext) : askProxy(text, extraContext, sentAtt, runChatId, streamHooks))
       .catch(function(){ return null; });
-
-    for (var i = 0; i < steps.length; i++){
-      var li = steps[i];
-      li.classList.add("active");
-      scrollBottom();
-      await wait(420);
-      if (myRun !== runSeq) return;
-      if (stopRequested) break;
-      li.classList.remove("active");
-      li.classList.add("done");
-      $(".step-ico", li).textContent = "✓";
-    }
-    if (!stopRequested){
-      typingRow.classList.add("on");
-      scrollBottom();
-      await wait(400);
-    }
+    var got = await request;
+    dropLive();
+    if (!stopRequested) for (var di = 0; di < steps.length; di++) markStep(di, "done");
     if (myRun !== runSeq) return;
+    typingRow.classList.remove("on");
     /* Настоящий ИИ — через сервер Cloudflare; GitHub Pages ходит туда же (js/api.js). */
     var answer = "", answerImg = null;
-    /* выбрана модель изображений — всегда генерация; в режиме Max (Агент)
-       картинку просят явно («нарисуй…») — тоже генерация, иначе обычный чат */
     if (!stopRequested){
-      var got = await request;
-      if (wantImage) answerImg = got; else answer = got || "";
+      if (wantImage) answerImg = got;
+      else if (got && typeof got === "object"){
+        answer = got.reply ? String(got.reply) : "";
+        if (answer && got.partial) answer += (lang === "en" ? "\n\n...(stream interrupted)" : "\n\n…(поток оборвался)");
+      }
+      else answer = got || "";
     }
     if (myRun !== runSeq) return;
     typingRow.classList.remove("on");
@@ -4505,8 +4591,17 @@
     if (stopRequested){
       setChatStatus(null);
       markChatState(runChatId, null);
-      /* остановили, пока ответ ещё не готов: сообщение помечается как неотправленное */
-      markMsgFail(runChatId);
+      var partialText = (!wantImage && got && typeof got === "object" && got.reply) ? String(got.reply).trim() : "";
+      if (partialText){
+        /* стрим уже показал часть ответа — сохраняем её, а не помечаем отправку проваленной */
+        var partialTag = modelChoice.kind === "auto" ? "Yama" : (modelChoiceLabel(modelChoice) || "Yama");
+        var partialFull = partialText + "\n\n…";
+        addMsg("agent", partialFull, partialTag);
+        appendStored("agent", partialFull, null, false, partialTag);
+      } else {
+        /* остановили до первого байта ответа: сообщение помечается как неотправленное */
+        markMsgFail(runChatId);
+      }
       pendingChatId = null;
       sending = false;
       autosize();
@@ -7508,8 +7603,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v99";
-  var YAMA_BUILD_NUM = 99; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v100";
+  var YAMA_BUILD_NUM = 100; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
