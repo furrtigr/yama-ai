@@ -134,6 +134,11 @@ export async function runAgentStream(env, waitUntil, tried, tier, task, emit) {
 // Короткий служебный вопрос быстрой модели (планировщик поиска).
 export async function askFast(env, waitUntil, system, text) {
   const task = { system: system, messages: [{ role: "user", content: text }], temperature: 0, hasImages: false, effort: "low" };
+  // Служебные вопросы планировщика сначала уходим в щедрый пул Pollinations (высокий дневной лимит),
+  // чтобы беречь Groq; если ключей нет или ответ завис — через 3.5 с идём прежней цепочкой.
+  const pl = askDirect(env, waitUntil, [], "pollinations", MODELS.pollinations, task).catch(function () { return null; });
+  const plRes = await Promise.race([pl, new Promise(function (ok) { setTimeout(function () { ok(null); }, 3500); })]);
+  if (plRes && plRes.reply) return plRes.reply;
   const own = await askDirect(env, waitUntil, [], "groq", "openai/gpt-oss-20b", task);
   if (own) return own.reply;
   // Шлюз обычно отвечает за полсекунды; если задержался — параллельно спрашиваем Workers AI.
