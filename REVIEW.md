@@ -27,3 +27,5 @@
 - Build 127 (v1.9.21 Beta): +20 файловых/документных умений (итого 112), оффлайн-очередь с чипом счётчика, подпись с ~токенами и ~$ для Arena, критик-шаг в глубоком исследовании.
 - Build 128 (v1.9.21 Beta): planner prompt усилен few-shot примерами выбора файловых умений.
 - Build 129 (v1.9.21 Beta): фикс семантики/фолбэка файловых умений — широкие паттерны PDF/Excel/CSV/документов и расширенный детектор тем.
+
+- Build 130 (v1.9.22 Beta): +19 умений интеллекта и анализа (data_visualizer, forecast_analyzer, comparison_analyzer, language_detector, reasoning_engine, pattern_detector, decision_maker, problem_solver, research_assistant, knowledge_extractor, data_analyzer, text_analyzer, sentiment_analyzer, act_checker, logic_solver, math_solver, calculator, statistics_analyzer, trend_analyzer), всего 131; детектор тем и few-shot планировщика расширены.
