@@ -231,6 +231,7 @@
     .run-spin{width:13px;height:13px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--solid);animation:spin .7s linear infinite;flex:0 0 auto}
     .run-detail code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:rgba(var(--wh),.06);padding:2px 6px;border-radius:6px;word-break:break-all}
     .run-detail pre{white-space:pre-wrap;word-break:break-word;margin:0;font:inherit;color:var(--muted-2)}
+    .run-detail-head{color:var(--muted-2);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
     @keyframes spin{to{transform:rotate(360deg)}}
     .typing{display:none;gap:4px;padding:8px 2px 0}
     .typing.on{display:flex}
@@ -1034,7 +1035,9 @@
       fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;
       transition:opacity .2s ease,transform .2s ease;
     }
-    .chat-status.working .cs-dot{animation:dotPulse 1.05s ease-in-out infinite}
+    .chat-status.working .cs-dot{animation:dotPulse 1.05s ease-in-out infinite,dotHalo 1.05s ease-out infinite}
+    .side-ico .st-dot{animation:dotPulse 1.05s ease-in-out infinite,dotHalo 1.05s ease-out infinite}
+    @keyframes dotHalo{0%{box-shadow:0 0 0 0 rgba(var(--wh),.4)}100%{box-shadow:0 0 0 8px rgba(var(--wh),0)}}
     .chat-status.done .cs-dot{opacity:0}
     .chat-status.done .cs-check{opacity:1;transform:none}
     .chat-status.error .cs-dot{background:#ef6b5c;animation:none;width:10px;height:10px}
@@ -1907,7 +1910,7 @@
     }
     @media (prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
-<link rel="stylesheet" href="css/markdown.css?v=103">
+<link rel="stylesheet" href="css/markdown.css?v=104">
 </head>
 <body>
 <div class="app" id="app">
@@ -2659,8 +2662,8 @@
   <button type="button" id="undoBtn" data-i18n="undo.btn">Отменить</button>
 </div>
 
-<script src="js/api.js?v=103"></script>
-<script src="js/markdown.js?v=103"></script>
+<script src="js/api.js?v=104"></script>
+<script src="js/markdown.js?v=104"></script>
 <script>
 (function(){
   "use strict";
@@ -3101,6 +3104,10 @@
     var m2 = Math.floor(sec / 60);
     return m2 + " мин" + (sec % 60 ? " " + (sec % 60) + " сек" : "");
   }
+  function thoughtDoneText(ms){
+    if (lang === "en") return t("act.thought") + " " + fmtRunDur(ms);
+    return t("act.thought") + " · " + fmtRunDur(ms);
+  }
   function stageText(st){
     var k = { planning_search: "stage.plan", searching: "stage.search", searched: "stage.found", generating: "stage.compose" }[st];
     return k ? t(k) : String(st || "");
@@ -3130,7 +3137,7 @@
     row.innerHTML = RUN_ICONS[r.kind] || RUN_ICONS.bash;
     var lab = document.createElement("button"); lab.type = "button"; lab.className = "run-label";
     var txt = "";
-    if (r.kind === "search") txt = t("act.searchDone") + (r.sources && r.sources.length ? " · " + r.sources.length : "");
+    if (r.kind === "search") txt = t("act.searchDone") + (r.sources && r.sources.length ? " · " + r.sources.length : "") + (r.durMs ? " · " + fmtRunDur(r.durMs) : "");
     else if (r.kind === "fetch") txt = t("act.fetchDone") + (r.host ? " · " + r.host : "");
     else if (r.kind === "explored") txt = t("act.exploreDone");
     else if (r.kind === "bash") txt = t("act.bashDone") + (r.durMs ? " · " + fmtRunDur(r.durMs) : "");
@@ -3143,7 +3150,12 @@
       var a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener"; a.textContent = title || url;
       return a;
     }
-    if (r.kind === "search" && r.sources && r.sources.length) r.sources.forEach(function(src){ var a = link(src.url, src.title); if (a) det.appendChild(a); });
+    if (r.kind === "search"){
+      var sHead2 = document.createElement("span"); sHead2.className = "run-detail-head";
+      sHead2.textContent = t("act.sources") + (r.sources && r.sources.length ? " · " + r.sources.length : "");
+      det.appendChild(sHead2);
+      if (r.sources) r.sources.forEach(function(src){ var a = link(src.url, src.title); if (a) det.appendChild(a); });
+    }
     if (r.kind === "fetch"){ var a2 = link(r.url, r.title || r.host); if (a2) det.appendChild(a2); }
     if (r.kind === "explored" && r.items) r.items.forEach(function(nm){ var sp = document.createElement("span"); sp.textContent = nm; det.appendChild(sp); });
     if ((r.kind === "bash" || r.kind === "tool") && r.command){ var cd = document.createElement("code"); cd.textContent = r.command; det.appendChild(cd); }
@@ -3158,7 +3170,7 @@
     var head = document.createElement("button"); head.type = "button"; head.className = "thought-head"; head.setAttribute("aria-expanded", "false");
     head.innerHTML = RUN_ICONS.thought;
     var lab = document.createElement("span");
-    lab.textContent = t("act.thought") + (run.thoughtMs ? " · " + fmtRunDur(run.thoughtMs) : "");
+    lab.textContent = run.thoughtMs ? thoughtDoneText(run.thoughtMs) : t("act.thought");
     var chev = document.createElement("span"); chev.className = "thought-chev"; chev.textContent = "▾";
     head.appendChild(lab); head.appendChild(chev);
     var body = document.createElement("div"); body.className = "thought-body"; body.hidden = true;
@@ -5037,6 +5049,7 @@
     var runT0 = Date.now(), runBlock = null, thoughtBodyEl = null, thoughtLabelEl = null, thoughtChevEl = null;
     var reasoningEl = null, stagesEl = null, rowsEl = null, thoughtFinal = false;
     var actRows = {}, logRows = {}, runLogRaw = { thoughtMs: 0, reasoning: "", stages: [], rows: [] };
+    var thoughtTimer = null;
     function currentRunLog(){ return runBlock ? sanitizeRun(runLogRaw) : null; }
     function dropRunBlock(){
       if (runBlock){ try { runBlock.remove(); } catch(e){ if (runBlock.parentNode) runBlock.parentNode.removeChild(runBlock); } }
@@ -5061,7 +5074,14 @@
       });
       rowsEl = document.createElement("div"); rowsEl.className = "run-rows";
       runBlock.appendChild(head); runBlock.appendChild(thoughtBodyEl); runBlock.appendChild(rowsEl);
-      if (thoughtFinal){ thoughtLabelEl.classList.remove("shimmer-run"); thoughtLabelEl.textContent = t("act.thought") + " · " + fmtRunDur(runLogRaw.thoughtMs); }
+      if (thoughtFinal){ thoughtLabelEl.classList.remove("shimmer-run"); thoughtLabelEl.textContent = thoughtDoneText(runLogRaw.thoughtMs); }
+      else if (!thoughtTimer){
+        thoughtLabelEl.textContent = t("act.thinking") + " · " + fmtRunDur(Date.now() - runT0);
+        thoughtTimer = setInterval(function(){
+          if (myRun !== runSeq || thoughtFinal || !thoughtLabelEl){ clearInterval(thoughtTimer); thoughtTimer = null; return; }
+          thoughtLabelEl.textContent = t("act.thinking") + " · " + fmtRunDur(Date.now() - runT0);
+        }, 500);
+      }
       if (liveEl && liveEl.parentNode === messages) messages.insertBefore(runBlock, liveEl);
       else messages.appendChild(runBlock);
       agentCard.hidden = true;
@@ -5069,8 +5089,9 @@
     }
     function finishThought(){
       if (thoughtFinal) return; thoughtFinal = true;
+      if (thoughtTimer){ clearInterval(thoughtTimer); thoughtTimer = null; }
       runLogRaw.thoughtMs = Date.now() - runT0;
-      if (thoughtLabelEl){ thoughtLabelEl.classList.remove("shimmer-run"); thoughtLabelEl.textContent = t("act.thought") + " · " + fmtRunDur(runLogRaw.thoughtMs); }
+      if (thoughtLabelEl){ thoughtLabelEl.classList.remove("shimmer-run"); thoughtLabelEl.textContent = thoughtDoneText(runLogRaw.thoughtMs); }
     }
     function paintStageLine(st){
       if (runLogRaw.stages[runLogRaw.stages.length - 1] !== st) runLogRaw.stages.push(st);
@@ -5100,6 +5121,7 @@
       rec.status.innerHTML = RUN_CHECK;
     }
     function setRowRun(rec, labelText){
+      if (!rec.t0) rec.t0 = Date.now();
       rec.label.textContent = labelText; rec.label.classList.add("shimmer-run");
       rec.status.innerHTML = '<span class="run-spin"></span>';
     }
@@ -5170,11 +5192,15 @@
           var recS = actRow("search", "search");
           if (status === "done"){
             var srcs = Array.isArray(obj.sources) ? obj.sources : [];
-            setRowDone(recS, t("act.searchDone") + (srcs.length ? " · " + srcs.length : ""));
+            var sDur = recS.t0 ? Date.now() - recS.t0 : 0;
+            setRowDone(recS, t("act.searchDone") + (srcs.length ? " · " + srcs.length : "") + (sDur >= 1000 ? " · " + fmtRunDur(sDur) : ""));
             recS.detail.innerHTML = "";
+            var sHead = document.createElement("span"); sHead.className = "run-detail-head";
+            sHead.textContent = t("act.sources") + (srcs.length ? " · " + srcs.length : "");
+            recS.detail.appendChild(sHead);
             if (srcs.length) srcs.forEach(function(src){ var aS = httpLink(src.url, src.title || src.url); if (aS) recS.detail.appendChild(aS); });
             else { var sp = document.createElement("span"); sp.textContent = t("act.noSources"); recS.detail.appendChild(sp); }
-            logRow("search", { kind: "search", planKind: obj.planKind || "", sources: srcs.map(function(x){ return { title: x.title || "", url: x.url || "" }; }) });
+            logRow("search", { kind: "search", planKind: obj.planKind || "", durMs: sDur, sources: srcs.map(function(x){ return { title: x.title || "", url: x.url || "" }; }) });
           } else setRowRun(recS, t("act.searchRun"));
           return;
         }
@@ -5948,6 +5974,7 @@
       "act.toolRun": "Выполняет действие",
       "act.toolDone": "Выполнил действие",
       "act.noSources": "Страницы не открылись — ответ по выдержкам поиска",
+      "act.sources": "Источники",
       "stage.plan": "Планирую поиск",
       "stage.search": "Ищу в интернете",
       "stage.found": "Нашёл источники",
@@ -6193,6 +6220,7 @@
       "act.toolRun": "Running tool",
       "act.toolDone": "Ran tool",
       "act.noSources": "Pages didn't open — answer from search snippets",
+      "act.sources": "Sources",
       "stage.plan": "Planning the search",
       "stage.search": "Searching the web",
       "stage.found": "Found sources",
@@ -6732,6 +6760,10 @@
   var YAMA_VERSION = "v1.9.0 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.9.2 Beta", date: "01.01.2027",
+    ru: {"changed": ["Лента активности ожила: пока Агент думает, заголовок идёт с живым таймером — «Думает · 12 сек», а по завершении превращается в «Подумал · 12 сек»; у строки поиска появилась длительность, источники раскрываются с заголовком и счётчиком", "Белая точка при генерации в списке чатов и шапке получила мягкое расходящееся кольцо — сразу видно, где работа ещё идёт"], "new": [], "fix": [], "removed": []},
+    en: {"changed": ["The activity feed feels alive now: while the Agent thinks, its header ticks live — “Thinking · 12 sec” — becoming “Thought for 12 sec” when done; the search row gained a duration, and sources expand under a labelled header with a count", "The white working dot in the chat list and header got a soft expanding ring, so ongoing generations are visible at a glance"], "new": [], "fix": [], "removed": []}
+  }, {
     version: "v1.9.1 Beta", date: "01.01.2027",
     ru: {"changed": ["Лента активности агента над ответом: «Подумал · N сек» — клик раскрывает ход мыслей модели, если она их отдаёт; «Искал в интернете», «Открыл страницу», «Рассмотрел вложения» — с зелёными галочками, длительностями и деталями: источники по ссылкам, имена файлов", "Лимиты теперь обновляются сами каждые 20 секунд: изменившиеся карточки подсвечиваются, а у счётчиков видны дельты вида +N/мин и +N/день"], "new": [], "fix": [], "removed": []},
     en: {"changed": ["Agent activity feed above the answer: “Thought for N sec” — tap to reveal the model's reasoning when it shares it; “Searched the web”, “Opened page”, “Examined attachments” — with green checks, durations and details: source links, file names", "Limits now refresh themselves every 20 seconds: changed cards flash, and meters show deltas like +N/min and +N/day"], "new": [], "fix": [], "removed": []}
@@ -8462,8 +8494,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v103";
-  var YAMA_BUILD_NUM = 103; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v104";
+  var YAMA_BUILD_NUM = 104; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
