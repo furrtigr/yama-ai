@@ -3795,8 +3795,9 @@
   function providerLimitDescription(scope) {
     if (!scope) return "";
     var ids = scope.ids || [];
-    var owner = modelChoice && modelChoice.ref === "auto" ? t("limits.agent") : "";
-    if (!owner && ids.length === 1 && limitsData && limitsData.providers && limitsData.providers[ids[0]]) owner = limitsData.providers[ids[0]].name;
+    var owner = "";
+    if (ids.length === 1 && limitsData && limitsData.providers && limitsData.providers[ids[0]]) owner = limitsData.providers[ids[0]].name;
+    else if (modelChoice && modelChoice.ref === "auto") owner = t("limits.agent");
     if (!owner && modelChoice) owner = modelChoiceLabel(modelChoice);
     var minute = scope.limitMinute != null ? limitNumber(scope.limitMinute) + " RPM" : t("limits.unknown");
     var day = scope.limitDay != null ? limitNumber(scope.limitDay) + " RPD" : t("limits.unknown");
@@ -7185,8 +7186,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v87";
-  var YAMA_BUILD_NUM = 87; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v88";
+  var YAMA_BUILD_NUM = 88; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
