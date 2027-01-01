@@ -199,6 +199,38 @@
     .steps li.active .step-ico{border-color:var(--line);border-top-color:var(--solid);animation:spin .7s linear infinite}
     .steps li.done{color:var(--muted)}
     .steps li.done .step-ico{background:var(--solid);border-color:var(--solid)}
+    /* лента активности Агента (Thought / Searched / Fetched / Explored / Bash) */
+    .run-block{width:100%;max-width:760px;margin:10px auto 2px;padding:2px 2px 0}
+    .thought-head{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:6px 2px;cursor:pointer;font:inherit;font-size:13.5px;color:var(--muted);text-align:left}
+    .thought-head>svg{width:17px;height:17px;flex:0 0 auto;color:var(--muted)}
+    .thought-chev{margin-left:auto;color:var(--muted-2);font-size:12px;flex:0 0 auto}
+    .shimmer-run{background:linear-gradient(90deg,rgba(var(--wh),.4) 0%,rgba(var(--wh),1) 45%,rgba(var(--wh),.4) 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;animation:runShimmer 1.7s linear infinite}
+    @keyframes runShimmer{from{background-position:180% 0}to{background-position:-80% 0}}
+    @media (prefers-reduced-motion:reduce){.shimmer-run{animation:none}}
+    .thought-body{margin:2px 0 6px 25px;padding:8px 10px;border-left:2px solid var(--line);color:var(--muted);font-size:13px;line-height:1.5}
+    .thought-body[hidden]{display:none}
+    .reasoning-text{white-space:pre-wrap;word-break:break-word;margin-bottom:6px;color:var(--muted)}
+    .reasoning-text[hidden]{display:none}
+    .thought-stage{font-size:12.5px;color:var(--muted-2);padding:1px 0}
+    .run-rows{margin:0 0 4px}
+    .run-row{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;padding:4px 0;color:var(--muted);font-size:13.5px}
+    .run-row>svg{width:16px;height:16px;flex:0 0 auto;margin-top:2px;color:var(--muted)}
+    .run-label{background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;flex:1;min-width:0}
+    .run-status{flex:0 0 auto;display:grid;place-items:center;margin-top:2px;min-width:14px}
+    .run-check{width:14px;height:14px;color:#35d07f}
+    .run-detail{flex-basis:100%;margin:2px 0 4px 24px;display:flex;flex-direction:column;gap:3px;font-size:12.5px}
+    .run-detail[hidden]{display:none}
+    .run-detail a{color:var(--accent);text-decoration:none;word-break:break-word}
+    .run-detail a:hover{text-decoration:underline}
+    /* автообновление лимитов: подсветка изменений */
+    .limit-meter-value.bump{animation:meterBump .6s ease}
+    @keyframes meterBump{0%{transform:translateX(-2px) scale(1)}35%{transform:translateX(-2px) scale(1.35)}100%{transform:translateX(-2px) scale(1)}}
+    .limit-card.changed{animation:limitFlash 1.5s ease}
+    @keyframes limitFlash{0%{box-shadow:0 0 0 2px rgba(53,208,127,0)}25%{box-shadow:0 0 0 2px rgba(53,208,127,.65)}100%{box-shadow:0 0 0 2px rgba(53,208,127,0)}}
+    .limit-delta{color:#35d07f;font-weight:700}
+    .run-spin{width:13px;height:13px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--solid);animation:spin .7s linear infinite;flex:0 0 auto}
+    .run-detail code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:rgba(var(--wh),.06);padding:2px 6px;border-radius:6px;word-break:break-all}
+    .run-detail pre{white-space:pre-wrap;word-break:break-word;margin:0;font:inherit;color:var(--muted-2)}
     @keyframes spin{to{transform:rotate(360deg)}}
     .typing{display:none;gap:4px;padding:8px 2px 0}
     .typing.on{display:flex}
@@ -1875,7 +1907,7 @@
     }
     @media (prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
-<link rel="stylesheet" href="css/markdown.css?v=102">
+<link rel="stylesheet" href="css/markdown.css?v=103">
 </head>
 <body>
 <div class="app" id="app">
@@ -2627,8 +2659,8 @@
   <button type="button" id="undoBtn" data-i18n="undo.btn">Отменить</button>
 </div>
 
-<script src="js/api.js?v=102"></script>
-<script src="js/markdown.js?v=102"></script>
+<script src="js/api.js?v=103"></script>
+<script src="js/markdown.js?v=103"></script>
 <script>
 (function(){
   "use strict";
@@ -3049,7 +3081,99 @@
     }
     return bar;
   }
-  function addMsg(role, text, tag, attList, fail){
+  /* лента активности Агента: иконки, длительности, статичный рендер для истории */
+  var RUN_ICONS = {
+    thought: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>',
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.5-4.5"/></svg>',
+    fetch: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 3.9 5.8 3.9 9S14.6 18.3 12 21c-2.6-2.7-3.9-5.8-3.9-9S9.4 5.7 12 3Z"/></svg>',
+    explored: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9 13h6M9 17h6"/></svg>',
+    bash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M12 15h5"/></svg>'
+  };
+  var RUN_CHECK = '<svg class="run-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+  function fmtRunDur(ms){
+    var sec = Math.max(1, Math.round((Number(ms) || 0) / 1000));
+    if (lang === "en"){
+      if (sec < 60) return sec + " sec";
+      var m = Math.floor(sec / 60);
+      return m + " min" + (sec % 60 ? " " + (sec % 60) + " sec" : "");
+    }
+    if (sec < 60) return sec + " сек";
+    var m2 = Math.floor(sec / 60);
+    return m2 + " мин" + (sec % 60 ? " " + (sec % 60) + " сек" : "");
+  }
+  function stageText(st){
+    var k = { planning_search: "stage.plan", searching: "stage.search", searched: "stage.found", generating: "stage.compose" }[st];
+    return k ? t(k) : String(st || "");
+  }
+  function sanitizeRun(run){
+    if (!run) return null;
+    var rows = (Array.isArray(run.rows) ? run.rows : []).slice(0, 12).map(function(r){
+      var o = { kind: String(r.kind || "tool").slice(0, 24) };
+      if (r.host) o.host = String(r.host).slice(0, 120);
+      if (r.url) o.url = String(r.url).slice(0, 500);
+      if (r.title) o.title = String(r.title).slice(0, 160);
+      if (r.planKind) o.planKind = String(r.planKind).slice(0, 24);
+      if (r.durMs) o.durMs = Number(r.durMs) || 0;
+      if (r.command) o.command = String(r.command).slice(0, 300);
+      if (r.output) o.output = String(r.output).slice(0, 800);
+      if (r.label) o.label = String(r.label).slice(0, 120);
+      if (Array.isArray(r.items)) o.items = r.items.slice(0, 8).map(function(x){ return String(x).slice(0, 120); });
+      if (Array.isArray(r.sources)) o.sources = r.sources.slice(0, 9).map(function(x){ return { title: String(x && x.title || "").slice(0, 160), url: String(x && x.url || "").slice(0, 500) }; });
+      return o;
+    });
+    var out = { thoughtMs: Number(run.thoughtMs || 0), reasoning: String(run.reasoning || "").slice(0, 6000), stages: (Array.isArray(run.stages) ? run.stages : []).slice(0, 8).map(function(x){ return String(x).slice(0, 32); }), rows: rows };
+    if (!out.rows.length && !out.reasoning && !out.stages.length) return null;
+    return out;
+  }
+  function buildRunRowStatic(r){
+    var row = document.createElement("div"); row.className = "run-row";
+    row.innerHTML = RUN_ICONS[r.kind] || RUN_ICONS.bash;
+    var lab = document.createElement("button"); lab.type = "button"; lab.className = "run-label";
+    var txt = "";
+    if (r.kind === "search") txt = t("act.searchDone") + (r.sources && r.sources.length ? " · " + r.sources.length : "");
+    else if (r.kind === "fetch") txt = t("act.fetchDone") + (r.host ? " · " + r.host : "");
+    else if (r.kind === "explored") txt = t("act.exploreDone");
+    else if (r.kind === "bash") txt = t("act.bashDone") + (r.durMs ? " · " + fmtRunDur(r.durMs) : "");
+    else txt = r.label || t("act.toolDone");
+    lab.textContent = txt;
+    var st = document.createElement("span"); st.className = "run-status"; st.innerHTML = RUN_CHECK;
+    var det = document.createElement("div"); det.className = "run-detail"; det.hidden = true;
+    function link(url, title){
+      if (!/^https?:\/\//i.test(url || "")) return null;
+      var a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener"; a.textContent = title || url;
+      return a;
+    }
+    if (r.kind === "search" && r.sources && r.sources.length) r.sources.forEach(function(src){ var a = link(src.url, src.title); if (a) det.appendChild(a); });
+    if (r.kind === "fetch"){ var a2 = link(r.url, r.title || r.host); if (a2) det.appendChild(a2); }
+    if (r.kind === "explored" && r.items) r.items.forEach(function(nm){ var sp = document.createElement("span"); sp.textContent = nm; det.appendChild(sp); });
+    if ((r.kind === "bash" || r.kind === "tool") && r.command){ var cd = document.createElement("code"); cd.textContent = r.command; det.appendChild(cd); }
+    if ((r.kind === "bash" || r.kind === "tool") && r.output){ var op = document.createElement("pre"); op.textContent = r.output; det.appendChild(op); }
+    lab.addEventListener("click", function(){ if (det.hasChildNodes()) det.hidden = !det.hidden; });
+    row.appendChild(lab); row.appendChild(st); row.appendChild(det);
+    return row;
+  }
+  function buildRunBlockStatic(run){
+    if (!run || (!run.rows || !run.rows.length) && !run.reasoning && !(run.stages && run.stages.length)) return null;
+    var box = document.createElement("div"); box.className = "run-block";
+    var head = document.createElement("button"); head.type = "button"; head.className = "thought-head"; head.setAttribute("aria-expanded", "false");
+    head.innerHTML = RUN_ICONS.thought;
+    var lab = document.createElement("span");
+    lab.textContent = t("act.thought") + (run.thoughtMs ? " · " + fmtRunDur(run.thoughtMs) : "");
+    var chev = document.createElement("span"); chev.className = "thought-chev"; chev.textContent = "▾";
+    head.appendChild(lab); head.appendChild(chev);
+    var body = document.createElement("div"); body.className = "thought-body"; body.hidden = true;
+    if (run.reasoning){ var rt = document.createElement("div"); rt.className = "reasoning-text"; rt.textContent = run.reasoning; body.appendChild(rt); }
+    (run.stages || []).forEach(function(stg){ var d = document.createElement("div"); d.className = "thought-stage"; d.textContent = stageText(stg); body.appendChild(d); });
+    head.addEventListener("click", function(){
+      body.hidden = !body.hidden;
+      head.setAttribute("aria-expanded", body.hidden ? "false" : "true");
+      chev.style.transform = body.hidden ? "" : "rotate(180deg)";
+    });
+    box.appendChild(head); box.appendChild(body);
+    (run.rows || []).forEach(function(r){ box.appendChild(buildRunRowStatic(r)); });
+    return box;
+  }
+  function addMsg(role, text, tag, attList, fail, runData){
     var d = document.createElement("div");
     d.className = "msg " + role;
     var tagEl = document.createElement("span");
@@ -3095,6 +3219,7 @@
         if (!was) ubar.classList.add("show");
       });
     }
+    if (runData){ var rb = buildRunBlockStatic(runData); if (rb) messages.appendChild(rb); }
     messages.appendChild(d);
     if (fail && role === "user"){
       var nf = document.createElement("div");
@@ -3354,13 +3479,14 @@
     if (typeof updateChatHead === "function") updateChatHead();
     return c;
   }
-  function appendStored(role, text, attList, fail, tagName){
+  function appendStored(role, text, attList, fail, tagName, runData){
     var c = chatById(currentChatId); if (!c) return;
     var storedAtt = null;
     if (attList && attList.length) storedAtt = attList.map(function(a){ return { name: a.name, kind: a.kind, thumb: a.thumb || null }; });
     var msg = { role: role, text: text, attach: storedAtt };
     if (tagName && tagName !== "Yama") msg.tag = tagName;
     if (fail) msg.fail = true;
+    if (runData){ var cleanRun = sanitizeRun(runData); if (cleanRun) msg.run = cleanRun; }
     c.messages.push(msg);
     c.ts = Date.now();
     if (c.archived){ c.archived = false; delete c.archivedAt; }
@@ -3439,7 +3565,7 @@
     updateChatHead(); setChatStatus(null);
     restoreDraft();
     c.messages.forEach(function(m){
-      addMsg(m.role, m.text, m.role === "user" ? t("tag.you") : (m.tag || "Yama"), m.attach || null, !!m.fail);
+      addMsg(m.role, m.text, m.role === "user" ? t("tag.you") : (m.tag || "Yama"), m.attach || null, !!m.fail, m.run || null);
     });
     hero.classList.toggle("hidden", c.messages.length > 0);
     switchView("chat");
@@ -4422,7 +4548,8 @@
     var color = limitTone(p);
     var rounded = Math.round(p);
     if (arc) { arc.style.stroke = color; arc.style.strokeDashoffset = String(100 - p); }
-    if (value) { value.textContent = String(rounded); value.style.color = color; }
+    bumpMeterValue(value, String(rounded));
+    if (value) value.style.color = color;
     if (label) label.textContent = "AR";
     if (warning) warning.hidden = p > 5;
     meter.classList.add(p <= 5 ? "critical" : p < 20 ? "low" : p < 50 ? "warn" : "good");
@@ -4466,7 +4593,8 @@
     var color = limitTone(p);
     var rounded = Math.round(p);
     if (arc) { arc.style.stroke = color; arc.style.strokeDashoffset = String(100 - p); }
-    if (value) { value.textContent = String(rounded); value.style.color = color; }
+    bumpMeterValue(value, String(rounded));
+    if (value) value.style.color = color;
     var ids = meterIds;
     var providerLabels = { groq: "G", google: "G", openrouter: "OR", pollinations: "P", cfai: "CF", arena: "AR" };
     if (label) label.textContent = modelChoice && modelChoice.ref === "auto" ? "A" : (providerLabels[ids[0]] || "?");
@@ -4496,6 +4624,38 @@
       '<div class="limit-metrics">' + limitMetricHtml(t("limits.perMinute"), scope && scope.limitMinute, scope && scope.usedMinute) +
       limitMetricHtml(t("limits.perDay"), scope && scope.limitDay, scope && scope.usedDay) + '</div></div>';
   }
+  var limitsChangedInfo = null;
+  function limitsScopeSnap(scope){ return scope ? { um: Number(scope.usedMinute || 0), ud: Number(scope.usedDay || 0) } : null; }
+  function limitsDiff(a, b){
+    if (!a || !b) return { changed: false, dm: 0, dd: 0 };
+    var dm = b.um - a.um, dd = b.ud - a.ud;
+    return { changed: dm !== 0 || dd !== 0, dm: dm, dd: dd };
+  }
+  function buildLimitsChanged(prev, next){
+    if (!prev || !next || !next.providers) return null;
+    var info = { providers: {}, agent: limitsDiff(limitsScopeSnap(prev.agent), limitsScopeSnap(next.agent)) };
+    Object.keys(next.providers).forEach(function(id){
+      var p = prev.providers ? prev.providers[id] : null;
+      var n = next.providers[id];
+      info.providers[id] = limitsDiff(p ? { um: p.usedMinute, ud: p.usedDay } : null, { um: n.usedMinute, ud: n.usedDay });
+    });
+    info.arena = limitsDiff(limitsScopeSnap(prev.arena), limitsScopeSnap(next.arena));
+    return info;
+  }
+  function limitsDeltaText(info){
+    if (!info || !info.changed) return "";
+    function signed(n){ return n > 0 ? "+" + n : String(n); }
+    if (lang === "en") return " · " + (info.dm ? signed(info.dm) + "/min" : "") + (info.dm && info.dd ? " · " : "") + (info.dd ? signed(info.dd) + "/day" : "");
+    return " · " + (info.dm ? signed(info.dm) + "/мин" : "") + (info.dm && info.dd ? " · " : "") + (info.dd ? signed(info.dd) + "/день" : "");
+  }
+  function bumpMeterValue(el, newText){
+    if (!el) return;
+    var old = el.textContent;
+    el.textContent = newText;
+    if (old && old !== newText && old !== "—" && old !== "100"){
+      el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump");
+    }
+  }
   function renderLimits() {
     var summary = document.getElementById("limitsSummary");
     var list = document.getElementById("limitsProviderList");
@@ -4503,7 +4663,8 @@
     if (!summary || !list || !arena) return;
     if (!limitsData) return;
     var agentScope = limitsData.agent || {};
-    summary.innerHTML = limitCardHtml(t("limits.agent"), t("limits.formula"), agentScope, "agent-card", false);
+    var agentInfo = limitsChangedInfo && limitsChangedInfo.agent;
+    summary.innerHTML = limitCardHtml(t("limits.agent"), t("limits.formula") + limitsDeltaText(agentInfo), agentScope, "agent-card" + (agentInfo && agentInfo.changed ? " changed" : ""), false);
     var providerIds = LIMIT_PROVIDERS.filter(function (id) { return limitsData.providers[id]; });
     Object.keys(limitsData.providers).forEach(function (id) {
       if (id !== "arena" && providerIds.indexOf(id) < 0) providerIds.push(id);
@@ -4512,11 +4673,13 @@
       var p = limitsData.providers[id] || {};
       var scope = summarizeClientScope(limitsData.providers, [id], "text");
       var providerSubtitle = p.available === false ? t("limits.unavailablePool") : (p.source === "api" ? t("limits.live") : t("limits.fallback"));
-      return limitCardHtml(p.name || id, providerSubtitle + " · " + (p.note || ""), scope, "", false);
+      var pInfo = limitsChangedInfo && limitsChangedInfo.providers ? limitsChangedInfo.providers[id] : null;
+      return limitCardHtml(p.name || id, providerSubtitle + " · " + (p.note || "") + limitsDeltaText(pInfo), scope, pInfo && pInfo.changed ? "changed" : "", false);
     }).join("");
     var ap = limitsData.providers.arena || {};
     var arenaSubtitle = ap.available === false ? t("limits.unavailablePool") : (ap.source === "api" ? t("limits.live") : t("limits.fallback"));
-    arena.innerHTML = limitCardHtml(ap.name || "Arena", arenaSubtitle + " · " + (ap.note || ""), limitsData.arena || {}, "", true);
+    var arenaInfo = limitsChangedInfo && limitsChangedInfo.arena;
+    arena.innerHTML = limitCardHtml(ap.name || "Arena", arenaSubtitle + " · " + (ap.note || "") + limitsDeltaText(arenaInfo), limitsData.arena || {}, arenaInfo && arenaInfo.changed ? "changed" : "", true);
     paintLimitMeter();
   }
   function renderLimitsError() {
@@ -4544,7 +4707,9 @@
       var data = await res.json();
       if (!data || !data.ok) throw new Error("limits unavailable");
       if (serial !== limitsLoadSerial) return;
+      limitsChangedInfo = buildLimitsChanged(limitsData, data);
       limitsData = data;
+      limitsLastFetchAt = Date.now();
       renderLimits();
     } catch (e) {
       if (serial === limitsLoadSerial) renderLimitsError();
@@ -4569,6 +4734,17 @@
   });
   var limitsRefreshButton = document.getElementById("limitsRefreshBtn");
   if (limitsRefreshButton) limitsRefreshButton.addEventListener("click", function () { refreshLimits(true); });
+  /* автообновление лимитов: окна «минута/день» едут по времени, пулы могут меняться */
+  var limitsLastFetchAt = 0, limitsTickCount = 0;
+  setInterval(function(){
+    if (document.hidden) return;
+    if (Date.now() - limitsLastFetchAt < 15000) return;
+    refreshLimits(false);
+    limitsTickCount++;
+    if (limitsTickCount % 3 === 0) refreshPools();
+  }, 20000);
+  document.addEventListener("visibilitychange", function(){ if (!document.hidden && Date.now() - limitsLastFetchAt > 15000) refreshLimits(false); });
+  window.addEventListener("focus", function(){ if (Date.now() - limitsLastFetchAt > 15000) refreshLimits(false); });
 
   /* живые пулы ключей для экрана «Мозги и лимиты»: GET /api/chat отдаёт только счётчики */
   async function refreshPools(){
@@ -4700,6 +4876,8 @@
         function handleEvent(obj){
           if (!obj) return;
           if (obj.type === "stage") hook("onStage", obj);
+          else if (obj.type === "activity") hook("onActivity", obj);
+          else if (obj.type === "reasoning") hook("onReasoning", obj);
           else if (obj.type === "meta"){
             lastAnswerRef = obj.provider && obj.model ? (obj.provider + ":" + obj.model) : lastAnswerRef;
             if (obj.effort) lastEffort = obj.effort;
@@ -4855,10 +5033,88 @@
     function dropLive(){
       if (liveEl){ try { liveEl.remove(); } catch(e){ if (liveEl.parentNode) liveEl.parentNode.removeChild(liveEl); } liveEl = null; liveBody = null; liveTag = null; }
     }
+    /* лента активности: Thought / Searched / Fetched / Explored (+ Bash на будущее) */
+    var runT0 = Date.now(), runBlock = null, thoughtBodyEl = null, thoughtLabelEl = null, thoughtChevEl = null;
+    var reasoningEl = null, stagesEl = null, rowsEl = null, thoughtFinal = false;
+    var actRows = {}, logRows = {}, runLogRaw = { thoughtMs: 0, reasoning: "", stages: [], rows: [] };
+    function currentRunLog(){ return runBlock ? sanitizeRun(runLogRaw) : null; }
+    function dropRunBlock(){
+      if (runBlock){ try { runBlock.remove(); } catch(e){ if (runBlock.parentNode) runBlock.parentNode.removeChild(runBlock); } }
+    }
+    function ensureRunBlock(){
+      if (runBlock || myRun !== runSeq || stopRequested) return;
+      runBlock = document.createElement("div"); runBlock.className = "run-block";
+      var head = document.createElement("button"); head.type = "button"; head.className = "thought-head"; head.setAttribute("aria-expanded", "false");
+      head.innerHTML = RUN_ICONS.thought;
+      thoughtLabelEl = document.createElement("span"); thoughtLabelEl.className = "shimmer-run"; thoughtLabelEl.textContent = t("act.thinking");
+      thoughtChevEl = document.createElement("span"); thoughtChevEl.className = "thought-chev"; thoughtChevEl.textContent = "\u25BE";
+      head.appendChild(thoughtLabelEl); head.appendChild(thoughtChevEl);
+      thoughtBodyEl = document.createElement("div"); thoughtBodyEl.className = "thought-body"; thoughtBodyEl.hidden = true;
+      reasoningEl = document.createElement("div"); reasoningEl.className = "reasoning-text"; reasoningEl.hidden = true;
+      stagesEl = document.createElement("div");
+      thoughtBodyEl.appendChild(reasoningEl); thoughtBodyEl.appendChild(stagesEl);
+      head.addEventListener("click", function(){
+        var openNow = thoughtBodyEl.hidden;
+        thoughtBodyEl.hidden = !openNow;
+        head.setAttribute("aria-expanded", openNow ? "true" : "false");
+        thoughtChevEl.style.transform = openNow ? "rotate(180deg)" : "";
+      });
+      rowsEl = document.createElement("div"); rowsEl.className = "run-rows";
+      runBlock.appendChild(head); runBlock.appendChild(thoughtBodyEl); runBlock.appendChild(rowsEl);
+      if (thoughtFinal){ thoughtLabelEl.classList.remove("shimmer-run"); thoughtLabelEl.textContent = t("act.thought") + " · " + fmtRunDur(runLogRaw.thoughtMs); }
+      if (liveEl && liveEl.parentNode === messages) messages.insertBefore(runBlock, liveEl);
+      else messages.appendChild(runBlock);
+      agentCard.hidden = true;
+      scrollBottom();
+    }
+    function finishThought(){
+      if (thoughtFinal) return; thoughtFinal = true;
+      runLogRaw.thoughtMs = Date.now() - runT0;
+      if (thoughtLabelEl){ thoughtLabelEl.classList.remove("shimmer-run"); thoughtLabelEl.textContent = t("act.thought") + " · " + fmtRunDur(runLogRaw.thoughtMs); }
+    }
+    function paintStageLine(st){
+      if (runLogRaw.stages[runLogRaw.stages.length - 1] !== st) runLogRaw.stages.push(st);
+      if (!stagesEl) return;
+      var txt = stageText(st);
+      var last = stagesEl.lastChild;
+      if (last && last.textContent === txt) return;
+      var d = document.createElement("div"); d.className = "thought-stage"; d.textContent = txt;
+      stagesEl.appendChild(d);
+    }
+    function actRow(kind, id){
+      if (actRows[id]) return actRows[id];
+      var row = document.createElement("div"); row.className = "run-row";
+      row.innerHTML = RUN_ICONS[kind] || RUN_ICONS.bash;
+      var lab = document.createElement("button"); lab.type = "button"; lab.className = "run-label";
+      var st = document.createElement("span"); st.className = "run-status"; st.innerHTML = '<span class="run-spin"></span>';
+      var det = document.createElement("div"); det.className = "run-detail"; det.hidden = true;
+      row.appendChild(lab); row.appendChild(st); row.appendChild(det);
+      lab.addEventListener("click", function(){ if (det.hasChildNodes()) det.hidden = !det.hidden; });
+      rowsEl.appendChild(row);
+      var rec = { row: row, label: lab, status: st, detail: det, kind: kind };
+      actRows[id] = rec;
+      return rec;
+    }
+    function setRowDone(rec, labelText){
+      rec.label.textContent = labelText; rec.label.classList.remove("shimmer-run");
+      rec.status.innerHTML = RUN_CHECK;
+    }
+    function setRowRun(rec, labelText){
+      rec.label.textContent = labelText; rec.label.classList.add("shimmer-run");
+      rec.status.innerHTML = '<span class="run-spin"></span>';
+    }
+    function hostOf(url){ try { return new URL(url).hostname; } catch(e){ return ""; } }
+    function httpLink(url, title){
+      if (!/^https?:\/\//i.test(url || "")) return null;
+      var a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener"; a.textContent = title || url;
+      return a;
+    }
+    function logRow(id, data){ logRows[id] = data; runLogRaw.rows = Object.keys(logRows).map(function(k){ return logRows[k]; }); }
     var streamHooks = {
       onStage: function(obj){
         if (myRun !== runSeq || stopRequested) return;
         var st = obj && obj.stage;
+        ensureRunBlock(); paintStageLine(st);
         if (st === "planning_search" || st === "searching"){ markStep(0, "done"); markStep(1, "active"); }
         else if (st === "searched"){ markStep(1, "done"); markStep(2, "active"); }
         else if (st === "generating"){ markStep(2, "done"); markStep(3, "active"); }
@@ -4871,8 +5127,89 @@
           ? ("Yama" + (obj.effort ? (" · effort " + obj.effort) : ""))
           : (lastAnswerRef ? displayNameOfRef(lastAnswerRef) : liveTag.textContent);
       },
+      onReasoning: function(obj){
+        if (myRun !== runSeq || stopRequested || !obj || !obj.text) return;
+        ensureRunBlock(); if (!runBlock) return;
+        runLogRaw.reasoning = (runLogRaw.reasoning + obj.text).slice(-6000);
+        reasoningEl.hidden = false; reasoningEl.textContent += obj.text;
+        var nowTs = Date.now();
+        if (nowTs - liveLastScroll > 400){ liveLastScroll = nowTs; scrollBottom(); }
+      },
+      onActivity: function(obj){
+        if (myRun !== runSeq || stopRequested || !obj) return;
+        var kind = obj.kind || "tool", status = obj.status || "running";
+        if (kind === "search" && status === "done" && obj.planKind === "none"){
+          var gone = actRows.search;
+          if (gone && gone.row.parentNode) gone.row.parentNode.removeChild(gone.row);
+          delete actRows.search;
+          return;
+        }
+        ensureRunBlock(); if (!runBlock) return;
+        if (kind === "fetch"){
+          var item = obj.item || {};
+          var fid = "fetch:" + (item.url || item.title || "");
+          var recF = actRow("fetch", fid);
+          var host = hostOf(item.url || "");
+          var doneTxtF = t("act.fetchDone") + (host ? " · " + host : "");
+          if (status === "done") setRowDone(recF, doneTxtF);
+          else setRowRun(recF, t("act.fetchRun") + (host ? " · " + host : ""));
+          if (item.url){ recF.detail.innerHTML = ""; var aF = httpLink(item.url, item.title || host); if (aF) recF.detail.appendChild(aF); }
+          logRow(fid, { kind: "fetch", host: host, url: item.url || "", title: item.title || "" });
+          if (status !== "done"){
+            (function(rec, id, host2, it, txtDone){
+              setTimeout(function(){
+                if (myRun !== runSeq) return;
+                setRowDone(rec, txtDone);
+                logRow(id, { kind: "fetch", host: host2, url: it.url || "", title: it.title || "" });
+              }, 450);
+            })(recF, fid, host, item, doneTxtF);
+          }
+          return;
+        }
+        if (kind === "search"){
+          var recS = actRow("search", "search");
+          if (status === "done"){
+            var srcs = Array.isArray(obj.sources) ? obj.sources : [];
+            setRowDone(recS, t("act.searchDone") + (srcs.length ? " · " + srcs.length : ""));
+            recS.detail.innerHTML = "";
+            if (srcs.length) srcs.forEach(function(src){ var aS = httpLink(src.url, src.title || src.url); if (aS) recS.detail.appendChild(aS); });
+            else { var sp = document.createElement("span"); sp.textContent = t("act.noSources"); recS.detail.appendChild(sp); }
+            logRow("search", { kind: "search", planKind: obj.planKind || "", sources: srcs.map(function(x){ return { title: x.title || "", url: x.url || "" }; }) });
+          } else setRowRun(recS, t("act.searchRun"));
+          return;
+        }
+        if (kind === "explored"){
+          var recE = actRow("explored", "explored");
+          var items = Array.isArray(obj.items) ? obj.items : [];
+          if (status === "done"){
+            setRowDone(recE, t("act.exploreDone"));
+            recE.detail.innerHTML = "";
+            items.forEach(function(nm){ var sp2 = document.createElement("span"); sp2.textContent = nm; recE.detail.appendChild(sp2); });
+            logRow("explored", { kind: "explored", items: items.slice() });
+          } else {
+            setRowRun(recE, t("act.exploreRun"));
+            if (items.length) logRow("explored", { kind: "explored", items: items.slice() });
+          }
+          return;
+        }
+        /* будущие инструменты песочницы: bash / run / command / tool */
+        var tid = obj.id || (kind + ":" + Date.now());
+        var recT = actRow("bash", tid);
+        var isBash = kind === "bash" || kind === "run" || kind === "command";
+        var baseLabel = obj.label || (isBash ? (status === "done" ? t("act.bashDone") : t("act.bashRun")) : (status === "done" ? t("act.toolDone") : t("act.toolRun")));
+        if (status === "done"){
+          setRowDone(recT, baseLabel + (obj.durMs ? " · " + fmtRunDur(obj.durMs) : ""));
+          if (obj.command || obj.output){
+            recT.detail.innerHTML = "";
+            if (obj.command){ var cd = document.createElement("code"); cd.textContent = obj.command; recT.detail.appendChild(cd); }
+            if (obj.output){ var op = document.createElement("pre"); op.textContent = String(obj.output).slice(0, 800); recT.detail.appendChild(op); }
+          }
+          logRow(tid, { kind: isBash ? "bash" : "tool", label: obj.label || "", command: obj.command || "", output: obj.output || "", durMs: obj.durMs || 0 });
+        } else setRowRun(recT, baseLabel);
+      },
       onDelta: function(delta, acc){
         if (myRun !== runSeq || stopRequested) return;
+        finishThought();
         markStep(3, "done"); markStep(4, "active");
         ensureLive();
         if (liveBody){
@@ -4886,6 +5223,11 @@
       .catch(function(){ return null; });
     var got = await request;
     dropLive();
+    finishThought();
+    Object.keys(actRows).forEach(function(k){
+      var r = actRows[k];
+      if (r.label.classList.contains("shimmer-run")){ r.label.classList.remove("shimmer-run"); r.status.innerHTML = RUN_CHECK; }
+    });
     if (!stopRequested) for (var di = 0; di < steps.length; di++) markStep(di, "done");
     if (myRun !== runSeq) return;
     typingRow.classList.remove("on");
@@ -4911,8 +5253,9 @@
         /* стрим уже показал часть ответа — сохраняем её, а не помечаем отправку проваленной */
         var partialTag = modelChoice.kind === "auto" ? "Yama" : (modelChoiceLabel(modelChoice) || "Yama");
         var partialFull = partialText + "\n\n…";
-        addMsg("agent", partialFull, partialTag);
-        appendStored("agent", partialFull, null, false, partialTag);
+        var stopRun = currentRunLog(); dropRunBlock();
+        addMsg("agent", partialFull, partialTag, null, false, stopRun);
+        appendStored("agent", partialFull, null, false, partialTag, stopRun);
       } else {
         /* остановили до первого байта ответа: сообщение помечается как неотправленное */
         markMsgFail(runChatId);
@@ -4943,8 +5286,9 @@
       addMsg("agent", "", agentTag, imgAtt);
       appendStored("agent", "", imgAtt, false, agentTag);
     } else {
-      addMsg("agent", answer, agentTag);
-      appendStored("agent", answer, null, false, agentTag);
+      var finalRun = currentRunLog(); dropRunBlock();
+      addMsg("agent", answer, agentTag, null, false, finalRun);
+      appendStored("agent", answer, null, false, agentTag, finalRun);
       if (failed){
         var fc = chatById(runChatId);
         if (fc){ fc.messages[fc.messages.length - 1].err = true; saveChats(); }
@@ -4957,6 +5301,7 @@
       setUnseenDot(true);
     }
     renderSide();
+    setTimeout(function(){ try { refreshLimits(true); } catch(e){} }, 600);
     var voiceEl = document.getElementById("swVoice");
     if (answer && !failed && voiceEl && voiceEl.checked){
       try { speakTextYama(answer); } catch(e){}
@@ -5590,6 +5935,23 @@
       "limits.unavailable": "Не удалось загрузить. Нажмите обновить.",
       "limits.fallback": "публичный ориентир",
       "limits.live": "данные аккаунта",
+      "act.thinking": "Думает",
+      "act.thought": "Подумал",
+      "act.searchRun": "Ищет в интернете",
+      "act.searchDone": "Искал в интернете",
+      "act.fetchRun": "Открывает страницу",
+      "act.fetchDone": "Открыл страницу",
+      "act.exploreRun": "Рассматривает вложения",
+      "act.exploreDone": "Рассмотрел вложения",
+      "act.bashRun": "Запускает песочницу",
+      "act.bashDone": "Выполнил в песочнице",
+      "act.toolRun": "Выполняет действие",
+      "act.toolDone": "Выполнил действие",
+      "act.noSources": "Страницы не открылись — ответ по выдержкам поиска",
+      "stage.plan": "Планирую поиск",
+      "stage.search": "Ищу в интернете",
+      "stage.found": "Нашёл источники",
+      "stage.compose": "Собираю ответ",
       "limits.local": "локальный серверный учёт",
       "limits.estimate": "оценка по известным лимитам",
       "limits.unavailablePool": "пул не подключён",
@@ -5818,6 +6180,23 @@
       "limits.unavailable": "Couldn't load. Tap refresh.",
       "limits.fallback": "public baseline",
       "limits.live": "account data",
+      "act.thinking": "Thinking",
+      "act.thought": "Thought for",
+      "act.searchRun": "Searching the web",
+      "act.searchDone": "Searched the web",
+      "act.fetchRun": "Opening page",
+      "act.fetchDone": "Opened page",
+      "act.exploreRun": "Examining attachments",
+      "act.exploreDone": "Examined attachments",
+      "act.bashRun": "Running sandbox",
+      "act.bashDone": "Ran in sandbox",
+      "act.toolRun": "Running tool",
+      "act.toolDone": "Ran tool",
+      "act.noSources": "Pages didn't open — answer from search snippets",
+      "stage.plan": "Planning the search",
+      "stage.search": "Searching the web",
+      "stage.found": "Found sources",
+      "stage.compose": "Composing the answer",
       "limits.local": "server-side usage",
       "limits.estimate": "estimate from known limits",
       "limits.unavailablePool": "pool not connected",
@@ -6353,6 +6732,10 @@
   var YAMA_VERSION = "v1.9.0 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.9.1 Beta", date: "01.01.2027",
+    ru: {"changed": ["Лента активности агента над ответом: «Подумал · N сек» — клик раскрывает ход мыслей модели, если она их отдаёт; «Искал в интернете», «Открыл страницу», «Рассмотрел вложения» — с зелёными галочками, длительностями и деталями: источники по ссылкам, имена файлов", "Лимиты теперь обновляются сами каждые 20 секунд: изменившиеся карточки подсвечиваются, а у счётчиков видны дельты вида +N/мин и +N/день"], "new": [], "fix": [], "removed": []},
+    en: {"changed": ["Agent activity feed above the answer: “Thought for N sec” — tap to reveal the model's reasoning when it shares it; “Searched the web”, “Opened page”, “Examined attachments” — with green checks, durations and details: source links, file names", "Limits now refresh themselves every 20 seconds: changed cards flash, and meters show deltas like +N/min and +N/day"], "new": [], "fix": [], "removed": []}
+  }, {
     version: "v1.9.0 Beta", date: "01.01.2027",
     ru: {"changed": ["Ответ печатается по ходу: текст появляется сразу по мере генерации, а шаги агента наверху показывают настоящие этапы — поиск и модель, — а не анимацию по таймеру", "Память чата больше не ограничена последними сообщениями: вся переписка хранится на сервере, поэтому смена модели не теряет контекст"], "new": ["Голосовой ввод через серверное распознавание Whisper: запись с микрофона распознаётся целиком и заметно точнее браузерного распознавания", "Качественная озвучка серверными голосами (Orpheus/Gemini/Aura — что доступно пулу), с автоматическим фолбэком на лучший голос устройства", "Память и синхронизация по коду (Настройки → Общие): создай код — и те же чаты, профиль и настройки появятся на другом телефоне по этому коду", "Векторная память и сводки: старая часть длинных чатов сжимается в rolling summary, факты о пользователе хранятся отдельно и подмешиваются к каждому запросу"], "fix": ["Кнопка «Стоп» во время стрима сохраняет уже показанную часть ответа вместо помечать отправку проваленной", "Синхронизация проверила пуш, чтение и удаление чатов на сервере"], "removed": []},
     en: {"changed": ["Answers now stream: text appears as it is generated, and the agent steps on top show real stages — search and the model — not a timer animation", "Chat memory is no longer limited to the last messages: the whole conversation lives on the server, so switching models never loses context"], "new": ["Voice input via server Whisper recognition: microphone recordings are transcribed as a whole, noticeably more accurate than browser recognition", "High-quality server TTS voices (Orpheus/Gemini/Aura — whatever the pool offers), with automatic fallback to the best on-device voice", "Memory and sync by code (Settings → General): create a code and the same chats, profile and settings appear on another phone with that code", "Vector memory and summaries: old parts of long chats compress into a rolling summary, user facts are stored separately and mixed into every request"], "fix": ["Stop during streaming now saves the part already shown instead of marking the send as failed", "Sync push, pull and delete verified against the server"], "removed": []}
@@ -8079,8 +8462,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v102";
-  var YAMA_BUILD_NUM = 102; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v103";
+  var YAMA_BUILD_NUM = 103; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;

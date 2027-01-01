@@ -97,7 +97,32 @@ function sseText(kind, obj) {
   return "";
 }
 
-// Читает SSE-поток, отдаёт текст кусками в onText. Пауза потока >60 c — обрыв.
+// Текст рассуждений модели из SSE-события (если модель их отдаёт отдельно от ответа).
+function sseReasoning(kind, obj) {
+  if (!obj || typeof obj !== "object") return "";
+  if (kind === "gemini") {
+    const c = obj.candidates && obj.candidates[0];
+    const parts = c && c.content && c.content.parts;
+    if (!parts) return "";
+    return parts.filter(function (p) { return p && p.thought && typeof p.text === "string"; }).map(function (p) { return p.text; }).join("");
+  }
+  if (kind === "arena-responses") {
+    if (typeof obj.type === "string" && obj.type.indexOf("reasoning") >= 0 && typeof obj.delta === "string") return obj.delta;
+    return "";
+  }
+  if (kind === "cfai") return "";
+  const ch = obj.choices && obj.choices[0];
+  if (!ch) return "";
+  const d = ch.delta || {};
+  if (typeof d.reasoning_content === "string") return d.reasoning_content;
+  if (typeof d.reasoning === "string") return d.reasoning;
+  if (Array.isArray(d.reasoning_details)) return d.reasoning_details.map(function (x) { return x && typeof x.text === "string" ? x.text : ""; }).join("");
+  if (typeof ch.reasoning_content === "string") return ch.reasoning_content;
+  if (typeof ch.reasoning === "string") return ch.reasoning;
+  return "";
+}
+
+// Читает SSE-поток, отдаёт текст кусками в onText(text, reasoning). Пауза потока >60 c — обрыв.
 async function pumpSSE(body, kind, onText) {
   if (!body || typeof body.getReader !== "function") throw new Error("no stream body");
   const reader = body.getReader();
@@ -110,7 +135,7 @@ async function pumpSSE(body, kind, onText) {
     if (!data || data === "[DONE]") return null;
     let obj = null;
     try { obj = JSON.parse(data); } catch (e) { return null; }
-    return sseText(kind, obj);
+    return { text: sseText(kind, obj), reasoning: sseReasoning(kind, obj) };
   }
   try {
     for (;;) {
@@ -125,11 +150,11 @@ async function pumpSSE(body, kind, onText) {
       while ((idx = buf.indexOf("\n")) >= 0) {
         const line = buf.slice(0, idx); buf = buf.slice(idx + 1);
         const t = handleLine(line);
-        if (t) await onText(t);
+        if (t && (t.text || t.reasoning)) await onText(t.text || "", t.reasoning || "");
       }
     }
     const tail = handleLine(buf);
-    if (tail) await onText(tail);
+    if (tail && (tail.text || tail.reasoning)) await onText(tail.text || "", tail.reasoning || "");
   } catch (e) {
     try { await reader.cancel(); } catch (err) { /* уже закрыто */ }
     throw e;
@@ -166,7 +191,7 @@ async function oaChatStream(url, key, model, system, messages, temperature, with
       try { await r.text(); } catch (e) { /* тело не нужно */ }
       return { ok: false, status: r.status };
     }
-    await pumpSSE(r.body, "oa", async function (t) { acc += t; await onDelta(t); });
+    await pumpSSE(r.body, "oa", async function (t, r) { acc += t || ""; await onDelta(t || "", r || ""); });
     return { ok: !!acc, status: r.status, reply: acc, partial: false };
   } catch (e) {
     if (acc) return { ok: true, status: 200, reply: acc, partial: true };
@@ -259,7 +284,7 @@ async function geminiChatStream(key, model, system, messages, temperature, effor
       try { await r.text(); } catch (e) { /* тело не нужно */ }
       return { ok: false, status: r.status };
     }
-    await pumpSSE(r.body, "gemini", async function (t) { acc += t; await onDelta(t); });
+    await pumpSSE(r.body, "gemini", async function (t, r) { acc += t || ""; await onDelta(t || "", r || ""); });
     return { ok: !!acc, status: r.status, reply: acc, partial: false };
   } catch (e) {
     if (acc) return { ok: true, status: 200, reply: acc, partial: true };
@@ -415,7 +440,7 @@ async function cfaiChatStream(env, model, system, messages, temperature, onDelta
       stream: true,
     })]).finally(function () { clearTimeout(timer); });
     if (res && typeof res.getReader === "function") {
-      await pumpSSE(res, "cfai", async function (t) { acc += t; await onDelta(t); });
+      await pumpSSE(res, "cfai", async function (t, r) { acc += t || ""; await onDelta(t || "", r || ""); });
     } else {
       // модель не отдала поток — один кусок из обычного ответа
       let reply = "";
@@ -472,7 +497,7 @@ async function arenaChatStream(key, model, epKind, system, messages, temperature
       try { await r.text(); } catch (e) { /* тело не нужно */ }
       return { ok: false, status: r.status };
     }
-    await pumpSSE(r.body, epKind === "responses" ? "arena-responses" : "oa", async function (t) { acc += t; await onDelta(t); });
+    await pumpSSE(r.body, epKind === "responses" ? "arena-responses" : "oa", async function (t, r) { acc += t || ""; await onDelta(t || "", r || ""); });
     return { ok: !!acc, status: r.status, reply: acc, partial: false };
   } catch (e) {
     if (acc) return { ok: true, status: 200, reply: acc, partial: true };

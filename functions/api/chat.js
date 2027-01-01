@@ -80,6 +80,12 @@ async function prepareChat(context, req, emit) {
   const latest = messages[messages.length - 1];
   const question = latest.content;
   const hasImages = latest.images.length > 0;
+  const attachNames = (Array.isArray(req.attachNames) ? req.attachNames : [])
+    .filter(function (x) { return typeof x === "string" && x.trim(); })
+    .map(function (x) { return x.trim().slice(0, 120); }).slice(0, 8);
+  if (attachNames.length || hasImages) {
+    say({ type: "activity", id: "explored", kind: "explored", status: "running", items: attachNames.length ? attachNames : ["Фото"] });
+  }
 
   // Серверная память чата: полная история в D1 важнее клиентского окна.
   // Клиент шлёт historyFull только до первого успешного ответа (флаг на устройстве),
@@ -108,12 +114,18 @@ async function prepareChat(context, req, emit) {
   let found = { context: "", sources: [] }, plan = { kind: "none" };
   if (!hasImages) {
     say({ type: "stage", stage: "planning_search" });
+    say({ type: "activity", id: "search", kind: "search", status: "running" });
     plan = await planSearch(effectiveMessages, today, function (system, text) { return askFast(env, waitUntil, system, text); });
     ms.plan = Date.now() - t0;
     if (plan.kind !== "none") {
       say({ type: "stage", stage: "searching" });
-      found = await research(plan, today);
+      found = await research(plan, today, function (item) {
+        say({ type: "activity", id: "fetches", kind: "fetch", status: "running", item: item });
+      });
       say({ type: "stage", stage: "searched", sources: found.sources.length });
+      say({ type: "activity", id: "search", kind: "search", status: "done", planKind: plan.kind, sources: found.sources });
+    } else {
+      say({ type: "activity", id: "search", kind: "search", status: "done", planKind: "none", sources: [] });
     }
   }
 
@@ -139,7 +151,7 @@ async function prepareChat(context, req, emit) {
   return {
     task: task, modelRef: modelRef, effort: effort, tier: tier, found: found, ms: ms, t0: t0,
     env: env, waitUntil: waitUntil, messages: effectiveMessages, question: question, latest: latest,
-    persistInfo: persistInfo, memoryKnown: memoryKnown, seeded: seeded,
+    persistInfo: persistInfo, memoryKnown: memoryKnown, seeded: seeded, attachNames: attachNames,
   };
 }
 
@@ -165,6 +177,7 @@ export async function onRequestPost(context) {
         emit({ type: "stage", stage: "understood" });
         const prep = await prepareChat(context, req, emit);
         if (prep.error) { emit({ type: "error", error: prep.error }); return; }
+        if (prep.attachNames && prep.attachNames.length) emit({ type: "activity", id: "explored", kind: "explored", status: "done", items: prep.attachNames });
         emit({ type: "stage", stage: "generating" });
         const tried = [];
         const result = prep.modelRef

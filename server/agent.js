@@ -85,7 +85,9 @@ export async function runAgent(env, waitUntil, tried, tier, task) {
 // emit(obj) пишет событие клиенту и возвращает false, если клиент ушёл.
 function streamDeltaMaker(emit, prov, model, effort) {
   let metaSent = false;
-  return async function (t) {
+  return async function (t, r) {
+    if (r && emit({ type: "reasoning", text: r }) === false) throw new Error("client gone");
+    if (!t) return;
     if (!metaSent) {
       metaSent = true;
       if (emit({ type: "meta", provider: prov, model: model, effort: effort || null }) === false) throw new Error("client gone");
