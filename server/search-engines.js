@@ -112,25 +112,66 @@ async function wikipedia(query) {
   } catch (e) { return []; } finally { t.done(); }
 }
 
-async function engineSearch(query) {
+function enginesFor(query) {
   const q = encodeURIComponent(String(query).slice(0, 200));
   const ru = /[а-яё]/i.test(query);
-  const engines = [
+  return [
     { url: "https://www.bing.com/search?q=" + q + (ru ? "&setlang=ru" : "&setlang=en&cc=us"), parse: parseBing },
     { url: "https://lite.duckduckgo.com/lite/?q=" + q, parse: parseDDGLite },
     { url: "https://html.duckduckgo.com/html/?q=" + q, parse: parseDDGHtml },
     { url: "https://search.brave.com/search?q=" + q, parse: parseBrave },
   ];
-  for (const engine of engines) {
-    const t = withTimeout(4500);
-    try {
-      const r = await fetch(engine.url, { headers: { "User-Agent": UA, "Accept-Language": ru ? "ru,en;q=0.8" : "en" }, signal: t.signal });
-      if (!r.ok) continue;
-      const results = relevant(engine.parse(await r.text()), query).slice(0, 5);
-      if (results.length) return results;
-    } catch (e) { /* следующий движок */ } finally { t.done(); }
+}
+async function fetchEngine(engine, query) {
+  const t = withTimeout(4500);
+  try {
+    const ru = /[а-яё]/i.test(query);
+    const r = await fetch(engine.url, { headers: { "User-Agent": UA, "Accept-Language": ru ? "ru,en;q=0.8" : "en" }, signal: t.signal });
+    return r.ok ? engine.parse(await r.text()) : [];
+  } catch (e) { return []; } finally { t.done(); }
+}
+async function engineSearch(query) {
+  for (const engine of enginesFor(query)) {
+    const results = relevant(await fetchEngine(engine, query), query).slice(0, 5);
+    if (results.length) return results;
   }
   return [];
+}
+
+// Канонический ключ URL для дедупликации: без www/схемы/якорей/трекинговых параметров.
+export function canonicalKey(u) {
+  try {
+    const x = new URL(u);
+    const host = x.hostname.toLowerCase().replace(/^www\./, "");
+    const bad = /^(utm_|fbclid|gclid|yclid|mc_cid|mc_eid|igshid|ref|si)$/i;
+    const params = [];
+    x.searchParams.forEach(function (v, k) { if (!bad.test(k)) params.push(k + "=" + v); });
+    params.sort();
+    const path = x.pathname.replace(/\/+$/, "") || "/";
+    return host + path + (params.length ? "?" + params.join("&") : "");
+  } catch (e) { return String(u || ""); }
+}
+
+// Параллельный поиск по всем движкам + Википедии со слиянием в единый рейтинг (RRF):
+// recall заметно шире последовательной цепочки, дубли схлопываются по каноническому URL.
+export async function searchWebAll(query) {
+  const jobs = enginesFor(query).map(function (e) { return fetchEngine(e, query); });
+  jobs.push(wikipedia(query));
+  const lists = await Promise.all(jobs);
+  const fused = {}, order = [];
+  lists.forEach(function (list) {
+    const rel = relevant(list, query);
+    const use = (rel.length ? rel : list).slice(0, 8);
+    use.forEach(function (r, rank) {
+      if (!r.title || !/^https?:\/\//.test(r.url || "")) return;
+      const key = canonicalKey(r.url);
+      if (!fused[key]) { fused[key] = { title: r.title, url: r.url, snippet: r.snippet || "", score: 0 }; order.push(key); }
+      fused[key].score += 1 / (60 + rank + 1);
+      if ((r.snippet || "").length > fused[key].snippet.length) fused[key].snippet = r.snippet;
+      if (!fused[key].title && r.title) fused[key].title = r.title;
+    });
+  });
+  return order.map(function (k) { return fused[k]; }).sort(function (x, y) { return y.score - x.score; }).slice(0, 12);
 }
 
 export async function searchWeb(query) {

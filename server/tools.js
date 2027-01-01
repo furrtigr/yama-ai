@@ -23,7 +23,7 @@ export const TOOL_FEED = {
 function safeHost(u) { try { return new URL(u).hostname; } catch (e) { return ""; } }
 function docsText(docs, offset) {
   return docs.map(function (d, i) {
-    return "[" + (offset + i + 1) + "] " + d.title + "\n" + safeHost(d.url) + "\n" + String(d.text || "").slice(0, 2600);
+    return "[" + (offset + i + 1) + "] " + d.title + "\n" + safeHost(d.url) + "\n" + String(d.text || "").slice(0, 2400);
   }).join("\n\n");
 }
 function asSources(docs) { return docs.map(function (d) { return { title: d.title, url: d.url }; }); }
@@ -33,7 +33,7 @@ function timeoutSignal(ms) {
 
 /* ---------- web_search / news_feed / fetch_page ---------- */
 async function exWebSearch(args, ctx) {
-  const queries = (Array.isArray(args.queries) ? args.queries : []).map(function (x) { return String(x || ""); }).filter(Boolean).slice(0, 2);
+  const queries = (Array.isArray(args.queries) ? args.queries : []).map(function (x) { return String(x || ""); }).filter(Boolean).slice(0, 3);
   if (!queries.length) throw new Error("пустой поисковый запрос");
   const docs = (await web(queries)).filter(function (d) { return d.text; });
   return {

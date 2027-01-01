@@ -3,7 +3,7 @@
 // 2) погода и курсы берутся из открытых API, остальное — из веба;
 // 3) лучшие страницы открываются и читаются, а не только сниппеты из выдачи.
 import { UA, withTimeout } from "./providers.js";
-import { searchWeb, stripTags, stems } from "./search-engines.js";
+import { searchWebAll, canonicalKey, stripTags, stems } from "./search-engines.js";
 
 const FRESH = /(^|[^\p{L}\p{N}_])(сегодня|сейчас|завтра|вчера|новост|свеж|актуальн|курс|цен[аы]|стоимост|сколько стоит|погод|прогноз|последн|недавно|вышел|релиз|матч|сч[её]т|выиграл|победил|выбор[ыа]|расписание|президент|премьер|министр|глава|директор|202[5-9]|today|now|current|news|latest|price|weather|forecast|rate|president|ceo|release|score|who is|who won)/iu;
 const SMALL_TALK = /^(привет|здравствуй|хай|добр(ый|ое) |спасибо|пока|как дела|ок(ей)?|да|нет|hi|hello|hey|thanks|thank you|bye|ok|yes|no)[^а-яёa-z]*.{0,25}$/iu;
@@ -47,11 +47,11 @@ export async function planSearch(messages, today, askFast) {
 
 /* ---------- планировщик локальных инструментов Агента (build 109) ---------- */
 const TOOL_WHITELIST = ["web_search", "fetch_page", "weather", "fx_rates", "crypto_price", "news_feed", "calc", "translate", "run_code", "create_file"];
-const PLAN_TOOLS_SYSTEM = `Ты — планировщик инструментов ИИ-агента Yama. Реши, какие локальные инструменты нужны, чтобы точно выполнить запрос. Сам на запрос не отвечай.
-Верни только JSON одной строкой: {"steps":[{"tool":"web_search","args":{"queries":["..."]}}]} — или {"steps":[]}, если инструменты не нужны (обычное общение, код без запуска, неизменные знания).
+const PLAN_TOOLS_SYSTEM = `Ты — планировщик инструментов ИИ-агента Yama и его «мыслящий» центр живого цикла: реши, какие локальные инструменты нужны, чтобы точно выполнить запрос. Сам на запрос не отвечай.
+Верни только JSON одной строкой: {"steps":[{"tool":"web_search","args":{"queries":["..."]}}]} — или {"steps":[]}, если инструменты не нужны (обычное общение, код без запуска, неизменные знания) либо данных уже хватает.
 Инструменты и их аргументы:
-- web_search {queries:[1-2 строки]} — поиск в интернете ключевыми словами без вопросов; второй запрос на английском для мировых тем.
-- fetch_page {url} — открыть конкретную страницу; URL бери только из сообщения пользователя или истории чата.
+- web_search {queries:[1-3 строки]} — поиск в интернете ключевыми словами без вопросов; запросы разных движков сливаются сами, второй — на английском для мировых тем.
+- fetch_page {url} — открыть конкретную страницу; URL бери только из сообщения пользователя, истории чата или «Уже выполнено» ниже.
 - weather {place} — погода в городе (именительный падеж).
 - fx_rates {currencies:["USD"], base:"BYN"} — курсы валют.
 - crypto_price {currencies:["bitcoin"]} — цена криптовалюты сейчас.
@@ -60,7 +60,8 @@ const PLAN_TOOLS_SYSTEM = `Ты — планировщик инструмент�
 - translate {text, to:"en" или "ru"} — перевод короткого текста.
 - run_code {language:"python|javascript|bash|go|rust|ruby|php", code:"..."} — выполнить короткий самодостаточный код и показать вывод; код пиши сам, просто и без внешних сервисов.
 - create_file {name:"note.txt", content:"..."} — создать небольшой текстовый файл (до ~3000 символов) с полным готовым содержимым.
-Правила: максимум 5 шагов; только реально нужные инструменты; шаги выполняются по порядку; при сомнении между «ничего» и инструментом выбирай инструмент, только если ошибка без него обойдётся дороже. Местоимения и уточнения («а завтра?») относи к истории чата.`;
+Живой цикл: тебя могут вызвать повторно после выполнения шагов — в сообщении будет блок «Уже выполнено» с краткими результатами. Тогда: если данных хватает для точного ответа — {"steps":[]}; если не хватает кусочка — только следующий шаг для него, не повторяя сделанное. Типичные цепочки: поиск → открыть страницу из выдачи; поиск цен → calc разницы/итога; код завершился ошибкой → исправленный код; нашёл дату/факт → уточняющий поиск. В одном раунде максимум 5 шагов, обычно хватает 1-3.
+Правила: только реально нужные инструменты; шаги выполняются по порядку; при сомнении между «ничего» и инструментом выбирай инструмент, только если ошибка без него обойдётся дороже. Местоимения и уточнения («а завтра?») относи к истории чата.`;
 
 export function parseSteps(text) {
   const m = String(text || "").match(/\{[\s\S]*\}/);
@@ -90,7 +91,7 @@ export function parseSteps(text) {
   return steps;
 }
 
-export async function planTools(messages, today, askFast) {
+export async function planTools(messages, today, askFast, doneFeed) {
   const text = String(messages[messages.length - 1].content || "");
   const question = text.split("[Материалы от пользователя]")[0].trim();
   if (!question || SMALL_TALK.test(question)) return [];
@@ -98,13 +99,27 @@ export async function planTools(messages, today, askFast) {
   const history = messages.slice(-5, -1).map(function (m) { return (m.role === "assistant" ? "Ассистент: " : "Пользователь: ") + String(m.content || "").slice(0, 250); }).join("\n");
   let steps = null;
   try {
-    steps = parseSteps(await askFast(PLAN_TOOLS_SYSTEM + "\nСегодня " + today + ".", (history ? "Раньше в чате:\n" + history + "\n\n" : "") + "Запрос: " + short));
-  } catch (e) { /* ниже — запасной план по старым правилам */ }
-  if (!steps) {
+    let userText = (history ? "Раньше в чате:\n" + history + "\n\n" : "") + "Запрос: " + short;
+    if (doneFeed) userText += "\n\nУже выполнено инструментами в прошлых раундах:\n" + doneFeed + "\nРеши по этим результатам: данных хватает для точного ответа — верни {\"steps\":[]} — или нужен следующий шаг только для недостающего (не повторяй уже сделанное).";
+    steps = parseSteps(await askFast(PLAN_TOOLS_SYSTEM + "\nСегодня " + today + ".", userText));
+  } catch (e) { /* ниже — запасной план по старым правилам, только для первого раунда */ }
+  if (!steps && !doneFeed) {
     const p = FRESH.test(question) ? { kind: "web", queries: [question.slice(0, 150)] } : { kind: "none" };
     steps = parseSteps(JSON.stringify(p));
   }
   return steps || [];
+}
+
+// Отсекает шаги, уже выполненные в прошлых раундах живого цикла (защита от зацикливания).
+export function freshSteps(steps, done) {
+  const out = [];
+  (steps || []).forEach(function (st) {
+    const key = st.tool + ":" + JSON.stringify(st.args || {});
+    if (done[key]) return;
+    done[key] = 1;
+    out.push(st);
+  });
+  return out;
 }
 
 async function getJson(url) {
@@ -171,7 +186,10 @@ export async function crypto(ids) {
 
 // Из страницы берём абзацы, где больше слов запроса, сохраняя их порядок.
 export function pickText(html, query, limit) {
-  const body = String(html).replace(/<!--[\s\S]*?-->/g, " ").replace(/<(script|style|noscript|svg|nav|footer|form|iframe)\b[\s\S]*?<\/\1>/gi, " ");
+  let body = String(html).replace(/<!--[\s\S]*?-->/g, " ").replace(/<(script|style|noscript|svg|nav|header|footer|aside|form|iframe)\b[\s\S]*?<\/\1>/gi, " ");
+  body = body.replace(/<(div|section)[^>]*\b(?:class|id)\s*=\s*["'][^"']*(cookie|consent|gdpr|popup|modal|newsletter|subscribe|promo|banner)[^"']*["'][^>]*>[\s\S]*?<\/\1>/gi, " ");
+  const mains = body.match(/<(main|article)\b[\s\S]*?<\/\1>/gi);
+  if (mains && mains.join(" ").length > 800) body = mains.join("\n");
   const words = stems(query);
   const seen = new Set();
   const blocks = body.split(/<\/(?:p|div|li|tr|h[1-6]|section|article|td|dd)>|<br\s*\/?>/i).map(stripTags)
@@ -203,20 +221,38 @@ export async function readPage(url, query) {
 }
 
 export async function web(queries, onFetch) {
-  const lists = await Promise.all(queries.map(searchWeb));
+  const lists = await Promise.all(queries.map(searchWebAll));
+  const fused = {}, order = [];
+  lists.forEach(function (list) {
+    list.forEach(function (r, rank) {
+      if (!r.title || !/^https?:\/\//.test(r.url || "")) return;
+      const key = canonicalKey(r.url);
+      if (!fused[key]) { fused[key] = { title: r.title, url: r.url, snippet: r.snippet || "", score: 0 }; order.push(key); }
+      fused[key].score += 1 / (60 + rank + 1);
+      if ((r.snippet || "").length > fused[key].snippet.length) fused[key].snippet = r.snippet;
+    });
+  });
+  const words = stems(queries.join(" "));
+  const ranked = order.map(function (k) { return fused[k]; }).map(function (r) {
+    const low = (r.title + " " + r.snippet).toLowerCase();
+    const hits = words.filter(function (w) { return low.indexOf(w) >= 0; }).length;
+    r.rank = r.score + hits * 0.02;
+    return r;
+  }).sort(function (x, y) { return y.rank - x.rank; });
   const found = [], hosts = {};
-  for (let i = 0; i < 6; i++) lists.forEach(function (list) {
-    const r = list[i];
-    if (!r || !/^https?:\/\//.test(r.url) || found.some(function (x) { return x.url === r.url; })) return;
-    const host = new URL(r.url).hostname;
+  for (const r of ranked) {
+    if (found.length >= 6) break;
+    let host = "";
+    try { host = new URL(r.url).hostname; } catch (e) { continue; }
     hosts[host] = (hosts[host] || 0) + 1;
     if (hosts[host] <= 2) found.push(r);
-  });
-  const top = found.slice(0, 5), q = queries.join(" ");
-  return Promise.all(top.map(async function (r) {
+  }
+  const q = queries.join(" ");
+  return Promise.all(found.map(async function (r) {
     const pageText = await readPage(r.url, q);
     if (pageText && onFetch) { try { onFetch({ title: r.title, url: r.url }); } catch (e) {} }
-    return { title: r.title, url: r.url, text: [r.snippet, pageText].filter(Boolean).join("\n") };
+    const snip = r.snippet && pageText && pageText.indexOf(r.snippet.slice(0, 60)) >= 0 ? "" : r.snippet;
+    return { title: r.title, url: r.url, text: [snip, pageText].filter(Boolean).join("\n") };
   }));
 }
 

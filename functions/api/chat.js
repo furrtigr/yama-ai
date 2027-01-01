@@ -7,7 +7,7 @@ import { json, preflight, CORS } from "../../server/http.js";
 import { pool, KEY_ENV } from "../../server/providers.js";
 import { vaultCounts, VAULT_IMAGE_LIMIT } from "../../server/vault.js";
 import { taskTier, runAgent, runModel, runAgentStream, runModelStream, askFast } from "../../server/agent.js";
-import { planSearch, planTools, research, linkSources } from "../../server/search.js";
+import { planSearch, planTools, freshSteps, research, linkSources } from "../../server/search.js";
 import { runTool, TOOL_FEED } from "../../server/tools.js";
 import {
   validChatId, namespaceFromToken, ensureChatRow, countMessages, seedMessages,
@@ -116,35 +116,58 @@ async function prepareChat(context, req, emit) {
   if (!hasImages) {
     say({ type: "stage", stage: "planning_search" });
     if (!modelRef) {
-      /* Агент (Авто): локальные инструменты по плану быстрой модели, шаги — в ленту активности */
-      const steps = await planTools(effectiveMessages, today, function (system, text) { return askFast(env, waitUntil, system, text); });
+      /* Агент (Авто): живой цикл (идея 1, build 110) — планировщик ↔ инструменты до 3 раундов:
+         следующий раунд видит краткие наблюдения прошлого и доходит только недостающее
+         (открыть страницу из выдачи, посчитать по найденному, исправить код после ошибки).
+         Одношаговые инструменты (погода/курсы/calc/перевод/файл) повторного планирования не требуют. */
       const isRu = /[а-яё]/i.test(question);
-      if (steps.length) say({ type: "stage", stage: "searching" });
-      const toolStart = Date.now();
-      for (let ti = 0; ti < steps.length; ti++) {
-        if (Date.now() - toolStart > 45000) break;
-        const step = steps[ti];
-        const meta = TOOL_FEED[step.tool] || TOOL_FEED.calc;
-        const sid = "tool:" + ti + ":" + step.tool;
-        say({ type: "activity", id: sid, kind: meta.kind, status: "running", label: isRu ? meta.ru[0] : meta.en[0] });
-        const stepT0 = Date.now();
-        let res = null;
-        try {
-          res = await runTool(env, step.tool, step.args || {}, { offset: found.sources.length, query: question });
-        } catch (e) {
-          res = { context: "Инструмент не выполнился: " + (e && e.message ? e.message : "ошибка") };
+      const askFastFn = function (system, text) { return askFast(env, waitUntil, system, text); };
+      const doneSteps = {};
+      let feed = "", anySteps = false, loopStop = false;
+      const loopStart = Date.now();
+      for (let round = 0; round < 3 && !loopStop; round++) {
+        if (round > 0 && Date.now() - loopStart > 60000) break;
+        if (round > 0) say({ type: "stage", stage: "planning_search" });
+        const planned = await planTools(effectiveMessages, today, askFastFn, feed || null);
+        const steps = freshSteps(planned, doneSteps);
+        if (!steps.length) break;
+        if (!anySteps) say({ type: "stage", stage: "searching" });
+        anySteps = true;
+        const needFollowUp = steps.some(function (x) { return ["web_search", "news_feed", "fetch_page", "run_code"].indexOf(x.tool) >= 0; });
+        for (let ti = 0; ti < steps.length; ti++) {
+          if (Date.now() - loopStart > 75000) { loopStop = true; break; }
+          const step = steps[ti];
+          const meta = TOOL_FEED[step.tool] || TOOL_FEED.calc;
+          const sid = "tool:r" + round + ":" + ti + ":" + step.tool;
+          say({ type: "activity", id: sid, kind: meta.kind, status: "running", label: isRu ? meta.ru[0] : meta.en[0] });
+          const stepT0 = Date.now();
+          let res = null;
+          try {
+            res = await runTool(env, step.tool, step.args || {}, { offset: found.sources.length, query: question });
+          } catch (e) {
+            res = { context: "Инструмент не выполнился: " + (e && e.message ? e.message : "ошибка") };
+          }
+          res.durMs = Date.now() - stepT0;
+          if (Array.isArray(res.sources) && res.sources.length) found.sources = found.sources.concat(res.sources);
+          found.context = (found.context ? found.context + "\n\n" : "") + "[Инструмент " + step.tool + "]\n" + String(res.context || "");
+          if (found.context.length > 28000) found.context = found.context.slice(0, 28000);
+          let doneLabel = isRu ? meta.ru[1] : meta.en[1];
+          if (step.tool === "weather" && step.args && step.args.place) doneLabel += " · " + String(step.args.place);
+          if (step.tool === "create_file" && res.file) doneLabel += " · " + res.file.name;
+          say({ type: "activity", id: sid, kind: meta.kind, status: "done", label: doneLabel, durMs: res.durMs,
+            sources: res.sources, item: res.item, command: res.command, output: res.output, detail: res.detail, file: res.file });
+          const obsBase = (step.tool === "run_code" && res.output) ? String(res.output) : String(res.context || "");
+          let entry = "[" + step.tool + "] " + obsBase.replace(/\s+/g, " ").slice(0, 500);
+          if (Array.isArray(res.sources) && res.sources.length) {
+            entry += " Источники: " + res.sources.slice(0, 6).map(function (x) { return x.title + " — " + x.url; }).join("; ");
+          }
+          feed = (feed ? feed + "\n" : "") + entry;
+          if (feed.length > 3200) feed = feed.slice(-3200);
         }
-        res.durMs = Date.now() - stepT0;
-        if (Array.isArray(res.sources) && res.sources.length) found.sources = found.sources.concat(res.sources);
-        found.context = (found.context ? found.context + "\n\n" : "") + "[Инструмент " + step.tool + "]\n" + String(res.context || "");
-        let doneLabel = isRu ? meta.ru[1] : meta.en[1];
-        if (step.tool === "weather" && step.args && step.args.place) doneLabel += " · " + String(step.args.place);
-        if (step.tool === "create_file" && res.file) doneLabel += " · " + res.file.name;
-        say({ type: "activity", id: sid, kind: meta.kind, status: "done", label: doneLabel, durMs: res.durMs,
-          sources: res.sources, item: res.item, command: res.command, output: res.output, detail: res.detail, file: res.file });
+        if (!needFollowUp) break;
       }
-      if (steps.length) say({ type: "stage", stage: "searched", sources: found.sources.length });
-      plan = steps.length ? { kind: "web" } : { kind: "none" };
+      if (anySteps) say({ type: "stage", stage: "searched", sources: found.sources.length });
+      plan = anySteps ? { kind: "web" } : { kind: "none" };
     } else {
       /* конкретная модель: прежний поисковый конвейер без инструментов */
       say({ type: "activity", id: "search", kind: "search", status: "running" });
