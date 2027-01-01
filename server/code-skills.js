@@ -187,7 +187,7 @@ export const CODE_SKILLS = [
   {
     name: "pdf_reader", ru: "Чтение и извлечение текста из PDF", en: "Reads and extracts text from PDF",
     args: "{file, pages?}", exec: false,
-    pat: /(из pdf|прочитай pdf|вытащи текст|извлеки текст|extract.*pdf|read pdf|pdf text)/i,
+    pat: /(из pdf|прочитай pdf|вытащи текст|извлеки текст|extract.*pdf|read pdf|pdf text|\bpdf\b|пдф)/i,
     guide: "Извлекай текст постранично с сохранением порядка разделов; таблицы из PDF передавай таблицей Markdown, формулы — текстом. Отмечай страницы, где текст оказался картинкой и не извлёкся; не додумывай содержимое по заголовкам."
   },
   {
@@ -199,13 +199,13 @@ export const CODE_SKILLS = [
   {
     name: "pdf_merger", ru: "Объединение нескольких PDF в один документ", en: "Merges multiple PDFs into one",
     args: "{files, order?}", exec: false,
-    pat: /(объедини pdf|склей pdf|объединение pdf|merge pdf|combine pdf|join pdf)/i,
+    pat: /(объедини pdf|склей pdf|объединение pdf|объедин[а-яё]*\s*[а-яёa-z0-9\s]{0,20}pdf|merge pdf|combine pdf|join pdf|объедин.*pdf)/i,
     guide: "Зафиксируй порядок частей до сборки (по списку или по именам), сохрани закладки и ориентацию страниц, дай готовую команду одним блоком. После сборки перечисли итоговое оглавление с номерами страниц каждой части."
   },
   {
     name: "pdf_splitter", ru: "Разделение PDF на отдельные документы", en: "Splits a PDF into separate documents",
     args: "{file, ranges?}", exec: false,
-    pat: /(раздели pdf|разбей pdf|разделение pdf|split pdf|pdf into pages|extract pages)/i,
+    pat: /(раздели pdf|разбей pdf|разделение pdf|раздели.*pdf|split pdf|pdf into pages|extract pages)/i,
     guide: "Уточни принцип деления: по страницам, диапазонам или логическим разделам; предложи имена файлов с номерами диапазонов. Дай команды одним блоком и перечисли, какие страницы попали в какой файл."
   },
   {
@@ -254,7 +254,7 @@ export const CODE_SKILL_NAMES = CODE_SKILLS.map(function (s) { return s.name; })
 export const CODE_SKILLS_DOC = CODE_SKILLS.filter(function (s) { return s.exec; })
   .map(function (s) { return "- " + s.name + " " + s.args + " — " + s.ru + "."; }).join("\n");
 
-const CODE_SIGNAL = /```|\b(def|function|class|import|const|let|var|async|await|return|print|select|from|where|create table)\b|код|скрипт|программ|функц|алгоритм|компил|переменн|класс|python|javascript|\bjs\b|typescript|\bts\b|sql|json|html|css|regex|регулярн|git|api|зависимост|вёрстк|разметк|коммит|ветк|баг|рефактор/i;
+const CODE_SIGNAL = /```|\b(def|function|class|import|const|let|var|async|await|return|print|select|from|where|create table)\b|код|скрипт|программ|функц|алгоритм|компил|переменн|класс|python|javascript|\bjs\b|typescript|\bts\b|sql|json|html|css|regex|регулярн|git|api|зависимост|вёрстк|разметк|коммит|ветк|баг|рефактор|pdf|docx|xlsx|csv|tsv|zip|excel|эксел|эксель|ворд|документ|документа|файл|файлов|таблиц|архив|дубликат|конвертир|переведи документ|краткое содержание|резюме документаb/i;
 
 export const CODE_SKILLS_ALL_DOC = CODE_SKILLS.map(function (s) { return "- " + s.name + " — " + s.ru + "."; }).join("\n");
 
