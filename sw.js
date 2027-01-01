@@ -1,12 +1,12 @@
 const CACHE_PREFIX = "yama-pwa-";
-const CACHE = "yama-pwa-v115";
+const CACHE = "yama-pwa-v116";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./css/markdown.css?v=115",
-  "./js/api.js?v=115",
-  "./js/markdown.js?v=115",
+  "./css/markdown.css?v=116",
+  "./js/api.js?v=116",
+  "./js/markdown.js?v=116",
   "./assets/logo-mark.png",
   "./assets/max-mark.svg",
   "./assets/max-mark.png",

@@ -254,6 +254,7 @@
     .skills-list{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px}
     .skill-chip{font-size:12px;line-height:1.35;padding:5px 10px;border-radius:999px;border:1px solid rgba(var(--wh),.14);background:rgba(var(--wh),.05);color:var(--muted-2)}
     .skill-chip b{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--accent);font-weight:700}
+    .skills-more{margin:0 0 10px}.skills-more summary{cursor:pointer;font-size:12px;color:var(--accent);padding:4px 0;list-style:none}.skills-more summary::-webkit-details-marker{display:none}.skills-more summary::before{content:"▸ ";font-size:11px}.skills-more[open] summary::before{content:"▾ "}.skills-more .skills-list{margin-top:6px}
     @keyframes spin{to{transform:rotate(360deg)}}
     .typing{display:none;gap:4px;padding:8px 2px 0}
     .typing.on{display:flex}
@@ -1932,8 +1933,15 @@
       .drawer{transition:transform .28s cubic-bezier(.22,.8,.25,1)}.scrim{transition:opacity .22s ease}
     }
     @media (prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+    /* мягкое появление, сворачивание и нажатия */
+    :root{interpolate-size:allow-keywords}
+    details::details-content{height:0;opacity:0;overflow:clip;transition:height .3s ease,opacity .3s ease,content-visibility .3s allow-discrete}
+    details[open]::details-content{height:auto;opacity:1}
+    button{transition:scale .15s ease}
+    button:active{scale:.96}
+    @media (prefers-reduced-motion:reduce){details::details-content,button{transition:none}}
 </style>
-<link rel="stylesheet" href="css/markdown.css?v=115">
+<link rel="stylesheet" href="css/markdown.css?v=116">
 </head>
 <body>
 <div class="app" id="app">
@@ -2066,6 +2074,7 @@
         <div class="sheet-sec" data-i18n="skills.title">Умения Агента</div>
         <p class="sheet-hint" data-i18n="skills.hint">Агент сам выбирает умения под задачу — от поиска и открытия страниц до анализа серверов и файлов</p>
         <div id="skillsList" class="skills-list"></div>
+        <details class="skills-more"><summary data-i18n="skills.more">Локальные утилиты · 45</summary><div id="skillsExtraList" class="skills-list"></div></details>
 
         <div class="screen-head">
           <button class="back-btn" type="button" data-back aria-label="Назад"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>Назад</button>
@@ -2319,7 +2328,7 @@
   <aside class="drawer" id="drawer" aria-label="Меню">
     <div class="drawer-head">
       <span class="logo-mark logo-sm" aria-hidden="true"></span>
-      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.9.13 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
+      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.9.14 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
       <button class="drawer-close" id="drawerClose" type="button" aria-label="Закрыть меню">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/><path d="m6.2 10.2 1.6 1.8-1.6 1.8"/></svg>
       </button>
@@ -2689,8 +2698,8 @@
   <button type="button" id="undoBtn" data-i18n="undo.btn">Отменить</button>
 </div>
 
-<script src="js/api.js?v=115"></script>
-<script src="js/markdown.js?v=115"></script>
+<script src="js/api.js?v=116"></script>
+<script src="js/markdown.js?v=116"></script>
 <script>
 (function(){
   "use strict";
@@ -4962,6 +4971,63 @@
         ["/run_code", "Запуск кода в песочнице", "Runs code in a sandbox"],
         ["/create_file", "Создаёт файлы для скачивания", "Creates downloadable files"]
       ];
+      var extraBox = document.getElementById("skillsExtraList");
+      if (extraBox) {
+var EXTRA_SKILLS = [
+        ["/word_count", "Считает слова"],
+        ["/char_count", "Считает символы"],
+        ["/line_count", "Считает строки"],
+        ["/to_upper", "Меняет регистр"],
+        ["/to_lower", "Меняет регистр"],
+        ["/title_case", "Оформляет заголовок"],
+        ["/reverse_text", "Переворачивает текст"],
+        ["/trim_spaces", "Убирает пробелы"],
+        ["/sort_lines", "Сортирует строки"],
+        ["/unique_lines", "Убирает дубли"],
+        ["/number_lines", "Нумерует строки"],
+        ["/extract_emails", "Ищет email"],
+        ["/extract_urls", "Ищет ссылки"],
+        ["/extract_numbers", "Ищет числа"],
+        ["/slugify", "Делает slug"],
+        ["/base64_encode", "Кодирует Base64"],
+        ["/base64_decode", "Декодирует Base64"],
+        ["/url_encode", "Кодирует URL"],
+        ["/url_decode", "Декодирует URL"],
+        ["/json_format", "Форматирует JSON"],
+        ["/json_minify", "Сжимает JSON"],
+        ["/sum", "Суммирует"],
+        ["/average", "Считает среднее"],
+        ["/median", "Считает медиану"],
+        ["/min_max", "Ищет минимум и максимум"],
+        ["/percent_of", "Считает проценты (a% от b)"],
+        ["/percent_change", "Считает изменение в %"],
+        ["/gcd", "Ищет НОД"],
+        ["/lcm", "Ищет НОК"],
+        ["/random_int", "Случайное число"],
+        ["/c_to_f", "Переводит °C в °F"],
+        ["/f_to_c", "Переводит °F в °C"],
+        ["/km_to_miles", "Переводит км в мили"],
+        ["/miles_to_km", "Переводит мили в км"],
+        ["/kg_to_lb", "Переводит кг в фунты"],
+        ["/lb_to_kg", "Переводит фунты в кг"],
+        ["/cm_to_inch", "Переводит см в дюймы"],
+        ["/inch_to_cm", "Переводит дюймы в см"],
+        ["/mb_to_gb", "Переводит МБ в ГБ"],
+        ["/to_binary", "В двоичную систему"],
+        ["/to_hex", "В шестнадцатеричную"],
+        ["/uuid", "Создаёт UUID"],
+        ["/now_utc", "Смотрит время"],
+        ["/days_between", "Считает дни"],
+        ["/weekday", "Определяет день недели"]
+        ];
+        EXTRA_SKILLS.forEach(function (sk) {
+          var ch = document.createElement("span"); ch.className = "skill-chip";
+          var bb = document.createElement("b"); bb.textContent = sk[0];
+          ch.appendChild(bb);
+          ch.appendChild(document.createTextNode(" " + sk[1]));
+          extraBox.appendChild(ch);
+        });
+      }
       SKILLS.forEach(function (sk) {
         var ch = document.createElement("span"); ch.className = "skill-chip";
         var bb = document.createElement("b"); bb.textContent = sk[0];
@@ -6273,6 +6339,7 @@
       "tune.compact": "Компактный размер текста ответов",
       "tune.compact.h": "Только Агент: его ответы печатаются мельче и плотнее",
       "skills.title": "Умения Агента",
+      "skills.more": "Локальные утилиты · 45",
       "skills.hint": "Агент сам выбирает умения под задачу — от поиска и открытия страниц до анализа серверов и файлов",
     },
     en: {
@@ -6527,6 +6594,7 @@
       "tune.compact": "Compact answer text size",
       "tune.compact.h": "Agent only: its replies render smaller and denser",
       "skills.title": "Agent skills",
+      "skills.more": "Local utilities · 45",
       "skills.hint": "The Agent picks the right skills for the task — from search and opening pages to analyzing servers and files",
     }
   };
@@ -7023,9 +7091,14 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.9.13 Beta";
+  var YAMA_VERSION = "v1.9.14 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.9.14 Beta", date: "01.01.2027",
+    ru: {"changed": ["Интерфейс стал мягче: раскрывающиеся блоки плавно разворачиваются, а нажатия кнопок получили лёгкий отклик"], "new": ["45 локальных утилит для точной работы с текстом, числами, датами, JSON и единицами измерения — Агент выбирает их сам в живом цикле; полный список раскрывается в Настройках → Умения Агента"], "fix": [], "removed": []},
+    en: {"changed": ["Smoother interface: expandable sections animate open and buttons give a subtle press response"], "new": ["45 local utilities for exact text, number, date, JSON and unit work — the Agent picks them itself in its live loop; the full list is collapsible in Settings → Agent skills"], "fix": [], "removed": []}
+  }, {
+    version: "v1.9.13 Beta", date: "01.01.2027",
     version: "v1.9.13 Beta", date: "01.01.2027",
     ru: {"changed": [], "new": [], "fix": ["Лимиты на резервной ссылке больше не залипают: запросы к серверу теперь полностью обходят service worker на обоих адресах, каждый запрос лимитов идёт мимо всех кэшей и при сбое повторяется до трёх раз, а установленное приложение на резервной ссылке, если оно застряло на старой оболочке, само сбросит её и обновится"], "removed": []},
     en: {"changed": [], "new": [], "fix": ["Limits on the backup link no longer get stuck: server requests now bypass the service worker entirely on both addresses, every limits request goes past all caches and retries up to three times on failure, and an installed backup-link app stuck on an old shell now resets it itself and updates"], "removed": []}
@@ -8804,8 +8877,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v115";
-  var YAMA_BUILD_NUM = 115; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v116";
+  var YAMA_BUILD_NUM = 116; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;

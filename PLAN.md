@@ -4,7 +4,7 @@ _Обновлено 01.01.2027. Этот файл описывает тольк�
 
 ## Снапшот
 
-- Текущая версия интерфейса: **v1.9.6 Beta**, сборка **108** (`yama-pwa-v108` в `sw.js`, маркеры `YAMA_BUILD_SW` / `YAMA_BUILD_NUM` в `index.html`, `version.json`; на Cloudflare маркер при деплое штампуется SHA коммита).
+- Текущая версия интерфейса: **v1.9.14 Beta**, сборка **116** (`yama-pwa-v116` в `sw.js`, маркеры `YAMA_BUILD_SW` / `YAMA_BUILD_NUM` в `index.html`, `version.json`; на Cloudflare маркер при деплое штампуется SHA коммита).
 - Мобильное PWA-приложение «Yama Ai — личный агент». Весь интерфейс — один файл `index.html` плюс PWA-обвязка.
 - Владелец работает только с телефона. Бюджет: бесплатно («премиально-бесплатный» формат). Управление проектом (код, GitHub, деплой) ведёт агент по требованиям владельца, по одной задаче за раз.
 
@@ -103,6 +103,7 @@ Service Worker: навигацию берёт из сети мимо HTTP-кэш
 | `server/providers.js` | Прямые вызовы Groq, Gemini, OpenRouter, Pollinations, Arena, Workers AI |
 | `server/vault.js` | Доступ к ключам владельца через шлюз |
 | `server/search.js`, `server/search-engines.js` | План поиска, открытые данные, чтение страниц, источники |
+| `server/tools.js`, `server/tools-extra.js`, `server/agent.js` | 72 локальных умения, живой цикл ReAct, план-чеклист, лента активности |
 | `server/usage.js` | Учёт запросов и лимиты |
 | `server/memory.js` | Серверная память: история, summary, факты, эмбеддинги, сборка контекста, namespace синхронизации |
 | `functions/api/sync.js`, `functions/api/sync/push.js` | Синхронизация чатов/профиля по коду (GET/POST/DELETE) |
