@@ -348,17 +348,19 @@
       display:flex;align-items:center;gap:10px;
     }
     .voice-x,.voice-pause{
-      width:36px;height:36px;border-radius:50%;background:var(--panel-2);flex:0 0 auto;
+      width:42px;height:42px;border-radius:50%;background:var(--panel-2);flex:0 0 auto;
       display:grid;place-items:center;color:var(--solid);transition:background .15s ease,transform .12s ease;
     }
     @media (hover:hover) and (pointer:fine){.voice-x:hover,.voice-pause:hover{background:var(--line)}}
     .voice-x svg,.voice-pause svg{width:20px;height:20px}
     .voice-send{
-      width:36px;height:36px;border-radius:50%;background:var(--solid);color:var(--solid-text);flex:0 0 auto;
+      width:42px;height:42px;border-radius:50%;background:var(--solid);color:var(--solid-text);flex:0 0 auto;
       display:grid;place-items:center;transition:transform .12s ease;
     }
     .voice-send svg{width:22px;height:22px}
-    .wave{flex:1;display:flex;align-items:center;gap:3px;height:30px;overflow:hidden;padding:0 2px}
+    .voice-send:disabled,.voice-pause:disabled{opacity:.32;pointer-events:none}
+    .voice-live .vph{color:var(--muted-2);opacity:.75;font-size:15px}
+    .wave{flex:1;display:flex;align-items:center;gap:3px;height:38px;overflow:hidden;padding:0 2px}
     .wave i{flex:1;min-width:2px;height:100%;transform:scaleY(.12);border-radius:99px;background:var(--muted-2);transition:opacity .15s ease}
     .voice-wrap.paused .wave i{animation-play-state:paused;opacity:.4}
     .voice-wrap.paused .voice-live{color:var(--muted-2)}
@@ -1298,7 +1300,10 @@
     .row-menu button{min-height:44px;gap:14px;padding:0 12px;border-radius:10px;font-size:15px}
     .row-menu button.danger{color:#ef5350}
     .chat-head-title{cursor:pointer;line-height:44px;-webkit-tap-highlight-color:transparent}
-    .voice-status{font-size:13px;color:var(--muted);padding:2px 2px 6px;font-variant-numeric:tabular-nums}
+    .voice-status{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--muted);padding:2px 2px 6px;font-variant-numeric:tabular-nums}
+    .voice-status::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent,#8f7bff);flex:none;animation:voicePulse 1.5s ease-in-out infinite}
+    @keyframes voicePulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.7)}}
+    .voice-wrap.paused .voice-status::before{animation:none;background:var(--muted-2);opacity:.55}
   
   /* smooth enter and exit for everything that used to pop */
   @media (prefers-reduced-motion:no-preference){
@@ -2123,7 +2128,7 @@
               <span class="ms-max-ico max-brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="1" y="1" width="62" height="62" rx="13" fill="#fff"/><g fill="#111"><polygon points="19.2,24 22.2,24 18.2,49 15.2,49"/><polygon points="24.8,24 27.5,24 33.2,36.2 30.5,38"/><polygon points="36.5,24 39.2,24 33.5,38 30.8,36.2"/><polygon points="41.8,24 44.8,24 48.8,49 45.8,49"/><rect class="max-node" x="17" y="17" width="8.5" height="8.5" rx="0.7"/><rect class="max-node" x="38.5" y="17" width="8.5" height="8.5" rx="0.7"/><rect class="max-node" x="13" y="44" width="8.5" height="8.5" rx="0.7"/><rect class="max-node" x="42.5" y="44" width="8.5" height="8.5" rx="0.7"/><rect class="max-joint" x="27.5" y="33" width="9" height="9" rx="0.7"/></g></svg></span>
               <span class="ms-max-txt">
                 <span class="ms-max-name">Max <span class="ms-spark" aria-hidden="true">✦</span></span>
-                <span class="ms-max-sub" data-i18n="model.agent.subtitle">Баланс нагрузки и сбалансированный стиль ответов</span>
+                <span class="ms-max-sub" data-i18n="model.agent.subtitle">Баланс нагрузки и стиль ответов</span>
               </span>
             </button>
             <span class="ms-pill">MAX</span>
@@ -2242,7 +2247,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
         </button>
       </div>
-      <p class="voice-hint" id="voiceHint" data-i18n="voice.hint.default">✕ — отменить, ✓ — вставить и поправить, ↑ — отправить. Запись не хранится.</p>
+      <p class="voice-hint" id="voiceHint" data-i18n="voice.hint.default">✕ — отменить, ✓ — вставить, ↑ — отправить. Скажи «новая строка» — текст перенесётся. Запись не хранится.</p>
     </div>
   </div>
 
@@ -2251,7 +2256,7 @@
   <aside class="drawer" id="drawer" aria-label="Меню">
     <div class="drawer-head">
       <span class="logo-mark logo-sm" aria-hidden="true"></span>
-      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.7.10 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
+      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.7.11 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
       <button class="drawer-close" id="drawerClose" type="button" aria-label="Закрыть меню">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/><path d="m6.2 10.2 1.6 1.8-1.6 1.8"/></svg>
       </button>
@@ -2546,7 +2551,7 @@
 <div class="upd-back" id="updBack" hidden>
   <div class="upd" role="dialog" aria-modal="true" aria-labelledby="updTitle">
     <div class="upd-top">
-      <span class="drawer-ver" id="updVer">v1.7.10 Beta</span>
+      <span class="drawer-ver" id="updVer">v1.7.11 Beta</span>
       <button class="ss-close" id="updClose" type="button" aria-label="Закрыть">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
@@ -5019,7 +5024,7 @@
       "t.efficient": "Эффективный",
       "t.cynical": "Циничный",
       "feat.title": "Поиск, голос и Enter",
-      "feat.note": "Переключатели запоминаются сразу, а поиск, голос, файлы и инструменты заработают, когда подключим модели.",
+      "feat.note": "Переключатели запоминаются сразу. Голосовой ввод работает в Chrome на Android и компьютере.",
       "s.freedom.h": "Насколько свободно Яма держится в болтовне и неформальных темах.",
       "s.creative.h": "От точных ответов — до дерзких идей.",
       "about.name": "Имя",
@@ -5112,10 +5117,11 @@
       "ans.generic": "Не получилось получить ответ от ИИ. Проверьте интернет или выберите другую модель и отправьте сообщение ещё раз.",
       "send.photo": "Разбери это прикреплённое фото",
       "send.file": "Прочитай прикреплённый файл",
-      "voice.hint.default": "✕ — отменить, ✓ — вставить и поправить, ↑ — отправить. Запись не хранится.",
+      "voice.hint.default": "✕ — отменить, ✓ — вставить, ↑ — отправить. Скажи «новая строка» — текст перенесётся. Запись не хранится.",
       "voice.hint.paused": "Пауза. Сказанное уже записано в поле ввода — нажми ▶, чтобы продолжить с новой фразы",
       "voice.listening": "Слушаю",
       "voice.paused": "Пауза",
+      "voice.placeholder": "Скажи что-нибудь — текст появится здесь",
       "voice.cancelagain": "Нажми ✕ ещё раз, чтобы удалить диктовку",
       "voice.err.volume": "Телефон не даёт измерять громкость во время распознавания. Волна выключена, чтобы диктовка работала.",
       "voice.err.mic": "Нет доступа к микрофону. Разреши микрофон для сайта в настройках браузера и попробуй ещё раз.",
@@ -5172,7 +5178,7 @@
       "model.results": "Результаты поиска",
       "model.show.more": "Показать ещё",
       "model.show.less": "Свернуть",
-      "model.agent.subtitle": "Баланс нагрузки и сбалансированный стиль ответов",
+      "model.agent.subtitle": "Баланс нагрузки и стиль ответов",
       "model.agent.arena": "Arena Auto",
       "model.agent.free": "OpenRouter Free",
       "model.agent.router": "Роутер",
@@ -5234,7 +5240,7 @@
       "t.efficient": "Efficient",
       "t.cynical": "Cynical",
       "feat.title": "Search, voice and Enter",
-      "feat.note": "Toggles are saved right away; search, voice, files and tools will work once models are connected.",
+      "feat.note": "Toggles are saved right away. Voice input works in Chrome on Android and desktop.",
       "s.freedom.h": "How relaxed Yama is in small talk and informal topics.",
       "s.creative.h": "From precise answers to bold ideas.",
       "about.name": "Name",
@@ -5327,10 +5333,11 @@
       "ans.generic": "Couldn’t get an answer from the AI. Check your connection or pick another model, then send the message again.",
       "send.photo": "Look at this attached photo",
       "send.file": "Read the attached file",
-      "voice.hint.default": "✕ — cancel, ✓ — insert and edit, ↑ — send. Nothing is stored.",
+      "voice.hint.default": "✕ — cancel, ✓ — insert, ↑ — send. Say “new line” for a line break. Nothing is stored.",
       "voice.hint.paused": "Paused. What you said is already in the input — tap ▶ to continue with a new phrase",
       "voice.listening": "Listening",
       "voice.paused": "Paused",
+      "voice.placeholder": "Say something — your text will appear here",
       "voice.cancelagain": "Tap ✕ again to delete the dictation",
       "voice.err.volume": "The phone won't measure loudness during recognition. The wave is off so dictation keeps working.",
       "voice.err.mic": "No microphone access. Allow the microphone for this site in your browser settings and try again.",
@@ -5910,9 +5917,13 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.7.10 Beta";
+  var YAMA_VERSION = "v1.7.11 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.7.11 Beta", date: "01.01.2027",
+    ru: { "changed": ["Голосовой ввод надёжнее на телефоне: на Android микрофон больше не делится между распознаванием и измерителем громкости, экран не гаснет во время диктовки, а кнопки старта, паузы и отправки дают лёгкую вибрацию"], "new": ["Голосом можно диктовать пунктуацию: «новая строка», «новый абзац», «двоеточие», «точка с запятой», «открыть скобку» — и то же самое по-английски"], "fix": ["Кнопки голосовой панели стали крупнее (42 px), пустая панель показывает подсказку, а кнопки отправки и вставки недоступны, пока нечего отправлять", "Подзаголовок карточки Max больше не обрывается на полуслове"], "removed": [] },
+    en: { "changed": ["Voice input is more reliable on phones: on Android the microphone is no longer shared between recognition and the level meter, the screen stays awake while dictating, and start/pause/send give a light vibration"], "new": ["You can dictate punctuation by voice: “new line”, “new paragraph”, “colon”, “semicolon”, “open bracket” — in English and in Russian"], "fix": ["Voice panel buttons are larger (42 px), the empty panel shows a hint, and send/insert stay disabled until there is text", "The Max card subtitle no longer gets cut off mid-word"], "removed": [] }
+  }, {
     version: "v1.7.10 Beta", date: "01.01.2027",
     ru: { "changed": ["Встроенные роутеры теперь подписаны по-правильному и с именем провайдера: Arena Auto и OpenRouter Free вместо просто «Авто» и «Свободный авто» — второй не выглядит отдельным Агентом, это только бесплатный роутер OpenRouter, а сам Агент по-прежнему Max"], "new": [], "fix": [], "removed": ["Странная модель openai из вкладок «Текст» и «Код» убрана — это было просто голое имя компании, а не модель; такие записи теперь отсекаются автоматически"] },
     en: { "changed": ["Built-in routers now have proper provider-named labels: Arena Auto and OpenRouter Free instead of just “Auto” and “Free auto” — the latter no longer looks like a separate Agent, it is only OpenRouter's free router, while the Agent itself is still Max"], "new": [], "fix": [], "removed": ["The strange openai model removed from the Text and Code tabs — it was just a bare company name, not a model; such entries are now filtered out automatically"] }
@@ -6480,6 +6491,10 @@
         /* phone gives the mic to the meter only: hand it back to recognition */
         if (isAndroid && !gotResult && level > 0.25 && (loudMs += dt) > 5000){ releaseMeter(); return; }
         if (level > 0.14) lastSpeechAt = Date.now();
+      } else if (isAndroid){
+        /* без измерителя: волна живёт от промежуточных результатов распознавания */
+        var speakingNow = Date.now() - lastSpeechAt < 700;
+        level = speakingNow ? 0.5 + 0.32 * Math.abs(Math.sin(ts / 95)) : 0.14 + 0.05 * Math.sin(ts / 650);
       }
       var prev = waveLevels[waveLevels.length - 1] || 0.05;
       var target = level;
@@ -6499,7 +6514,7 @@
     showSys(t("voice.err.volume"));
   }
   function startLevelMeter(){
-    if (meterBlocked) return;
+    if (meterBlocked || isAndroid) return; /* на Android микрофон один: измеритель громкости мешает распознаванию, волну ведём по активности речи */
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
     try {
       navigator.mediaDevices.getUserMedia({ audio: true }).then(function(stream){
@@ -6530,6 +6545,21 @@
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   var isAndroid = /Android/i.test(navigator.userAgent);
   var recog = null, voiceMode = false, voicePaused = false, voiceStopping = false;
+  var recogFastDeaths = 0, recogBornAt = 0, wakeLock = null;
+  function buzz(p){ try { if (navigator.vibrate) navigator.vibrate(p); } catch(e){} }
+  function acquireWakeLock(){
+    if (!navigator.wakeLock) return;
+    try {
+      navigator.wakeLock.request("screen").then(function(w){
+        wakeLock = w;
+        w.addEventListener("release", function(){ wakeLock = null; });
+      }).catch(function(){});
+    } catch(e){}
+  }
+  function releaseWakeLock(){ if (wakeLock){ try { wakeLock.release(); } catch(e){} wakeLock = null; } }
+  document.addEventListener("visibilitychange", function(){
+    if (voiceMode && !voicePaused && !document.hidden) acquireWakeLock();
+  });
   var finalParts = [], interimText = "", pausedSnapshot = "";
   var voiceMs = 0, voiceStartValue = "", cancelArmed = 0;
   function voiceStatusUI(){
@@ -6573,17 +6603,34 @@
     t = t.replace(/\s+\n/g, "\n").replace(/\n\s+/g, "\n");
     t = t.replace(/\s+([,.!?;:])/g, "$1");
     t = t.replace(/([.!?]\s+)([a-zа-яё])/gi, function(m, p1, p2){ return p1 + p2.toUpperCase(); });
+    t = t.replace(/(^|\n)([ \t]*)([a-zа-яё])/g, function(m, p1, p2, p3){ return p1 + p2 + p3.toUpperCase(); });
     t = t.trim();
     if (t) t = t.charAt(0).toUpperCase() + t.slice(1);
     return t;
   }
   function spokenCommands(seg){
+    /* голосовые команды пунктуации: сначала длинные фразы, потом короткие */
     var out = seg
+      .replace(/\s*новый абзац\s*/gi, "\n\n")
       .replace(/\s*новая строка\s*/gi, "\n")
+      .replace(/\s*точка с запятой\s*/gi, "; ")
       .replace(/\s*запятая\s*/gi, ", ")
+      .replace(/\s*двоеточие\s*/gi, ": ")
+      .replace(/\s*открыть скобку\s*/gi, " (")
+      .replace(/\s*закрыть скобку\s*/gi, ") ")
       .replace(/\s*восклицательный знак(?=\s|$)/gi, "! ")
       .replace(/\s*знак вопроса(?=\s|$)/gi, "? ")
-      .replace(/\s*точка(?!\s+(зрения|отсч[её]та|обзора))(?=\s|$)/gi, ". ");
+      .replace(/\s*точка(?!\s+(зрения|отсч[её]та|обзора))(?=\s|$)/gi, ". ")
+      .replace(/\s*new paragraph\s*/gi, "\n\n")
+      .replace(/\s*new line\s*/gi, "\n")
+      .replace(/\s*semicolon\s*/gi, "; ")
+      .replace(/\s*exclamation mark(?=\s|$|[,.!?])/gi, "! ")
+      .replace(/\s*question mark(?=\s|$|[,.!?])/gi, "? ")
+      .replace(/\s*open (?:parenthesis|bracket)\s*/gi, " (")
+      .replace(/\s*close (?:parenthesis|bracket)\s*/gi, ") ")
+      .replace(/\s*colon\s*/gi, ": ")
+      .replace(/\s*comma\s*/gi, ", ")
+      .replace(/\s*period(?=\s|$|[,.!?])/gi, ". ");
     return out;
   }
   function currentTranscript(){
@@ -6622,6 +6669,12 @@
       voiceLive.appendChild(sp);
       liveInterimWords = interimStr.match(/[^\s]+/g) || [];
     } else liveInterimWords = [];
+    if (!finalText && !interimStr){
+      var ph = document.createElement("span");
+      ph.className = "vph";
+      ph.textContent = t("voice.placeholder");
+      voiceLive.appendChild(ph);
+    }
     if (nearBottom) voiceLive.scrollTop = voiceLive.scrollHeight;
   }
   function saveVoiceSnapshot(){
@@ -6637,6 +6690,10 @@
     return formatDictation(raw);
   }
   function updateLive(){
+    var hasVoiceText = !!(segmentText() || pausedSnapshot || sessionText);
+    var sendBtnEl = $("#voiceSend"), doneBtnEl = $("#voiceDone");
+    if (sendBtnEl) sendBtnEl.disabled = !hasVoiceText;
+    if (doneBtnEl) doneBtnEl.disabled = !hasVoiceText;
     if (voicePaused && pausedSnapshot){ renderLive(pausedSnapshot, ""); saveVoiceSnapshot(); return; }
     var interimShow = cleanDictation(spokenCommands(interimText.trim()));
     renderLive(displayFinalText(), interimShow);
@@ -6659,7 +6716,9 @@
     if (!voiceMode || voicePaused || voiceStopping) return;
     var r = new SR(), lastFinal = "";
     recog = r;
-    r.lang = navigator.language || "ru-RU"; /* device language, independent of the app UI */
+    var deviceLang = navigator.language || "";
+    r.lang = /^ru/i.test(deviceLang) ? "ru-RU" : /^en/i.test(deviceLang) ? "en-US" : (deviceLang || (lang === "en" ? "en-US" : "ru-RU")); /* язык речи — по устройству, не по языку интерфейса */
+    recogBornAt = Date.now();
     r.continuous = true;
     r.interimResults = true;
     r.maxAlternatives = 1;
@@ -6673,7 +6732,7 @@
     }
     r.onresult = function(event){
       if (r !== recog) return;
-      lastSpeechAt = Date.now(); gotResult = true;
+      lastSpeechAt = Date.now(); gotResult = true; recogFastDeaths = 0;
       var interim = "";
       for (var i = event.resultIndex; i < event.results.length; i++){
         var res = event.results[i];
@@ -6700,7 +6759,16 @@
         exitVoice(true);
       } else if (e.error === "audio-capture" && isAndroid && micStream){
         releaseMeter();
+      } else if (e.error === "no-speech" || e.error === "aborted"){
+        /* тишина или наша же остановка: onend перезапустит или завершит сам */
+      } else if (e.error === "language-not-supported"){
+        showSys(t("voice.err.unsupported"));
+        exitVoice(true);
       } else if (e.error === "network" || e.error === "audio-capture"){
+        showSys(t("voice.err.interrupted"));
+        exitVoice(true);
+      } else {
+        /* любая другая ошибка: честно завершаемся с сохранённым текстом, а не крутим перезапуски */
         showSys(t("voice.err.interrupted"));
         exitVoice(true);
       }
@@ -6709,7 +6777,14 @@
       if (r !== recog || !voiceMode || voicePaused || voiceStopping) return;
       /* недораспознанный хвост не теряем при перезапуске */
       if (interimText.trim()){ finalParts.push(spokenCommands(interimText.trim()).trim()); interimText = ""; updateLive(); }
-      setTimeout(function(){ if (r === recog) ensureRecog(); }, 150);
+      /* считаем только мгновенные смерти без результата: долгие сессии и тишина — не повод сдаваться */
+      if (Date.now() - recogBornAt < 2000) recogFastDeaths++; else recogFastDeaths = 0;
+      if (recogFastDeaths > 5){
+        showSys(t("voice.err.interrupted"));
+        exitVoice(true);
+        return;
+      }
+      setTimeout(function(){ if (r === recog) ensureRecog(); }, 150 + Math.min(450, recogFastDeaths * 120));
     };
     try { r.start(); }
     catch(e){ setTimeout(function(){ if (r === recog) ensureRecog(); }, 300); }
@@ -6729,6 +6804,7 @@
     voiceMode = false;
     voicePaused = false;
     pausedSnapshot = "";
+    releaseWakeLock();
     try { localStorage.removeItem("yama-voice-draft-v1"); } catch(e){}
     stopLevelMeter();
     voiceStopping = true;
@@ -6806,6 +6882,7 @@
     if (!voiceMode) return;
     var text = exitVoice(true).trim();
     if (!text){ showSys(t("voice.err.empty")); return; }
+    buzz(20);
     var sentAtt = attachments.slice();
     var ctx = await collectAttachContext(sentAtt);
     await prepareThumbs(sentAtt);
@@ -6841,6 +6918,8 @@
     setTiles(false, true); sheetScrim.hidden = true;
     updateLive();
     voiceHint.textContent = t("voice.hint.default");
+    acquireWakeLock();
+    buzz(15);
     ensureRecog();
   }
   voicePauseBtn.addEventListener("click", function(){
@@ -6852,6 +6931,8 @@
       pausedSnapshot = sessionText;
       finalParts = []; interimText = "";
       voicePaused = true;
+      releaseWakeLock();
+      buzz(10);
       dropRecog();
       stopLevelMeter();
       setPauseUI();
@@ -6860,6 +6941,8 @@
     } else {
       voicePaused = false;
       voiceStopping = false;
+      acquireWakeLock();
+      buzz(10);
       pausedSnapshot = "";
       lastSpeechAt = Date.now();
       ensureRecog();
@@ -6872,17 +6955,19 @@
   $("#voiceCancel").addEventListener("click", function(){
     if (!voiceMode) return;
     var dictated = segmentText() || input.value !== voiceStartValue;
-    if (dictated && Date.now() > cancelArmed){ cancelArmed = Date.now() + 3000; voiceStatusUI(); return; }
+    if (dictated && Date.now() > cancelArmed){ cancelArmed = Date.now() + 3000; voiceStatusUI(); buzz(20); return; }
     var before = voiceStartValue;
     exitVoice(false);
     input.value = before;
     autosize();
   });
   $("#voiceDone").addEventListener("click", function(){
-    if (voiceMode) exitVoice(true);
+    if (voiceMode){ buzz(10); exitVoice(true); }
   });
   $("#voiceSend").addEventListener("click", sendVoice);
-  $("#micBtn").addEventListener("click", startVoice);
+  var micBtnEl = $("#micBtn");
+  if (!SR && micBtnEl) micBtnEl.style.display = "none"; /* браузер без распознавания речи: микрофон не показываем */
+  if (micBtnEl) micBtnEl.addEventListener("click", startVoice);
   
 
 
@@ -7410,8 +7495,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v96";
-  var YAMA_BUILD_NUM = 96; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v97";
+  var YAMA_BUILD_NUM = 97; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
