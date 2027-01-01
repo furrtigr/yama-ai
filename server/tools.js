@@ -2,10 +2,10 @@
 // которые планировщик шагов выбирает под задачу, а лента активности показывает пользователю.
 // Каждый инструмент возвращает { context, sources?, item?, detail?, command?, output?, file? }.
 import { web, deepWeb, news, weather, rates, crypto, readPage, pickText } from "./search.js";
-import { searchImages, stripTags } from "./search-engines.js";
+import { searchImages, stripTags, stems } from "./search-engines.js";
 import { UA } from "./providers.js";
 
-export const TOOL_NAMES = ["web_search", "open_url", "read_webpage", "url_analyzer", "weather", "fx_rates", "crypto_price", "news_feed", "deep_search", "image_search", "reverse_image", "calc", "translate", "run_code", "create_file"];
+export const TOOL_NAMES = ["web_search", "open_url", "read_webpage", "url_analyzer", "site_search", "video_search", "fact_checker", "source_finder", "website_metadata", "link_extractor", "page_screenshot", "website_monitor", "domain_lookup", "web_translate", "web_compare", "browser_navigate", "weather", "fx_rates", "crypto_price", "news_feed", "deep_search", "image_search", "reverse_image", "calc", "translate", "run_code", "create_file"];
 export function isToolName(n) { return TOOL_NAMES.indexOf(n) >= 0; }
 
 // Как инструмент выглядит в ленте активности: kind (иконка/ветка клиента) и подписи RU/EN.
@@ -15,6 +15,18 @@ export const TOOL_FEED = {
   open_url:     { kind: "fetch",   ru: ["Открывает страницу", "Открыл страницу"], en: ["Fetching page", "Fetched page"] },
   read_webpage: { kind: "fetch",   ru: ["Читает страницу", "Прочитал страницу"], en: ["Fetching page", "Fetched page"] },
   url_analyzer: { kind: "analyze", ru: ["Анализирует сервер и структуру", "Анализ сервера и структуры"], en: ["Analyzing server & structure", "Server & structure analyzed"] },
+  site_search:      { kind: "site",    ru: ["Ищет внутри сайта", "Поиск по сайту"], en: ["Searching within site", "Site search"] },
+  video_search:     { kind: "video",   ru: ["Ищет видео", "Нашёл видео"], en: ["Searching videos", "Found videos"] },
+  fact_checker:     { kind: "fact",    ru: ["Проверяет по источникам", "Проверка фактов"], en: ["Fact-checking sources", "Fact check"] },
+  source_finder:    { kind: "source",  ru: ["Ищет первоисточник", "Первоисточник"], en: ["Finding primary source", "Primary source"] },
+  website_metadata: { kind: "meta",    ru: ["Читает метаданные", "Метаданные страницы"], en: ["Reading metadata", "Page metadata"] },
+  link_extractor:   { kind: "links",   ru: ["Извлекает ссылки", "Ссылки со страницы"], en: ["Extracting links", "Page links"] },
+  page_screenshot:  { kind: "screenshot", ru: ["Снимает скриншот страницы", "Скриншот страницы"], en: ["Capturing screenshot", "Page screenshot"] },
+  website_monitor:  { kind: "monitor", ru: ["Проверяет изменения сайта", "Мониторинг сайта"], en: ["Checking site changes", "Site monitor"] },
+  domain_lookup:    { kind: "domain",  ru: ["Смотрит информацию о домене", "Домен"], en: ["Looking up domain", "Domain info"] },
+  web_translate:    { kind: "translate", ru: ["Переводит страницу", "Перевёл страницу"], en: ["Translating page", "Page translated"] },
+  web_compare:      { kind: "compare", ru: ["Сравнивает сайты", "Сравнение сайтов"], en: ["Comparing sites", "Site comparison"] },
+  browser_navigate: { kind: "navigate", ru: ["Навигация по сайту", "Перешёл по ссылке"], en: ["Navigating site", "Navigated"] },
   weather:      { kind: "weather", ru: ["Смотрит погоду", "Погода"], en: ["Checking weather", "Weather"] },
   fx_rates:     { kind: "fx",      ru: ["Смотрит курсы валют", "Курсы валют"], en: ["Checking exchange rates", "Exchange rates"] },
   crypto_price: { kind: "crypto",  ru: ["Смотрит криптовалюту", "Криптовалюта"], en: ["Checking crypto", "Crypto"] },
@@ -60,38 +72,86 @@ async function exNews(args, ctx) {
 }
 // open_url / read_webpage: открыть страницу по ссылке (fetching → fetched).
 // Сначала прямое чтение; тяжёлым страницам — запасной текстовый ридер.
-async function exFetch(args, ctx) {
-  let url = String(args.url || "").trim();
-  if (!url) throw new Error("пустой URL");
-  if (!/^https?:\/\//i.test(url)) url = "https://" + url;
-  const host = safeHost(url);
-  const q = (ctx && ctx.query) || "";
-  let text = await readPage(url, q, 4000);
+function normalizeUrl(raw) {
+  let u = String(raw || "").trim();
+  if (!u) return "";
+  if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+  return u;
+}
+async function fetchPageText(url, q, limit) {
+  let text = await readPage(url, q, limit || 4000);
   let via = "";
   if (!text || text.length < 250) {
-    // запасной путь 1: архивный снимок страницы (archive.today)
     try {
       const ra = await fetch("https://archive.ph/newest/" + url, { headers: { "User-Agent": UA, "Accept-Language": "ru,en;q=0.8" }, signal: timeoutSignal(10000) });
       if (ra.ok) {
         const htmlA = (await ra.text()).slice(0, 900000);
-        const tA = pickText(htmlA, q, 4000);
+        const tA = pickText(htmlA, q, limit || 4000);
         if (tA && tA.length > (text || "").length) { text = tA; via = " (прочитано из архивного снимка страницы)"; }
       }
     } catch (e) { /* дальше — текстовый ридер */ }
   }
   if (!text || text.length < 250) {
-    // запасной путь 2: текстовый ридер r.jina.ai
     try {
       const r = await fetch("https://r.jina.ai/" + url, { headers: { "User-Agent": UA, "Accept": "text/plain" }, signal: timeoutSignal(12000) });
       if (r.ok) {
-        const t = (await r.text()).slice(0, 5000);
+        const t = (await r.text()).slice(0, 6000);
         if (t && t.length > (text || "").length) { text = t; via = " (прочитано через запасной текстовый ридер)"; }
       }
     } catch (e) { /* ниже — честный пустой результат */ }
   }
+  return { text: text || "", via: via };
+}
+async function dnsLookup(host, type) {
+  try {
+    const r = await fetch("https://dns.google/resolve?name=" + encodeURIComponent(host) + "&type=" + type, { headers: { "Accept": "application/json" }, signal: timeoutSignal(6000) });
+    if (!r.ok) return [];
+    const j = await r.json();
+    return ((j && j.Answer) || []).map(function (x) { return String(x.data || "").slice(0, 120); }).slice(0, 4);
+  } catch (e) { return []; }
+}
+async function fetchHtml(url, ms) {
+  try {
+    const r = await fetch(url, { headers: { "User-Agent": UA, "Accept-Language": "ru,en;q=0.8", "Accept": "text/html" }, signal: timeoutSignal(ms || 9000) });
+    const headers = r.headers;
+    if (!r.ok) return { html: "", status: r.status, finalUrl: r.url || url, headers: headers };
+    const buf = (await r.arrayBuffer()).slice(0, 400000);
+    return { html: new TextDecoder("utf-8").decode(buf), status: r.status, finalUrl: r.url || url, headers: headers };
+  } catch (e) { return { html: "", status: 0, finalUrl: url, headers: null }; }
+}
+function htmlTitle(html) {
+  return ((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || ["", ""])[1] || "").replace(/\s+/g, " ").trim().slice(0, 160);
+}
+function htmlMeta(html, name) {
+  const m = html.match(new RegExp("<meta[^>]+(?:name|property)=[\"']" + name + "[\"'][^>]*content=[\"']([^\"']*)[\"']", "i"));
+  return m ? m[1].slice(0, 300) : "";
+}
+function extractLinks(html, baseUrl) {
+  const out = [], seen = new Set();
+  let m;
+  const re = /<a\b[^>]*\bhref=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  while ((m = re.exec(html)) && out.length < 400) {
+    const href = m[1].trim();
+    if (!href || href.charAt(0) === "#" || /^(javascript:|mailto:|tel:|data:)/i.test(href)) continue;
+    let abs;
+    try { abs = new URL(href, baseUrl).href; } catch (e) { continue; }
+    if (seen.has(abs)) continue;
+    seen.add(abs);
+    const host = safeHost(abs);
+    out.push({ text: stripTags(m[2]).slice(0, 80), url: abs, host: host, internal: host === safeHost(baseUrl) });
+  }
+  return out;
+}
+async function exFetch(args, ctx) {
+  const url = normalizeUrl(args.url);
+  if (!url) throw new Error("пустой URL");
+  const host = safeHost(url);
+  const q = (ctx && ctx.query) || "";
+  const got = await fetchPageText(url, q, 4000);
+  const text = got.text;
   if (!text) return { context: "Страница " + host + " не открылась или оказалась пустой.", item: { title: host, url: url } };
   const doc = { title: host, url: url, text: text };
-  return { context: docsText([doc], (ctx && ctx.offset) || 0, 4000) + via, sources: asSources([doc]), item: { title: host, url: url } };
+  return { context: docsText([doc], (ctx && ctx.offset) || 0, 4000) + got.via, sources: asSources([doc]), item: { title: host, url: url } };
 }
 
 // url_analyzer: анализ сервера и структуры сайта по URL.
@@ -172,14 +232,7 @@ async function exUrlAnalyzer(args) {
       sitemap = [...st.matchAll(/<loc>([^<]+)<\/loc>/g)].slice(0, 5).map(function (x) { return x[1]; }).join("\n");
     }
   } catch (e) { /* sitemap необязателен */ }
-  const dns = async function (type) {
-    try {
-      const r = await fetch("https://dns.google/resolve?name=" + encodeURIComponent(host) + "&type=" + type, { headers: { "Accept": "application/json" }, signal: timeoutSignal(6000) });
-      if (!r.ok) return [];
-      const j = await r.json();
-      return ((j && j.Answer) || []).map(function (a2) { return String(a2.data || "").slice(0, 120); }).slice(0, 4);
-    } catch (e) { return []; }
-  };
+  const dns = function (type) { return dnsLookup(host, type); };
   const dnsRes = await Promise.all([dns("A"), dns("AAAA"), dns("CNAME"), dns("NS"), dns("MX")]);
   const secNames = ["strict-transport-security", "content-security-policy", "x-frame-options", "x-content-type-options", "referrer-policy"];
   const lines = [
@@ -428,6 +481,14 @@ async function exCalc(args) {
 }
 
 /* ---------- translate (MyMemory, бесплатный лимит на IP) ---------- */
+async function translateTextApi(text, src, dst) {
+  const url = "https://api.mymemory.translated.net/get?q=" + encodeURIComponent(String(text).slice(0, 900)) + "&langpair=" + encodeURIComponent(src + "|" + dst);
+  const r = await fetch(url, { signal: timeoutSignal(8000) });
+  const d = r.ok ? await r.json().catch(function () { return null; }) : null;
+  const tr = d && d.responseData && d.responseData.translatedText ? String(d.responseData.translatedText) : "";
+  if (!tr || /MYMEMORY WARNING|QUOTA|INVALID/i.test(tr)) throw new Error("сервис перевода сейчас недоступен (лимит)");
+  return tr;
+}
 async function exTranslate(args) {
   const text = String(args.text || "").slice(0, 900);
   if (!text.trim()) throw new Error("пустой текст для перевода");
@@ -436,11 +497,7 @@ async function exTranslate(args) {
   const src = from || (/[а-яё]/i.test(text) ? "ru" : "en");
   const dst = to || (src === "ru" ? "en" : "ru");
   if (src === dst) throw new Error("языки совпадают");
-  const url = "https://api.mymemory.translated.net/get?q=" + encodeURIComponent(text) + "&langpair=" + encodeURIComponent(src + "|" + dst);
-  const r = await fetch(url, { signal: timeoutSignal(8000) });
-  const d = await r.json().catch(function () { return null; });
-  const tr = d && d.responseData && d.responseData.translatedText ? String(d.responseData.translatedText) : "";
-  if (!tr || /MYMEMORY WARNING|QUOTA|INVALID/i.test(tr)) throw new Error("сервис перевода сейчас недоступен (лимит)");
+  const tr = await translateTextApi(text, src, dst);
   return { context: "Перевод (" + src + "→" + dst + "): " + tr, detail: [tr.slice(0, 400)] };
 }
 
@@ -540,6 +597,380 @@ async function exCreateFile(env, args) {
   };
 }
 
+/* ---------- скиллы build 113 ---------- */
+const TRUSTED_DOMAINS = ["wikipedia.org", "reuters.com", "apnews.com", "bbc.com", "bbc.co.uk", "snopes.com", "factcheck.org", "politifact.com", "fullfact.org", "dw.com", "rbc.ru", "interfax.ru", "tass.ru", "ria.ru", "meduza.io", "theguardian.com", "nytimes.com"];
+function boostDocs(docs, trusted, extra) {
+  return docs.map(function (d) {
+    const h = safeHost(d.url);
+    let b = 0;
+    (trusted || []).forEach(function (t) { if (h === t || h.length > t.length && h.slice(-(t.length + 1)) === "." + t) b += 2; });
+    if (extra) b += extra(d, h) || 0;
+    if (/\b(19|20)\d\d\b/.test(d.text || "")) b += 0.2;
+    return { d: d, b: b };
+  }).sort(function (x, y) { return y.b - x.b; }).map(function (x) { return x.d; });
+}
+
+async function exSiteSearch(args, ctx) {
+  let site = String(args.site || "").trim();
+  if (!site) throw new Error("не указан сайт");
+  if (!/^https?:\/\//i.test(site)) site = "https://" + site;
+  let host = "";
+  try { host = new URL(site).hostname; } catch (e) { throw new Error("некорректный сайт"); }
+  const q = String(args.query || "").trim();
+  if (!q) throw new Error("пустой запрос");
+  let docs = (await web(["site:" + host + " " + q], null, { pages: 6, readLimit: 2000 })).filter(function (d) { return d.text; });
+  if (docs.length < 2) {
+    // движки капризны к site:-оператору с не-английскими запросами — дополняем обычным поиском с постфильтром по хосту
+    const extra = (await web([q], null, { pages: 8, readLimit: 2000 })).filter(function (d) {
+      const h = safeHost(d.url);
+      return d.text && (h === host || h.slice(-(host.length + 1)) === "." + host);
+    });
+    docs = docs.concat(extra).slice(0, 6);
+  }
+  if (docs.length < 2) {
+    const patterns = ["/search?q=", "/search?query=", "/?s="];
+    for (const pth of patterns) {
+      const fh = await fetchHtml("https://" + host + pth + encodeURIComponent(q), 8000);
+      if (!fh.html) continue;
+      const text = pickText(fh.html, q, 2200);
+      if (text && text.length > 250) { docs.push({ title: host + " — поиск по сайту", url: fh.finalUrl, text: text }); break; }
+    }
+  }
+  return {
+    context: docs.length ? "Поиск внутри сайта " + host + " по запросу «" + q + "»:\n" + docsText(docs, (ctx && ctx.offset) || 0, 2000) : "На сайте " + host + " по запросу «" + q + "» ничего не нашлось.",
+    sources: asSources(docs),
+    detail: [host],
+  };
+}
+
+function ytDecode(x) { try { return JSON.parse('"' + String(x).replace(/"/g, '\\"') + '"'); } catch (e) { return String(x); } }
+async function youtubeVideos(q) {
+  try {
+    const r = await fetch("https://www.youtube.com/results?search_query=" + encodeURIComponent(q) + "&hl=en", { headers: { "User-Agent": UA, "Accept-Language": "en" }, signal: timeoutSignal(10000) });
+    if (!r.ok) return [];
+    const html = await r.text();
+    const parts = html.split('"videoRenderer":').slice(1);
+    const out = [], seen = new Set();
+    const pick = function (part, re) { const m = part.match(re); return m ? ytDecode(m[1]) : ""; };
+    for (const part of parts) {
+      const idM = part.match(/"videoId":"([\w-]{11})"/);
+      if (!idM || seen.has(idM[1])) continue;
+      seen.add(idM[1]);
+      const id = idM[1];
+      const title = pick(part, /"title":\{"runs":\[\{"text":"((?:\\.|[^"]){2,140})"/) || "Видео";
+      const len = pick(part, /"lengthText":\{"simpleText":"([^"]+)"/);
+      const pub = pick(part, /"publishedTimeText":\{"simpleText":"([^"]+)"/);
+      const views = pick(part, /"viewCountText":\{"simpleText":"([^"]+)"/);
+      const chM = part.match(/"ownerText":\{"runs":\[\{"text":"([^"]+)"/);
+      const metaBits = [len, views, pub, chM ? ytDecode(chM[1]) : ""].filter(Boolean);
+      out.push({ title: title, url: "https://www.youtube.com/watch?v=" + id, image: "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg", thumb: "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg", meta: metaBits.join(" · ") });
+      if (out.length >= 8) break;
+    }
+    return out;
+  } catch (e) { return []; }
+}
+async function bingVideos(q) {
+  try {
+    const ru = /[а-яё]/i.test(q);
+    const r = await fetch("https://www.bing.com/videos/search?q=" + encodeURIComponent(q) + (ru ? "&setlang=ru" : "&setlang=en&cc=us"), { headers: { "User-Agent": UA, "Accept-Language": ru ? "ru,en;q=0.8" : "en" }, signal: timeoutSignal(9000) });
+    if (!r.ok) return [];
+    let t = await r.text();
+    t = t.replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+    const murls = [...t.matchAll(/"murl":"([^"]+)"/g)].map(function (m) { return m[1]; });
+    const pgurls = [...t.matchAll(/"pgurl":"([^"]+)"/g)].map(function (m) { return m[1]; });
+    const out = [];
+    const n = Math.min(murls.length, pgurls.length, 8);
+    for (let i = 0; i < n; i++) out.push({ title: "Видео с " + safeHost(pgurls[i]), url: pgurls[i], image: murls[i], thumb: murls[i], meta: safeHost(pgurls[i]) });
+    return out;
+  } catch (e) { return []; }
+}
+async function exVideoSearch(args, ctx) {
+  const q = String(args.query || "").trim();
+  if (!q) throw new Error("пустой запрос видео");
+  const lists = await Promise.all([youtubeVideos(q), bingVideos(q)]);
+  const merged = [], seen = new Set();
+  lists.forEach(function (l) { l.forEach(function (v) { if (v.url && !seen.has(v.url)) { seen.add(v.url); merged.push(v); } }); });
+  let items = merged;
+  const words = stems(q);
+  if (words.length && merged.length > 2) {
+    const rel = merged.filter(function (v) { const low = (v.title + " " + v.url).toLowerCase(); return words.some(function (w) { return low.indexOf(w) >= 0; }); });
+    if (rel.length >= 2) items = rel;
+  }
+  items = items.slice(0, 8);
+  if (!items.length) return { context: "Видеоролики по запросу «" + q + "» не нашлись." };
+  const off = (ctx && ctx.offset) || 0;
+  const lines = items.map(function (v, i) { return "[" + (off + i + 1) + "] " + v.title + "\nСсылка: " + v.url + (v.meta ? "\n" + v.meta : ""); }).join("\n\n");
+  return {
+    context: "Найденные видеоролики по запросу «" + q + "» (миниатюры показаны в ленте активности; уместные можно встроить в ответ картинкой-ссылкой):\n" + lines,
+    sources: items.map(function (v) { return { title: v.title, url: v.url }; }),
+    images: items,
+  };
+}
+
+async function exFactCheck(args, ctx) {
+  const claim = String(args.claim || args.query || args.text || "").trim();
+  if (!claim) throw new Error("пустой тезис для проверки");
+  let docs = (await web([claim, claim + " fact check"], null, { pages: 6, readLimit: 2000 })).filter(function (d) { return d.text; });
+  docs = boostDocs(docs, TRUSTED_DOMAINS).slice(0, 6);
+  return {
+    context: docs.length ? "Проверяемый тезис: «" + claim + "».\nДоказательства из источников (по ним вынеси вердикт — верно / неверно / частично / недостаточно данных — с фактами и номерами источников):\n" + docsText(docs, (ctx && ctx.offset) || 0, 2000) : "По тезису «" + claim + "» источники не нашлись — честно скажи, что данных недостаточно.",
+    sources: asSources(docs),
+    detail: ["тезис: " + claim.slice(0, 70)],
+  };
+}
+
+async function exSourceFinder(args, ctx) {
+  const q = String(args.query || args.claim || "").trim();
+  if (!q) throw new Error("пустой запрос первоисточника");
+  const queries = [q, q + " original source", q + " первоисточник"];
+  let docs = (await web(queries, null, { pages: 8, readLimit: 1600 })).filter(function (d) { return d.text; });
+  docs = boostDocs(docs, [], function (d, h) {
+    let b = 0;
+    if (/(^|\.)gov(\.|$)/.test(h) || /(^|\.)edu(\.|$)/.test(h)) b += 2;
+    if (h.indexOf("wikipedia.org") >= 0) b += 0.5;
+    return b;
+  }).slice(0, 8);
+  return {
+    context: docs.length ? "Материалы по запросу «" + q + "» (найди среди них первоисточник — самый ранний и официальный; именно его приведи первым и сошлись на него):\n" + docsText(docs, (ctx && ctx.offset) || 0, 1600) : "По запросу «" + q + "» материалы не нашлись.",
+    sources: asSources(docs),
+    detail: [q.slice(0, 60)],
+  };
+}
+
+async function exWebsiteMetadata(args) {
+  const url = normalizeUrl(args.url);
+  if (!url) throw new Error("пустой URL");
+  const fh = await fetchHtml(url);
+  if (!fh.html) return { context: "Страница " + safeHost(url) + " не открылась (статус " + (fh.status || "нет ответа") + ").", item: { title: safeHost(url), url: url } };
+  const html = fh.html;
+  const jsonLd = [...new Set([...html.matchAll(/@type["']?\s*:\s*["']([^"']+)["']/g)].slice(0, 8).map(function (m) { return m[1]; }))];
+  const canon = (html.match(/<link[^>]+rel=["']canonical["'][^>]*href=["']([^"']+)["']/i) || [])[1] || "нет";
+  const lang = (html.match(/<html[^>]+lang=["']([^"']+)["']/i) || [])[1] || "не указан";
+  const favicon = (html.match(/<link[^>]+rel=["'][^"']*icon["'][^>]*href=["']([^"']+)["']/i) || [])[1] || "нет";
+  const lines = [
+    "URL: " + fh.finalUrl,
+    "Title: " + (htmlTitle(html) || "нет"),
+    "Description: " + (htmlMeta(html, "description") || "нет"),
+    "Keywords: " + (htmlMeta(html, "keywords") || "нет"),
+    "Author: " + (htmlMeta(html, "author") || "нет"),
+    "Robots meta: " + (htmlMeta(html, "robots") || "нет"),
+    "OpenGraph: title=" + (htmlMeta(html, "og:title") || "—") + ", description=" + (htmlMeta(html, "og:description") || "—") + ", type=" + (htmlMeta(html, "og:type") || "—") + ", site=" + (htmlMeta(html, "og:site_name") || "—") + ", image=" + (htmlMeta(html, "og:image") || "—"),
+    "Twitter: card=" + (htmlMeta(html, "twitter:card") || "—") + ", title=" + (htmlMeta(html, "twitter:title") || "—"),
+    "Canonical: " + canon,
+    "Generator: " + (htmlMeta(html, "generator") || "нет"),
+    "Language: " + lang,
+    "Опубликовано: " + (htmlMeta(html, "article:published_time") || "нет") + ", изменено: " + (htmlMeta(html, "article:modified_time") || "нет"),
+    "JSON-LD типы: " + (jsonLd.length ? jsonLd.join(", ") : "нет"),
+    "Favicon: " + favicon,
+  ];
+  return {
+    context: "Метаданные веб-страницы:\n" + lines.join("\n"),
+    sources: [{ title: htmlTitle(html) || safeHost(fh.finalUrl), url: fh.finalUrl }],
+    item: { title: safeHost(fh.finalUrl), url: fh.finalUrl },
+    detail: [htmlTitle(html)].filter(Boolean),
+  };
+}
+
+async function exLinkExtractor(args) {
+  const url = normalizeUrl(args.url);
+  if (!url) throw new Error("пустой URL");
+  const fh = await fetchHtml(url);
+  if (!fh.html) return { context: "Страница " + safeHost(url) + " не открылась.", item: { title: safeHost(url), url: url } };
+  let links = extractLinks(fh.html, fh.finalUrl);
+  const total = links.length;
+  const inN = links.filter(function (l) { return l.internal; }).length;
+  const needle = String(args.contains || "").toLowerCase();
+  if (needle) links = links.filter(function (l) { return (l.url + " " + l.text).toLowerCase().indexOf(needle) >= 0; });
+  const lines = links.slice(0, 60).map(function (l, i) { return (i + 1) + ". " + (l.text || "(без текста)") + " — " + l.url + (l.internal ? " [внутренняя]" : ""); });
+  return {
+    context: "Ссылки со страницы " + fh.finalUrl + ": всего " + total + (total >= 400 ? "+" : "") + " (внутренних " + inN + ")" + (needle ? ", по фильтру «" + args.contains + "» найдено " + links.length : "") + ".\n" + (lines.join("\n") || "ссылок не нашлось"),
+    sources: [{ title: htmlTitle(fh.html) || safeHost(fh.finalUrl), url: fh.finalUrl }],
+    item: { title: safeHost(fh.finalUrl), url: fh.finalUrl },
+    detail: [total + (total >= 400 ? "+" : "") + " ссылок · внутри " + inN],
+  };
+}
+
+async function exPageScreenshot(args) {
+  const url = normalizeUrl(args.url);
+  if (!url) throw new Error("пустой URL");
+  const host = safeHost(url);
+  const w = Math.max(400, Math.min(2000, parseInt(args.width, 10) || 1200));
+  const candidates = [
+    "https://s.wordpress.com/mshots/v1/" + encodeURIComponent(url) + "?w=" + w,
+    "https://image.thum.io/get/width/" + w + "/" + url,
+  ];
+  for (const shot of candidates) {
+    try {
+      const r = await fetch(shot, { headers: { "User-Agent": UA }, signal: timeoutSignal(15000) });
+      const ct = r.headers.get("content-type") || "";
+      try { if (r.body) await r.body.cancel(); } catch (e) { /* тело не нужно */ }
+      if (r.ok && /image\//i.test(ct)) {
+        return {
+          context: "Скриншот страницы " + host + " готов (картинка — в ленте активности). В ответе уместно встроить его: ![Скриншот страницы " + host + "](" + shot + ")",
+          sources: [{ title: "Скриншот: " + host, url: url }],
+          images: [{ title: "Скриншот страницы " + host, url: url, image: shot, thumb: shot }],
+          item: { title: host, url: url },
+          detail: [host + " · " + w + "px"],
+        };
+      }
+    } catch (e) { /* следующий сервис скриншотов */ }
+  }
+  return { context: "Скриншот страницы " + host + " сейчас не создался (сервисы скриншотов недоступны). Сама страница: " + url, item: { title: host, url: url } };
+}
+
+function hashText(x) { let h = 5381; for (let i = 0; i < x.length; i++) h = ((h << 5) + h + x.charCodeAt(i)) | 0; return (h >>> 0).toString(16); }
+async function exWebsiteMonitor(env, args) {
+  const url = normalizeUrl(args.url);
+  if (!url) throw new Error("пустой URL");
+  const fh = await fetchHtml(url);
+  if (!fh.html) return { context: "Страница " + safeHost(url) + " не открылась — проверить изменения не удалось.", item: { title: safeHost(url), url: url } };
+  const title = htmlTitle(fh.html);
+  const excerpt = stripTags(fh.html).replace(/\s+/g, " ").slice(0, 3000);
+  const hash = hashText(excerpt);
+  const now = Date.now();
+  const base = { title: title, url: fh.finalUrl };
+  if (!env || !env.DB) return { context: "Текущий снимок страницы " + fh.finalUrl + " не сохранён: серверное хранилище недоступно в этом окружении. Заголовок: " + (title || "нет") + ". Контрольная сумма текста: " + hash + ".", item: base, detail: ["сумма " + hash] };
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS yama_monitors (url TEXT PRIMARY KEY, hash TEXT NOT NULL, title TEXT, excerpt TEXT, ts INTEGER NOT NULL)").run();
+  const prev = await env.DB.prepare("SELECT hash, title, excerpt, ts FROM yama_monitors WHERE url = ?").bind(fh.finalUrl).first();
+  await env.DB.prepare("INSERT OR REPLACE INTO yama_monitors (url, hash, title, excerpt, ts) VALUES (?, ?, ?, ?, ?)").bind(fh.finalUrl, hash, title, excerpt.slice(0, 1200), now).run();
+  if (!prev) return { context: "Первый снимок страницы сохранён для мониторинга: " + fh.finalUrl + "\nЗаголовок: " + (title || "нет") + "\nКонтрольная сумма текста: " + hash + ". При следующей проверке скажу, что изменилось.", item: base, detail: ["первый снимок · " + hash] };
+  const prevDate = new Date(prev.ts || now).toISOString().slice(0, 16).replace("T", " ");
+  if (prev.hash === hash) return { context: "Изменений на странице нет: текст тот же, что при прошлой проверке (" + prevDate + "). Заголовок: " + (title || "нет") + ".", item: base, detail: ["без изменений · с " + prevDate] };
+  return { context: "Страница изменилась с прошлой проверки (" + prevDate + "):\nЗаголовок был: " + (prev.title || "—") + "\nЗаголовок стал: " + (title || "—") + "\nБыло в начале текста: " + String(prev.excerpt || "").slice(0, 240) + "\nСтало в начале текста: " + excerpt.slice(0, 240) + "\nКонтрольная сумма: было " + prev.hash + ", стало " + hash + ".", item: base, detail: ["есть изменения · с " + prevDate] };
+}
+
+async function exDomainLookup(args) {
+  let d = String(args.domain || args.url || "").trim().toLowerCase();
+  if (!d) throw new Error("не указан домен");
+  d = d.replace(/^https?:\/\//, "").split(/[/?#]/)[0].replace(/^www\./, "");
+  if (!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(d)) throw new Error("некорректный домен: " + d);
+  let rdap = null;
+  try {
+    const r = await fetch("https://rdap.org/domain/" + encodeURIComponent(d), { headers: { "User-Agent": UA, "Accept": "application/rdap+json, application/json" }, signal: timeoutSignal(10000) });
+    if (r.ok) rdap = await r.json().catch(function () { return null; });
+  } catch (e) { /* DNS ниже всё равно даст картину */ }
+  const ev = {};
+  ((rdap && rdap.events) || []).forEach(function (e) { if (e && e.eventAction) ev[e.eventAction] = String(e.eventDate || "").slice(0, 10); });
+  let registrar = "";
+  try {
+    const ents = (rdap && rdap.entities) || [];
+    for (const en of ents) {
+      if (((en && en.roles) || []).indexOf("registrar") >= 0) {
+        const vc = en.vcardArray && en.vcardArray[1];
+        if (Array.isArray(vc)) { const fn = vc.find(function (x) { return x && x[0] === "fn"; }); if (fn) registrar = String(fn[3] || ""); }
+        break;
+      }
+    }
+  } catch (e) { /* регистратор необязателен */ }
+  const dnsRes = await Promise.all([dnsLookup(d, "A"), dnsLookup(d, "AAAA"), dnsLookup(d, "CNAME"), dnsLookup(d, "NS"), dnsLookup(d, "MX"), dnsLookup(d, "TXT")]);
+  const lines = [
+    "Домен: " + d,
+    "Статус: " + (((rdap && rdap.status) || []).join(", ") || "нет данных RDAP"),
+    "Зарегистрирован: " + (ev.registration || "нет данных") + ", последнее изменение: " + (ev["last changed"] || "нет данных") + ", истекает: " + (ev.expiration || "нет данных"),
+    "Регистратор: " + (registrar || "не указан в RDAP"),
+    "DNS A: " + (dnsRes[0].join(", ") || "нет") + "; AAAA: " + (dnsRes[1].join(", ") || "нет") + "; CNAME: " + (dnsRes[2].join(", ") || "нет"),
+    "NS: " + (dnsRes[3].join(", ") || "нет"),
+    "MX: " + (dnsRes[4].join(", ") || "нет"),
+    "TXT (первые записи): " + (dnsRes[5].slice(0, 2).join(" | ") || "нет"),
+  ];
+  return {
+    context: "Общедоступная информация о домене " + d + ":\n" + lines.join("\n"),
+    sources: [{ title: "Домен " + d, url: "https://rdap.org/domain/" + d }],
+    item: { title: d, url: "https://rdap.org/domain/" + d },
+    detail: [d + (registrar ? " · " + registrar : "")],
+  };
+}
+
+function chunkText(text, max) {
+  const out = [];
+  let rest = text;
+  while (rest.length > max) {
+    let cut = rest.lastIndexOf("\n", max);
+    if (cut < max * 0.4) cut = rest.lastIndexOf(". ", max);
+    if (cut < max * 0.4) cut = max;
+    out.push(rest.slice(0, cut).trim());
+    rest = rest.slice(cut).trim();
+  }
+  if (rest.trim()) out.push(rest.trim());
+  return out.slice(0, 7);
+}
+async function exWebTranslate(args) {
+  const url = normalizeUrl(args.url);
+  if (!url) throw new Error("пустой URL");
+  const got = await fetchPageText(url, "", 6000);
+  if (!got.text) return { context: "Страница " + safeHost(url) + " не открылась — переводить нечего.", item: { title: safeHost(url), url: url } };
+  const src = /[а-яё]/i.test(got.text) ? "ru" : "en";
+  const toArg = String(args.to || "").toLowerCase();
+  const dst = toArg === "ru" || toArg === "en" ? toArg : (src === "ru" ? "en" : "ru");
+  if (src === dst) return { context: "Страница уже на языке " + src + " — перевод не требуется. Фрагмент: " + got.text.slice(0, 400), sources: [{ title: safeHost(url), url: url }], item: { title: safeHost(url), url: url } };
+  const chunks = chunkText(got.text.replace(/\n{2,}/g, "\n"), 650);
+  const parts = [];
+  for (const ch of chunks) {
+    try { parts.push(await translateTextApi(ch, src, dst)); }
+    catch (e) { parts.push("[перевод прерван: сервис временно недоступен]"); break; }
+  }
+  return {
+    context: "Перевод страницы " + url + " (" + src + "→" + dst + "):\n" + parts.join("\n").slice(0, 6000),
+    sources: [{ title: safeHost(url), url: url }],
+    item: { title: safeHost(url), url: url },
+    detail: [src + "→" + dst + " · " + safeHost(url)],
+  };
+}
+
+async function exWebCompare(args, ctx) {
+  const urls = (Array.isArray(args.urls) ? args.urls : [args.url, args.url2]).map(normalizeUrl).filter(Boolean).slice(0, 4);
+  if (urls.length < 2) throw new Error("нужны минимум два адреса (urls)");
+  const q = String(args.query || (ctx && ctx.query) || "");
+  const got = await Promise.all(urls.map(async function (u) {
+    try { const g = await fetchPageText(u, q, 2200); return { url: u, text: g.text }; }
+    catch (e) { return { url: u, text: "" }; }
+  }));
+  const docs = got.filter(function (g) { return g.text; }).map(function (g) { return { title: safeHost(g.url), url: g.url, text: g.text }; });
+  return {
+    context: docs.length ? "Сравнение информации с разных сайтов" + (q ? " по запросу «" + q + "»" : "") + ":\n" + docsText(docs, (ctx && ctx.offset) || 0, 2200) : "Ни одну из страниц прочитать не удалось.",
+    sources: asSources(docs),
+    detail: [urls.map(safeHost).join(" · ")],
+  };
+}
+
+async function exBrowserNavigate(args, ctx) {
+  const start = normalizeUrl(args.url);
+  if (!start) throw new Error("пустой URL");
+  const q = String(args.query || "");
+  const linkArg = String(args.link === undefined || args.link === null ? "" : args.link).trim();
+  let target = start, linkUsed = null;
+  if (linkArg) {
+    const fh = await fetchHtml(start);
+    if (!fh.html) return { context: "Страница " + safeHost(start) + " не открылась — переходить некуда.", item: { title: safeHost(start), url: start } };
+    const links = extractLinks(fh.html, fh.finalUrl);
+    if (/^\d+$/.test(linkArg)) linkUsed = links[parseInt(linkArg, 10)] || null;
+    else { const low = linkArg.toLowerCase(); linkUsed = links.find(function (l) { return (l.text + " " + l.url).toLowerCase().indexOf(low) >= 0; }) || null; }
+    if (!linkUsed) return {
+      context: "На странице " + fh.finalUrl + " ссылка «" + linkArg + "» не нашлась. Всего ссылок: " + links.length + ". Первые: " + links.slice(0, 10).map(function (l, i) { return i + ": " + (l.text || l.url); }).join("; "),
+      item: { title: safeHost(fh.finalUrl), url: fh.finalUrl },
+      detail: [safeHost(fh.finalUrl)],
+    };
+    target = linkUsed.url;
+  }
+  const got = await fetchPageText(target, q || (ctx && ctx.query) || "", 3200);
+  if (!got.text) return { context: "Страница " + safeHost(target) + " не открылась.", item: { title: safeHost(target), url: target } };
+  const doc = { title: safeHost(target), url: target, text: got.text };
+  let extra = "";
+  if (!linkArg) {
+    const fh2 = await fetchHtml(target, 7000);
+    if (fh2.html) {
+      const links2 = extractLinks(fh2.html, fh2.finalUrl || target);
+      extra = "\nСсылки на этой странице (для перехода через link): " + links2.slice(0, 15).map(function (l, i) { return i + ": " + (l.text || l.url); }).join("; ");
+    }
+  }
+  return {
+    context: (linkUsed ? "Перешёл по ссылке «" + (linkUsed.text || linkUsed.url) + "»: " + start + " → " + target + "\n" : "Открыта страница: " + target + "\n") + docsText([doc], (ctx && ctx.offset) || 0, 3200) + extra,
+    sources: asSources([doc]),
+    item: { title: safeHost(target), url: target },
+    detail: [safeHost(start) + (linkUsed ? " → " + safeHost(target) : "")],
+  };
+}
+
 /* ---------- диспетчер ---------- */
 export async function runTool(env, name, args, ctx) {
   const a = args || {};
@@ -547,6 +978,18 @@ export async function runTool(env, name, args, ctx) {
     case "web_search": return exWebSearch(a, ctx);
     case "fetch_page": case "open_url": case "read_webpage": return exFetch(a, ctx);
     case "url_analyzer": return exUrlAnalyzer(a);
+    case "site_search": return exSiteSearch(a, ctx);
+    case "video_search": return exVideoSearch(a, ctx);
+    case "fact_checker": return exFactCheck(a, ctx);
+    case "source_finder": return exSourceFinder(a, ctx);
+    case "website_metadata": return exWebsiteMetadata(a);
+    case "link_extractor": return exLinkExtractor(a);
+    case "page_screenshot": return exPageScreenshot(a);
+    case "website_monitor": return exWebsiteMonitor(env, a);
+    case "domain_lookup": return exDomainLookup(a);
+    case "web_translate": return exWebTranslate(a);
+    case "web_compare": return exWebCompare(a, ctx);
+    case "browser_navigate": return exBrowserNavigate(a, ctx);
     case "weather": return exWeather(a, ctx);
     case "fx_rates": return exFx(a, ctx);
     case "crypto_price": return exCrypto(a, ctx);

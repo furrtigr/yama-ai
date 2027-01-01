@@ -49,13 +49,25 @@ export async function planSearch(messages, today, askFast, deep) {
 }
 
 /* ---------- планировщик локальных инструментов Агента (build 109) ---------- */
-const TOOL_WHITELIST = ["web_search", "open_url", "read_webpage", "url_analyzer", "weather", "fx_rates", "crypto_price", "news_feed", "deep_search", "image_search", "reverse_image", "calc", "translate", "run_code", "create_file"];
+const TOOL_WHITELIST = ["web_search", "open_url", "read_webpage", "url_analyzer", "weather", "fx_rates", "crypto_price", "news_feed", "deep_search", "image_search", "reverse_image", "site_search", "video_search", "fact_checker", "source_finder", "website_metadata", "link_extractor", "page_screenshot", "website_monitor", "domain_lookup", "web_translate", "web_compare", "browser_navigate", "calc", "translate", "run_code", "create_file"];
 const PLAN_TOOLS_SYSTEM = `Ты — планировщик умений (скиллов) ИИ-агента Yama и его «мыслящий» центр живого цикла: реши, какие локальные инструменты нужны, чтобы точно выполнить запрос. Сам на запрос не отвечай.
 Верни только JSON одной строкой: {"steps":[{"tool":"web_search","args":{"queries":["..."]}}]} — или {"steps":[]}, если инструменты не нужны (обычное общение, код без запуска, неизменные знания) либо данных уже хватает.
 Инструменты и их аргументы:
 - web_search {queries:[1-3 строки]} — поиск в интернете ключевыми словами без вопросов; запросы разных движков сливаются сами, второй — на английском для мировых тем.
 - open_url {url} — открыть веб-страницу по ссылке и прочитать её (он же read_webpage: внутри это fetching → fetched); URL бери только из сообщения пользователя, истории чата или «Уже выполнено» ниже.
 - url_analyzer {url} — проанализировать сервер и структуру сайта: статус и цепочка редиректов, заголовки и защитные заголовки, технологии по разметке, заголовки и ссылки страницы, robots.txt, sitemap.xml, DNS. Для вопросов «что за сайт», «как устроен», про сервер, технологии и безопасность сайта.
+- site_search {site:"example.com", query:"..."} — поиск информации внутри конкретного сайта.
+- video_search {query:"..."} — поиск видеороликов по запросу (прежде всего YouTube).
+- fact_checker {claim:"..."} — проверка достоверности информации по источникам: соберёт доказательства, вердикт даст финальный ответ.
+- source_finder {query:"..."} — поиск первоисточника информации (самого раннего и официального).
+- website_metadata {url} — метаданные веб-страницы: title, description, OpenGraph, canonical, generator, JSON-LD и даты публикации.
+- link_extractor {url, contains?:"подстрока"} — извлечь ссылки со страницы (все или только содержащие подстроку).
+- page_screenshot {url} — создать скриншот веб-страницы картинкой.
+- website_monitor {url} — проверить, изменилась ли страница с прошлой проверки (снимок хранится на сервере).
+- domain_lookup {domain} — общедоступная информация о домене: регистрация, даты, регистратор, DNS.
+- web_translate {url, to?:"en|ru"} — перевести содержимое веб-страницы.
+- web_compare {urls:["...","..."], query?} — сравнить информацию с разных сайтов (2-4 адреса).
+- browser_navigate {url, link?:"текст или индекс ссылки N"} — навигация по сайтам: открыть страницу и при необходимости перейти по ссылке на ней дальше.
 - weather {place} — погода в городе (именительный падеж).
 - fx_rates {currencies:["USD"], base:"BYN"} — курсы валют.
 - crypto_price {currencies:["bitcoin"]} — цена криптовалюты сейчас.
@@ -254,6 +266,7 @@ export async function web(queries, onFetch, opts) {
     if (found.length >= maxPages) break;
     let host = "";
     try { host = new URL(r.url).hostname; } catch (e) { continue; }
+    if (/^(www\.)?(bing|duckduckgo|ecosia|startpage|mojeek)\./.test(host) || host === "search.brave.com" || host.indexOf("google.") === 0 || host.indexOf("yandex.") === 0) continue;
     hosts[host] = (hosts[host] || 0) + 1;
     if (hosts[host] <= 2) found.push(r);
   }

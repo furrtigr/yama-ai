@@ -155,7 +155,7 @@ async function prepareChat(context, req, emit) {
         if (!steps.length) break;
         if (!anySteps) say({ type: "stage", stage: "searching" });
         anySteps = true;
-        const needFollowUp = steps.some(function (x) { return ["web_search", "news_feed", "fetch_page", "run_code", "deep_search", "image_search", "reverse_image"].indexOf(x.tool) >= 0; });
+        const needFollowUp = steps.some(function (x) { return ["web_search", "news_feed", "fetch_page", "run_code", "deep_search", "image_search", "reverse_image", "site_search", "source_finder", "browser_navigate", "link_extractor", "fact_checker", "web_compare", "open_url", "read_webpage"].indexOf(x.tool) >= 0; });
         for (let ti = 0; ti < steps.length; ti++) {
           if (Date.now() - loopStart > (deep ? 105000 : 75000)) { loopStop = true; break; }
           const step = steps[ti];
