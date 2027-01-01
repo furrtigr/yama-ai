@@ -1962,7 +1962,7 @@
     button:active{scale:.96}
     @media (prefers-reduced-motion:reduce){details::details-content,button{transition:none}}
 </style>
-<link rel="stylesheet" href="css/markdown.css?v=123">
+<link rel="stylesheet" href="css/markdown.css?v=124">
 </head>
 <body>
 <div class="app" id="app">
@@ -2345,7 +2345,7 @@
   <aside class="drawer" id="drawer" aria-label="Меню">
     <div class="drawer-head">
       <span class="logo-mark logo-sm" aria-hidden="true"></span>
-      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.9.17 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
+      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.9.18 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
       <button class="drawer-close" id="drawerClose" type="button" aria-label="Закрыть меню">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/><path d="m6.2 10.2 1.6 1.8-1.6 1.8"/></svg>
       </button>
@@ -2515,7 +2515,7 @@
         <div class="sheet-sec">Добавить свой ключ · Add your key</div>
         <p class="sheet-hint">Ключ попадёт в общий пул: им будут пользоваться все, а общий лимит вырастет. Убрать можно, введя тот же ключ. Your key is shared with all users.</p>
         <div style="display:flex;flex-direction:column;gap:8px;padding:0 0 12px">
-          <select id="ownProv" style="font:inherit;color:inherit;background:transparent;border:1px solid rgba(128,128,128,.35);border-radius:12px;padding:10px"><option value="groq">Groq</option><option value="google">Google AI Studio</option><option value="openrouter">OpenRouter</option><option value="arena">Arena</option></select>
+          <select id="ownProv" style="font:inherit;color:inherit;background:transparent;border:1px solid rgba(128,128,128,.35);border-radius:12px;padding:10px"><option value="groq">Groq</option><option value="google">Google AI Studio</option><option value="openrouter">OpenRouter</option><option value="github">GitHub Models</option><option value="mistral">Mistral</option><option value="arena">Arena</option></select>
           <input id="ownKey" type="password" autocomplete="off" placeholder="API key" style="font:inherit;color:inherit;background:transparent;border:1px solid rgba(128,128,128,.35);border-radius:12px;padding:10px">
           <button type="button" class="drawer-ver" id="ownAdd">Добавить · Add</button>
           <button type="button" class="drawer-ver" id="ownDel">Убрать · Remove</button>
@@ -4552,7 +4552,7 @@
   var limitsData = null;
   var limitsLoading = false;
   var limitsLoadSerial = 0;
-  var LIMIT_PROVIDERS = ["groq", "google", "openrouter", "pollinations", "cfai"];
+  var LIMIT_PROVIDERS = ["groq", "google", "openrouter", "pollinations", "github", "mistral", "cfai"];
 
   function escapeLimitHtml(value) {
     return String(value == null ? "" : value).replace(/[&<>"']/g, function (c) {
@@ -6244,7 +6244,7 @@
       "limits.lead": "Остатки запросов по провайдерам",
       "limits.providers": "Провайдеры",
       "limits.arena": "Arena · платный пул",
-      "limits.formula": "Спидометр Агента суммирует доступные пулы кроме Arena; у Arena свой спидометр общего платного пула. Для самых сложных задач Агент может подключить Arena как глубокий запасной слой, но её лимит в Агента не добавляется.",
+      "limits.formula": "Спидометр Агента суммирует доступные бесплатные пулы; у Arena свой спидометр платного пула. Агент не тратит Arena: платный пул работает только при ручном выборе модели в списке моделей.",
       "limits.agent": "Общий пул Агента",
       "limits.perMinute": "в минуту",
       "limits.perDay": "в день",
@@ -6501,7 +6501,7 @@
       "limits.lead": "Request allowances by provider",
       "limits.providers": "Providers",
       "limits.arena": "Arena · paid pool",
-      "limits.formula": "The Agent gauge sums available pools except Arena; Arena has its own gauge for the shared paid pool. For the hardest tasks the Agent may bring in Arena as a deep fallback layer, but Arena's limit is not added to the Agent gauge.",
+      "limits.formula": "The Agent gauge sums the available free pools; Arena has its own gauge for the paid pool. The Agent never spends Arena: the paid pool works only when picked manually in the model list.",
       "limits.agent": "Agent shared pool",
       "limits.perMinute": "per minute",
       "limits.perDay": "per day",
@@ -7067,9 +7067,13 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.9.17 Beta";
+  var YAMA_VERSION = "v1.9.18 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.9.18 Beta", date: "01.01.2027",
+    ru: {"changed": ["Агент больше не тратит платный пул Arena ни на одном уровне сложности — платные модели работают только при ручном выборе; порядок бесплатных пулов сохранён", "Сняты потолки приложения: ответы до 16–32 тысяч токенов, дольше таймауты и окна потоков, переключение провайдера только при почти исчерпанном пуле (0.97), увеличены бюджеты памяти и системного промпта"], "new": ["Два новых бесплатных провайдера: GitHub Models (бесплатный тариф с аккаунтом GitHub) и Mistral La Plateforme (бесплатный план) — ключ добавляется в разделе «Ключи» и сразу усиливает общий пул"], "fix": [], "removed": []},
+    en: {"changed": ["The Agent no longer spends the paid Arena pool on any tier — paid models work only when picked manually; the free-pool order is preserved", "App caps lifted: replies up to 16–32K tokens, longer timeouts and stream windows, provider switch only at 0.97 pool exhaustion, bigger memory and system-prompt budgets"], "new": ["Two new free providers: GitHub Models (free tier with a GitHub account) and Mistral La Plateforme (free plan) — add a key in Keys and it immediately joins the shared pool"], "fix": [], "removed": []}
+  }, {
     version: "v1.9.17 Beta", date: "01.01.2027",
     ru: {"changed": ["Размышление Агента стало потоковым: мысли видны прямо под «Думает…», строки поднимаются снизу вверх и растворяются в затемнении, по завершении блок сворачивается в «Думал N с», а полные мысли раскрываются по нажатию"], "new": ["Мысли Агент ведёт по-простому на английском языке, автоматически вбирая суть запроса; сам ответ остаётся на языке пользователя", "Служебные вызовы планировщика сначала пробуют щедрый пул Pollinations (до 12 тыс. запросов в день и 120 в минуту), разгружая дневной пул Groq"], "changed": ["Вкладка «Лимиты» вычищена: убраны служебные подписи и повторы, у платного пула Arena дневная строка честно показывает «по балансу» вместо «неизвестно», а источник данных и примечания переехали в подсказку при удержании","Arena Auto теперь — строго самый последний резерв на всех уровнях сложности, а «сильная цепочка» сложных задач закреплена за бесплатным Gemini, так что шлюз больше не уводит запросы на платный авто-роутинг","В карточке Arena показывается честный потолок 4800 запросов/мин на аккаунт (без умножения на число ключей) — реальный ограничитель платного пула, баланс"], "fix": ["Включена передача мыслей Gemini (includeThoughts) — поток размышлений теперь работает и на google-маршруте"], "removed": []},
     en: {"changed": ["Agent thinking is now streamed: thought lines rise from the bottom and dissolve under the “Thinking…” head; when done it collapses to “Thought for N s” with the full text expandable"], "new": ["The Agent now reasons in plain English, automatically absorbing the request context; the answer stays in the user's language", "Planner's fast calls try the generous Pollinations pool first (up to 12k requests/day, 120/min), sparing the Groq daily pool"], "changed": ["Limits tab is decluttered: no more service captions and repeats; Arena's paid-pool day row now honestly shows “pay-as-you-go” instead of “unknown”; data source and notes moved into the hold tooltip"], "changed": ["The Limits tab is decluttered; Arena's day row shows pay-as-you-go; Arena Auto is now strictly the last resort on every tier, with the strong chain pinned to free Gemini so the gateway never auto-routes to the paid pool","Arena card shows the honest 4800 RPM per-account ceiling instead of multiplying by key count — the real bound is the balance"],"fix": ["Gemini thought transmission enabled (includeThoughts) — the reasoning stream now works on the google route too"], "removed": []}
@@ -8865,8 +8869,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v123";
-  var YAMA_BUILD_NUM = 123; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v124";
+  var YAMA_BUILD_NUM = 124; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
