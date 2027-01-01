@@ -1,9 +1,11 @@
 // Локальные инструменты Агента (только режим «Авто»): серверные исполнители,
 // которые планировщик шагов выбирает под задачу, а лента активности показывает пользователю.
 // Каждый инструмент возвращает { context, sources?, item?, detail?, command?, output?, file? }.
-import { web, news, weather, rates, crypto, readPage } from "./search.js";
+import { web, deepWeb, news, weather, rates, crypto, readPage } from "./search.js";
+import { searchImages } from "./search-engines.js";
+import { UA } from "./providers.js";
 
-export const TOOL_NAMES = ["web_search", "fetch_page", "weather", "fx_rates", "crypto_price", "news_feed", "calc", "translate", "run_code", "create_file"];
+export const TOOL_NAMES = ["web_search", "fetch_page", "weather", "fx_rates", "crypto_price", "news_feed", "deep_search", "image_search", "reverse_image", "calc", "translate", "run_code", "create_file"];
 export function isToolName(n) { return TOOL_NAMES.indexOf(n) >= 0; }
 
 // Как инструмент выглядит в ленте активности: kind (иконка/ветка клиента) и подписи RU/EN.
@@ -13,6 +15,9 @@ export const TOOL_FEED = {
   weather:      { kind: "weather", ru: ["Смотрит погоду", "Погода"], en: ["Checking weather", "Weather"] },
   fx_rates:     { kind: "fx",      ru: ["Смотрит курсы валют", "Курсы валют"], en: ["Checking exchange rates", "Exchange rates"] },
   crypto_price: { kind: "crypto",  ru: ["Смотрит криптовалюту", "Криптовалюта"], en: ["Checking crypto", "Crypto"] },
+  deep_search:  { kind: "deep",    ru: ["Глубоко ищет и читает источники", "Глубокий поиск"], en: ["Deep searching sources", "Deep search"] },
+  image_search:  { kind: "images",  ru: ["Ищет изображения", "Нашёл изображения"], en: ["Searching images", "Found images"] },
+  reverse_image: { kind: "reverse", ru: ["Ищет похожие по фото", "Похожие по фото"], en: ["Finding similar images", "Similar by photo"] },
   news_feed:    { kind: "news",    ru: ["Читает новости", "Новости"], en: ["Reading news", "News"] },
   calc:         { kind: "calc",    ru: ["Считает", "Посчитал"], en: ["Calculating", "Calculated"] },
   translate:    { kind: "translate", ru: ["Переводит", "Перевёл"], en: ["Translating", "Translated"] },
@@ -21,9 +26,9 @@ export const TOOL_FEED = {
 };
 
 function safeHost(u) { try { return new URL(u).hostname; } catch (e) { return ""; } }
-function docsText(docs, offset) {
+function docsText(docs, offset, chars) {
   return docs.map(function (d, i) {
-    return "[" + (offset + i + 1) + "] " + d.title + "\n" + safeHost(d.url) + "\n" + String(d.text || "").slice(0, 2400);
+    return "[" + (offset + i + 1) + "] " + d.title + "\n" + safeHost(d.url) + "\n" + String(d.text || "").slice(0, chars || 2400);
   }).join("\n\n");
 }
 function asSources(docs) { return docs.map(function (d) { return { title: d.title, url: d.url }; }); }
@@ -58,6 +63,78 @@ async function exFetch(args, ctx) {
   if (!text) return { context: "Страница " + host + " не открылась или оказалась пустой.", item: { title: host, url: url } };
   const doc = { title: host, url: url, text: text };
   return { context: docsText([doc], (ctx && ctx.offset) || 0), sources: asSources([doc]), item: { title: host, url: url } };
+}
+
+/* ---------- deep_search / image_search / reverse_image ---------- */
+async function exDeepSearch(args, ctx) {
+  const queries = (Array.isArray(args.queries) ? args.queries : []).map(function (x) { return String(x || ""); }).filter(Boolean).slice(0, 5);
+  if (!queries.length) throw new Error("пустые поисковые запросы");
+  const docs = (await deepWeb(queries)).filter(function (d) { return d.text; });
+  return {
+    context: docs.length ? "Глубокий поиск по нескольким направлениям (" + queries.join("; ") + "):\n" + docsText(docs, (ctx && ctx.offset) || 0, 1500) : "Глубокий поиск ничего не дал.",
+    sources: asSources(docs),
+    detail: [docs.length + " источников прочитано полностью"],
+  };
+}
+async function imageSearchContext(q, ctx, prefix) {
+  const imgs = await searchImages(q);
+  if (!imgs.length) return { context: "Изображения по запросу «" + q + "» не нашлись." };
+  const off = (ctx && ctx.offset) || 0;
+  const lines = imgs.map(function (im, i) {
+    return "[" + (off + i + 1) + "] " + (im.title || "Изображение") + "\nИсточник: " + im.url + "\nПрямое изображение: " + im.image;
+  }).join("\n\n");
+  return {
+    context: (prefix || "Найденные изображения") + " по запросу «" + q + "». В ответе уместно встроить нужные markdown-картинкой ![подпись](прямое изображение).\n" + lines,
+    sources: asSources(imgs),
+    images: imgs,
+  };
+}
+async function exImageSearch(args, ctx) {
+  const q = String(args.query || (Array.isArray(args.queries) ? args.queries[0] : "") || "").trim();
+  if (!q) throw new Error("пустой запрос изображений");
+  return imageSearchContext(q, ctx, "Найденные изображения");
+}
+function yandexSimilarImages(html) {
+  const t = String(html || "").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+  const out = [], seen = new Set();
+  const re = /"origImageUrl":"([^"]+)"/g;
+  let m;
+  while ((m = re.exec(t)) && out.length < 8) {
+    try {
+      const u = JSON.parse('"' + m[1] + '"');
+      if (u && !seen.has(u)) { seen.add(u); out.push({ title: "Похожее изображение", url: u, image: u, thumb: u }); }
+    } catch (e) { /* пропускаем */ }
+  }
+  return out;
+}
+async function exReverse(args, ctx) {
+  const url = String(args.url || "").trim();
+  const q = String(args.query || "").trim();
+  if (q && !url) return imageSearchContext(q, ctx, "Похожие изображения по описанию присланного фото");
+  if (!/^https?:\/\//i.test(url)) throw new Error("нужна публичная ссылка на изображение (url) или описание (query)");
+  try {
+    const r = await fetch("https://yandex.com/images/search?rpt=imageview&url=" + encodeURIComponent(url),
+      { headers: { "User-Agent": UA }, redirect: "manual", signal: timeoutSignal(9000) });
+    const loc = r.headers.get("location") || "";
+    const cm = loc.match(/cbir_id=([^&]+)/);
+    if (r.status >= 300 && cm) {
+      const r2 = await fetch("https://yandex.com/images/search?rpt=imageview&cbir_id=" + encodeURIComponent(cm[1]) + "&from=tabbar",
+        { headers: { "User-Agent": UA }, signal: timeoutSignal(9000) });
+      if (r2.ok) {
+        const imgs = yandexSimilarImages(await r2.text());
+        if (imgs.length) {
+          const off = (ctx && ctx.offset) || 0;
+          const lines = imgs.map(function (im, i) { return "[" + (off + i + 1) + "] Похожее изображение\nПрямое изображение: " + im.image; }).join("\n\n");
+          return { context: "Похожие изображения найдены обратным поиском по ссылке пользователя:\n" + lines, sources: imgs.map(function (im) { return { title: im.title, url: im.url }; }), images: imgs };
+        }
+      }
+    }
+  } catch (e) { /* ниже — честный fallback */ }
+  const host = safeHost(url);
+  return {
+    context: "Обратный поиск по этой ссылке сейчас недоступен (сервис похожего поиска встретил антибот — на бесплатном доступе такое бывает). Само изображение: " + url + ". Если пользователь уточнит текстом, что искать, поиск по описанию сработает сразу.",
+    item: { title: host, url: url },
+  };
 }
 
 /* ---------- weather / fx / crypto ---------- */
@@ -329,6 +406,9 @@ export async function runTool(env, name, args, ctx) {
     case "fx_rates": return exFx(a, ctx);
     case "crypto_price": return exCrypto(a, ctx);
     case "news_feed": return exNews(a, ctx);
+    case "deep_search": return exDeepSearch(a, ctx);
+    case "image_search": return exImageSearch(a, ctx);
+    case "reverse_image": return exReverse(a, ctx);
     case "calc": return exCalc(a);
     case "translate": return exTranslate(a);
     case "run_code": return exRunCode(a);

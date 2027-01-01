@@ -179,3 +179,73 @@ export async function searchWeb(query) {
   const good = relevant(wiki, query).slice(0, 2);
   return main.slice(0, 2).concat(good, main.slice(2));
 }
+
+/* ---------- поиск изображений: Bing Images + Openverse (без safe-search: фильтры не форсируем) ---------- */
+async function bingImages(query) {
+  const t = withTimeout(6000);
+  try {
+    const ru = /[а-яё]/i.test(query);
+    const r = await fetch("https://www.bing.com/images/search?q=" + encodeURIComponent(query) + (ru ? "&setlang=ru" : "&setlang=en&cc=us"),
+      { headers: { "User-Agent": UA, "Accept-Language": ru ? "ru,en;q=0.8" : "en" }, signal: t.signal });
+    if (!r.ok) return [];
+    let t2 = await r.text();
+    t2 = t2.replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&#39;/g, "'");
+    const out = [], re = /class="iusc"[^>]*\bm="(\{[^"]+\})"/g;
+    let m;
+    while ((m = re.exec(t2)) && out.length < 10) {
+      try {
+        const j = JSON.parse(m[1]);
+        if (j.murl && j.purl) out.push({ title: j.t || "", url: j.purl, image: j.murl, thumb: j.turl || j.murl });
+      } catch (e) { /* битый элемент выдачи */ }
+    }
+    return out;
+  } catch (e) { return []; } finally { t.done(); }
+}
+async function openverseImages(query) {
+  const t = withTimeout(6000);
+  try {
+    const r = await fetch("https://api.openverse.org/v1/images/?q=" + encodeURIComponent(query) + "&page_size=8&fields=title,url,foreign_landing_url,thumbnail",
+      { headers: { "User-Agent": UA, "Accept-Language": "ru,en;q=0.8" }, signal: t.signal });
+    if (!r.ok) return [];
+    const j = await r.json();
+    return ((j && j.results) || []).map(function (x) {
+      return { title: x.title || "", url: x.foreign_landing_url || x.url || "", image: x.url || "", thumb: x.thumbnail || x.url || "" };
+    }).filter(function (x) { return x.image; });
+  } catch (e) { return []; } finally { t.done(); }
+}
+export async function searchImages(query) {
+  const q = String(query || "").trim();
+  if (!q) return [];
+  function merge(lists) {
+    const merged = [], seen = new Set();
+    let maxLen = 0;
+    lists.forEach(function (l) { if (l.length > maxLen) maxLen = l.length; });
+    for (let i = 0; i < maxLen; i++) lists.forEach(function (l) {
+      const im = l[i];
+      if (im && im.image && !seen.has(im.image)) { seen.add(im.image); merged.push(im); }
+    });
+    return merged;
+  }
+  let merged = merge(await Promise.all([bingImages(q), openverseImages(q)]));
+  if (!merged.length) {
+    // длинное описание фото часто слишком узкое для поисковых движков — повторяем всё короче и короче
+    const ws = q.split(/[\s,;:]+/).filter(function (w) {
+      return w.length > 3 && !/^(изображ|картин|фото|фотограф|видна|видно|показ|снят|крупн|планом|вечером|днём|днем|ночью|вид|сверху|стороны|крупным)/i.test(w);
+    });
+    const cands = [ws.slice(0, 4).join(" "), ws.slice(0, 3).join(" "), ws.slice(0, 2).join(" "), ws.slice(-3).join(" ")];
+    for (const cand of cands) {
+      if (!cand || cand === q) continue;
+      merged = merge(await Promise.all([bingImages(cand), openverseImages(cand)]));
+      if (merged.length) break;
+    }
+  }
+  const words = stems(q);
+  if (words.length && merged.length > 2) {
+    const rel = merged.filter(function (im) {
+      const low = (im.title + " " + im.url).toLowerCase();
+      return words.some(function (w) { return low.indexOf(w) >= 0; });
+    });
+    if (rel.length >= 2) return rel.slice(0, 8);
+  }
+  return merged.slice(0, 8);
+}

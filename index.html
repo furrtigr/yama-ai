@@ -237,6 +237,9 @@
     .file-card-name{flex:1;font-size:13.5px;font-weight:600;word-break:break-all}
     .file-card-dl{color:var(--accent);text-decoration:none;font-weight:700;font-size:13px;white-space:nowrap}
     .file-card-dl:hover{text-decoration:underline}
+    .run-gallery{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+    .run-gallery a{display:block;width:64px;height:64px;border-radius:10px;overflow:hidden;background:rgba(var(--wh),.06);flex:none}
+    .run-gallery img{width:100%;height:100%;object-fit:cover;display:block}
     @keyframes spin{to{transform:rotate(360deg)}}
     .typing{display:none;gap:4px;padding:8px 2px 0}
     .typing.on{display:flex}
@@ -1916,7 +1919,7 @@
     }
     @media (prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
-<link rel="stylesheet" href="css/markdown.css?v=110">
+<link rel="stylesheet" href="css/markdown.css?v=111">
 </head>
 <body>
 <div class="app" id="app">
@@ -2046,6 +2049,7 @@
         </div>
         <p class="sheet-hint" data-i18n="gender.hint">Яма говорит о себе в выбранном роде, а как обращаться к вам — поймёт сама по ходу беседы.</p>
         <label class="switch-row"><span class="sw-text"><strong data-i18n="tune.compact">Компактный размер текста ответов</strong><span data-i18n="tune.compact.h">Только Агент: его ответы печатаются мельче и плотнее</span></span><span class="switch"><input type="checkbox" id="swCompactAgent"><i></i></span></label>
+        <label class="switch-row"><span class="sw-text"><strong data-i18n="tune.deep">Глубокое исследование</strong><span data-i18n="tune.deep.h">Каждый запрос — как исследование: шире поиск, до 12 прочитанных источников и развёрнутый ответ. И с Агентом, и с прямыми моделями</span></span><span class="switch"><input type="checkbox" id="swDeepResearch"><i></i></span></label>
 
         <div class="screen-head">
           <button class="back-btn" type="button" data-back aria-label="Назад"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>Назад</button>
@@ -2299,7 +2303,7 @@
   <aside class="drawer" id="drawer" aria-label="Меню">
     <div class="drawer-head">
       <span class="logo-mark logo-sm" aria-hidden="true"></span>
-      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.9.8 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
+      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.9.9 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
       <button class="drawer-close" id="drawerClose" type="button" aria-label="Закрыть меню">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/><path d="m6.2 10.2 1.6 1.8-1.6 1.8"/></svg>
       </button>
@@ -2669,8 +2673,8 @@
   <button type="button" id="undoBtn" data-i18n="undo.btn">Отменить</button>
 </div>
 
-<script src="js/api.js?v=110"></script>
-<script src="js/markdown.js?v=110"></script>
+<script src="js/api.js?v=111"></script>
+<script src="js/markdown.js?v=111"></script>
 <script>
 (function(){
   "use strict";
@@ -3104,7 +3108,10 @@
     news: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 8.5h3V17a2 2 0 0 1-2 2"/><path d="M7.2 8.5h6.6M7.2 12h6.6M7.2 15.5h4.4"/></svg>',
     calc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 7h7"/><path d="M8.7 11h.01M12 11h.01M15.3 11h.01M8.7 14.6h.01M12 14.6h.01M15.3 14.6h.01M8.7 18.2h.01M12 18.2h.01M15.3 18.2h.01" stroke-width="3"/></svg>',
     translate: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6h9.5M8.2 3.8V6c0 3.4-2.1 6.5-4.9 8.1M5.8 9.6c1.3 2.3 3.5 4.1 6 5"/><path d="M13.2 20.2 17.8 11l4.6 9.2M14.9 16.8h5.8"/></svg>',
-    file: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 13h5M10 17h5"/></svg>'
+    file: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 13h5M10 17h5"/></svg>',
+    deep: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/><path d="m3 17.5 9 5 9-5" opacity=".5"/></svg>',
+    images: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.7"/><path d="m4 18 5.5-5.5 3 3L17 11l3 3"/></svg>',
+    reverse: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.7"/><path d="m4 18 5.5-5.5 3 3L17 11l3 3"/><circle cx="17.5" cy="17.5" r="2.6"/><path d="m19.5 19.5 2 2"/></svg>'
   };
   function yamaFileUrl(id){ var pp = "/api/file?id=" + encodeURIComponent(id); return (window.YamaApi && YamaApi.url) ? YamaApi.url(pp) : pp; }
   var RUN_CHECK = '<svg class="run-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
@@ -3143,6 +3150,7 @@
       if (Array.isArray(r.detail)) o.detail = r.detail.slice(0, 4).map(function(x){ return String(x).slice(0, 400); });
       if (r.item && r.item.url) o.item = { title: String(r.item.title || "").slice(0, 160), url: String(r.item.url).slice(0, 500) };
       if (r.file && r.file.id) o.file = { id: String(r.file.id).slice(0, 64), name: String(r.file.name || "file.txt").slice(0, 120), size: Number(r.file.size) || 0 };
+      if (Array.isArray(r.images)) o.images = r.images.slice(0, 8).map(function(x){ return { title: String(x && x.title || "").slice(0, 120), url: String(x && x.url || "").slice(0, 500), image: String(x && x.image || "").slice(0, 700), thumb: String(x && x.thumb || "").slice(0, 700) }; }).filter(function(x){ return x.image || x.thumb; });
       if (Array.isArray(r.sources)) o.sources = r.sources.slice(0, 9).map(function(x){ return { title: String(x && x.title || "").slice(0, 160), url: String(x && x.url || "").slice(0, 500) }; });
       return o;
     });
@@ -3186,6 +3194,15 @@
       r.sources.forEach(function(src){ var aS2 = link(src.url, src.title); if (aS2) det.appendChild(aS2); });
     }
     if (r.item && r.item.url){ var a3 = link(r.item.url, r.item.title || r.item.url); if (a3) det.appendChild(a3); }
+    if (r.images && r.images.length){
+      var gal = document.createElement("div"); gal.className = "run-gallery";
+      r.images.forEach(function(im){
+        var ga = document.createElement("a"); ga.href = im.image || im.url || "#"; ga.target = "_blank"; ga.rel = "noopener";
+        var gi = document.createElement("img"); gi.src = im.thumb || im.image || ""; gi.alt = im.title || ""; gi.loading = "lazy";
+        ga.appendChild(gi); gal.appendChild(ga);
+      });
+      det.appendChild(gal);
+    }
     if (r.file && r.file.id){ var aF3 = link(yamaFileUrl(r.file.id), t("act.download") + " · " + (r.file.name || "file.txt")); if (aF3) det.appendChild(aF3); }
     lab.addEventListener("click", function(){ if (det.hasChildNodes()) det.hidden = !det.hidden; });
     row.appendChild(lab); row.appendChild(st); row.appendChild(det);
@@ -4850,6 +4867,19 @@
       });
     }
   } catch(e){}
+  function deepResearchOn(){
+    var el = document.getElementById("swDeepResearch");
+    return !!(el && el.checked);
+  }
+  try {
+    var deepInitEl = document.getElementById("swDeepResearch");
+    if (deepInitEl){
+      deepInitEl.checked = localStorage.getItem("yama-deep-research") === "1";
+      deepInitEl.addEventListener("change", function(){
+        try { localStorage.setItem("yama-deep-research", deepInitEl.checked ? "1" : "0"); } catch(e){}
+      });
+    }
+  } catch(e){}
   function yamaSystem(){
     function rangeVal(id, dflt){
       var el = document.getElementById(id);
@@ -4940,6 +4970,7 @@
       temperature: Math.round((0.25 + (rc / 100) * 0.85) * 100) / 100,
       messages: msgs,
       stream: true,
+      deep: deepResearchOn(),
       chatId: chatId || (c && c.id) || currentChatId || ""
     };
     body.chatTitle = c ? (c.title || "") : "";
@@ -5314,6 +5345,15 @@
             recT.detail.appendChild(tHead);
             srcsT.forEach(function(src){ var aT = httpLink(src.url, src.title || src.url); if (aT) recT.detail.appendChild(aT); });
           }
+          if (Array.isArray(obj.images) && obj.images.length){
+            var gal2 = document.createElement("div"); gal2.className = "run-gallery";
+            obj.images.forEach(function(im){
+              var ga2 = document.createElement("a"); ga2.href = im.image || im.url || "#"; ga2.target = "_blank"; ga2.rel = "noopener";
+              var gi2 = document.createElement("img"); gi2.src = im.thumb || im.image || ""; gi2.alt = im.title || ""; gi2.loading = "lazy";
+              ga2.appendChild(gi2); gal2.appendChild(ga2);
+            });
+            recT.detail.appendChild(gal2);
+          }
           if (obj.item && obj.item.url){ var aI = httpLink(obj.item.url, obj.item.title || hostOf(obj.item.url)); if (aI) recT.detail.appendChild(aI); }
           if (Array.isArray(obj.detail)) obj.detail.forEach(function(x){ var spT = document.createElement("span"); spT.textContent = String(x); recT.detail.appendChild(spT); });
           if (obj.command){ var cd = document.createElement("code"); cd.textContent = obj.command; recT.detail.appendChild(cd); }
@@ -5327,7 +5367,7 @@
             sources: srcsT.map(function(x){ return { title: x.title || "", url: x.url || "" }; }),
             item: (obj.item && obj.item.url) ? { title: obj.item.title || "", url: obj.item.url } : null,
             detail: Array.isArray(obj.detail) ? obj.detail.slice(0, 4) : null,
-            file: (obj.file && obj.file.id) ? { id: obj.file.id, name: obj.file.name || "", size: obj.file.size || 0 } : null });
+            file: (obj.file && obj.file.id) ? { id: obj.file.id, name: obj.file.name || "", size: obj.file.size || 0 } : null, images: Array.isArray(obj.images) ? obj.images.slice(0, 8) : null });
         } else setRowRun(recT, baseLabel);
       },
       onDelta: function(delta, acc){
@@ -6117,6 +6157,8 @@
       "tune.note": "Эти настройки применяются только к Агенту (режим «Авто») и учитываются в его ответах.",
       "tune.compact": "Компактный размер текста ответов",
       "tune.compact.h": "Только Агент: его ответы печатаются мельче и плотнее",
+      "tune.deep": "Глубокое исследование",
+      "tune.deep.h": "Каждый запрос — как исследование: шире поиск, до 12 прочитанных источников и развёрнутый ответ. И с Агентом, и с прямыми моделями",
     },
     en: {
       "sheet.title": "Settings",
@@ -6367,6 +6409,8 @@
       "tune.note": "These settings apply only to the Agent (Auto mode) and shape its replies.",
       "tune.compact": "Compact answer text size",
       "tune.compact.h": "Agent only: its replies render smaller and denser",
+      "tune.deep": "Deep research",
+      "tune.deep.h": "Every request runs as research: broader search, up to 12 fully read sources and an in-depth answer. With the Agent and direct models alike",
     }
   };
   function t(key){ var d = I18N[lang] || I18N.ru; return d[key] || (I18N.ru[key] || key); }
@@ -6862,9 +6906,13 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.9.8 Beta";
+  var YAMA_VERSION = "v1.9.9 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.9.9 Beta", date: "01.01.2027",
+    ru: {"changed": ["Новый режим «Глубокое исследование» (Настройки → Ответ): каждый запрос идёт как исследование — широкий поиск по нескольким направлениям, до двенадцати прочитанных источников и развёрнутый ответ по разделам; работает и с Агентом, и с прямыми моделями", "Поиск изображений везде: попроси «найди фото …» — Агент и прямая модель покажут найденные картинки галереей в ленте активности и вставят уместные прямо в ответ; прислал фото с просьбой найти похожее — описание фото само найдёт похожие изображения и источники. Никакого возрастного гейта в приложении нет"], "new": [], "fix": [], "removed": []},
+    en: {"changed": ["New Deep Research mode (Settings → Answer): every request runs as research — broad multi-direction search, up to twelve fully read sources and a structured in-depth answer; works with the Agent and with direct models alike", "Image search everywhere: ask to \"find a photo of …\" and the Agent or a direct model shows found pictures as a gallery in the activity feed and embeds fitting ones right into the reply; send a photo asking for similar ones and its description will find matching images and sources. There is no age gate in the app"], "new": [], "fix": [], "removed": []}
+  }, {
     version: "v1.9.8 Beta", date: "01.01.2027",
     ru: {"changed": ["Агент в режиме «Авто» стал заметно живее: инструменты работают циклом — подумал, выполнил шаг, посмотрел результат и при необходимости сходил ещё раз (открыть конкретную страницу из поиска, посчитать по найденным ценам, исправить код после ошибки), до трёх раундов на один запрос — лишние повторы при этом исключены", "Поиск в интернете переработан: четыре движка (Bing, DuckDuckGo, Brave и Википедия) ищут параллельно и сливаются в единый рейтинг без дублей, а страницы читаются с акцентом на основное содержание — без шапок, баннеров и cookie-окон"], "new": [], "fix": [], "removed": []},
     en: {"changed": ["In Auto mode the Agent now works in a loop: think, run a step, look at the result, and go again if needed (open a specific page from search, calculate from found prices, fix code after an error) — up to three rounds per request, with repeats excluded", "Web search rebuilt: four engines (Bing, DuckDuckGo, Brave and Wikipedia) search in parallel and fuse into a single deduped ranking, and pages are read focusing on the main content — no headers, banners or cookie walls"], "new": [], "fix": [], "removed": []}
@@ -8623,8 +8671,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v110";
-  var YAMA_BUILD_NUM = 110; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v111";
+  var YAMA_BUILD_NUM = 111; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;

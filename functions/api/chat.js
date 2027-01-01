@@ -78,6 +78,7 @@ async function prepareChat(context, req, emit) {
   const env = await withUserKeys(context.env);
   const waitUntil = typeof context.waitUntil === "function" ? context.waitUntil.bind(context) : null;
   const modelRef = typeof req.modelRef === "string" ? req.modelRef.slice(0, 120) : "";
+  const deep = !!(req && req.deep === true);
   const latest = messages[messages.length - 1];
   const question = latest.content;
   const hasImages = latest.images.length > 0;
@@ -112,7 +113,28 @@ async function prepareChat(context, req, emit) {
   const today = new Date().toISOString().slice(0, 10);
 
   const t0 = Date.now(), ms = {};
-  let found = { context: "", sources: [] }, plan = { kind: "none" };
+  let found = { context: "", sources: [], images: [] }, plan = { kind: "none" };
+  const REVERSE_RE = /(найди\s+похож|похож\w*\s+(на\s+)?(фото|картинк|изображен)|обратн\w*\s+поиск|поиск\s+по\s+фото|где\s+это\s+(снято|находится)|find\s+similar|reverse\s+(image\s+)?search|search\s+by\s+(the\s+)?photo)/i;
+  if (hasImages && latest.images[0] && (deep || REVERSE_RE.test(question))) {
+    try {
+      say({ type: "stage", stage: "searching" });
+      const isRuR = /[а-яё]/i.test(question);
+      say({ type: "activity", id: "reverse-photo", kind: "reverse", status: "running", label: isRuR ? "Смотрит фото и ищет похожие" : "Examining photo, finding similar" });
+      const descTask = { system: "Ты описываешь изображение для поиска похожих картинок в интернете. Только описание, максимально конкретно: главный объект, место и детали, надписи и текст на изображении, бренды и приметы. Одно-три предложения, без вступлений.", messages: [{ role: "user", content: "Опиши это изображение для поиска похожих.", images: [latest.images[0]] }], temperature: 0.2, hasImages: true, effort: "low" };
+      const dr = await runAgent(env, waitUntil, [], 1, descTask);
+      const desc = dr && dr.reply ? String(dr.reply).trim() : "";
+      if (desc) {
+        const rev = await runTool(env, "reverse_image", { query: desc.slice(0, 220) }, { offset: 0, query: question });
+        if (Array.isArray(rev.sources) && rev.sources.length) found.sources = found.sources.concat(rev.sources);
+        if (Array.isArray(rev.images) && rev.images.length) found.images = found.images.concat(rev.images);
+        found.context = (found.context ? found.context + "\n\n" : "") + "[Поиск по фото] Описание присланного изображения: " + desc + "\n" + String(rev.context || "");
+        plan = { kind: "web" };
+        say({ type: "activity", id: "reverse-photo", kind: "reverse", status: "done", label: isRuR ? "Нашёл похожие по фото" : "Found similar by photo", sources: rev.sources, images: rev.images, detail: [desc.slice(0, 400)] });
+      } else {
+        say({ type: "activity", id: "reverse-photo", kind: "reverse", status: "done", label: isRuR ? "Не удалось описать фото" : "Couldn't describe the photo" });
+      }
+    } catch (e) { /* поиск по фото — дополнение: обычный ответ по самому фото важнее */ }
+  }
   if (!hasImages) {
     say({ type: "stage", stage: "planning_search" });
     if (!modelRef) {
@@ -125,17 +147,17 @@ async function prepareChat(context, req, emit) {
       const doneSteps = {};
       let feed = "", anySteps = false, loopStop = false;
       const loopStart = Date.now();
-      for (let round = 0; round < 3 && !loopStop; round++) {
-        if (round > 0 && Date.now() - loopStart > 60000) break;
+      for (let round = 0; round < (deep ? 4 : 3) && !loopStop; round++) {
+        if (round > 0 && Date.now() - loopStart > (deep ? 90000 : 60000)) break;
         if (round > 0) say({ type: "stage", stage: "planning_search" });
-        const planned = await planTools(effectiveMessages, today, askFastFn, feed || null);
+        const planned = await planTools(effectiveMessages, today, askFastFn, feed || null, deep);
         const steps = freshSteps(planned, doneSteps);
         if (!steps.length) break;
         if (!anySteps) say({ type: "stage", stage: "searching" });
         anySteps = true;
-        const needFollowUp = steps.some(function (x) { return ["web_search", "news_feed", "fetch_page", "run_code"].indexOf(x.tool) >= 0; });
+        const needFollowUp = steps.some(function (x) { return ["web_search", "news_feed", "fetch_page", "run_code", "deep_search", "image_search", "reverse_image"].indexOf(x.tool) >= 0; });
         for (let ti = 0; ti < steps.length; ti++) {
-          if (Date.now() - loopStart > 75000) { loopStop = true; break; }
+          if (Date.now() - loopStart > (deep ? 105000 : 75000)) { loopStop = true; break; }
           const step = steps[ti];
           const meta = TOOL_FEED[step.tool] || TOOL_FEED.calc;
           const sid = "tool:r" + round + ":" + ti + ":" + step.tool;
@@ -149,13 +171,14 @@ async function prepareChat(context, req, emit) {
           }
           res.durMs = Date.now() - stepT0;
           if (Array.isArray(res.sources) && res.sources.length) found.sources = found.sources.concat(res.sources);
+        if (Array.isArray(res.images) && res.images.length) found.images = found.images.concat(res.images);
           found.context = (found.context ? found.context + "\n\n" : "") + "[Инструмент " + step.tool + "]\n" + String(res.context || "");
           if (found.context.length > 28000) found.context = found.context.slice(0, 28000);
           let doneLabel = isRu ? meta.ru[1] : meta.en[1];
           if (step.tool === "weather" && step.args && step.args.place) doneLabel += " · " + String(step.args.place);
           if (step.tool === "create_file" && res.file) doneLabel += " · " + res.file.name;
           say({ type: "activity", id: sid, kind: meta.kind, status: "done", label: doneLabel, durMs: res.durMs,
-            sources: res.sources, item: res.item, command: res.command, output: res.output, detail: res.detail, file: res.file });
+            sources: res.sources, item: res.item, command: res.command, output: res.output, detail: res.detail, file: res.file, images: res.images });
           const obsBase = (step.tool === "run_code" && res.output) ? String(res.output) : String(res.context || "");
           let entry = "[" + step.tool + "] " + obsBase.replace(/\s+/g, " ").slice(0, 500);
           if (Array.isArray(res.sources) && res.sources.length) {
@@ -171,14 +194,18 @@ async function prepareChat(context, req, emit) {
     } else {
       /* конкретная модель: прежний поисковый конвейер без инструментов */
       say({ type: "activity", id: "search", kind: "search", status: "running" });
-      plan = await planSearch(effectiveMessages, today, function (system, text) { return askFast(env, waitUntil, system, text); });
+      plan = await planSearch(effectiveMessages, today, function (system, text) { return askFast(env, waitUntil, system, text); }, deep);
       ms.plan = Date.now() - t0;
       if (plan.kind !== "none") {
         say({ type: "stage", stage: "searching" });
         found = await research(plan, today, function (item) {
           say({ type: "activity", id: "fetches", kind: "fetch", status: "running", item: item });
-        });
+        }, deep);
         say({ type: "stage", stage: "searched", sources: found.sources.length });
+        if (found.images && found.images.length) {
+          const isRuD = /[а-яё]/i.test(question);
+          say({ type: "activity", id: "images", kind: "images", status: "done", label: isRuD ? "Нашёл изображения" : "Found images", sources: found.sources, images: found.images });
+        }
         say({ type: "activity", id: "search", kind: "search", status: "done", planKind: plan.kind, sources: found.sources });
       } else {
         say({ type: "activity", id: "search", kind: "search", status: "done", planKind: "none", sources: [] });
@@ -195,6 +222,8 @@ async function prepareChat(context, req, emit) {
   } else if (plan.kind !== "none") {
     rules.push("Свежие данные найти не удалось. Честно скажи об этом и не выдавай предположения за актуальные факты.");
   }
+  if (found.images && found.images.length) rules.push("В приложенных данных есть найденные изображения: когда это уместно, вставляй их прямо в ответ markdown-картинкой ![короткая подпись](прямая ссылка на изображение) — ссылку бери только из данных выше, подпись не выдумывай.");
+  if (deep) rules.push("Режим глубокого исследования: дай развёрнутый и хорошо структурированный ответ — по разделам, с ключевыми фактами, цифрами и выводами; противоречия и неопределённости называй честно, а не сглаживай. Источники отмечай номером [n] у фактов, как обычно; отдельный список ссылок внизу не делай.");
   if (!found.context) rules.push("Не придумывай факты, цифры и ссылки. Если чего-то не знаешь или не уверен — скажи прямо и предложи, как проверить.");
   let temperature = parseFloat(req.temperature);
   temperature = isNaN(temperature) ? 0.7 : Math.min(1.2, Math.max(0, temperature));
