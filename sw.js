@@ -1,12 +1,12 @@
 const CACHE_PREFIX = "yama-pwa-";
-const CACHE = "yama-pwa-v105";
+const CACHE = "yama-pwa-v106";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./css/markdown.css?v=105",
-  "./js/api.js?v=105",
-  "./js/markdown.js?v=105",
+  "./css/markdown.css?v=106",
+  "./js/api.js?v=106",
+  "./js/markdown.js?v=106",
   "./assets/logo-mark.png",
   "./assets/max-mark.svg",
   "./assets/max-mark.png",
@@ -38,35 +38,42 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
-  const path = new URL(req.url).pathname;
+  const url = new URL(req.url);
+  const path = url.pathname;
   /* sw.js и version.json — всегда мимо Cache Storage: проверка обновлений иначе видит кэш
      и может вечно «не находить» новую сборку (залипание на старой версии, напр. 1.8.0) */
   if (path.endsWith("/sw.js") || path.endsWith("/version.json")) return;
+  /* чужие origin (API основного адреса с зеркала) SW не перехватывает вообще:
+     браузерный CORS-fetch надёжнее, чем fetch(req) внутри SW (на зеркале из-за перехвата
+     ломалась загрузка лимитов) */
+  if (url.origin !== self.location.origin) return;
 
   event.respondWith(
     (async () => {
-      const cache = await caches.open(CACHE);
+      let fresh = null;
       try {
-        let fresh;
-        try {
-          /* навигацию берём из сети мимо HTTP-кэша: GitHub Pages держит HTML до 10 мин, iOS может дольше */
-          fresh = await fetch(req.mode === "navigate" ? new Request(req.url, { cache: "no-store" }) : req);
-        } catch (e) {
-          fresh = await fetch(req);
-        }
-        if (fresh.ok && !path.includes("/api/") && new URL(req.url).origin === self.location.origin) {
-          cache.put(req, fresh.clone());
+        /* навигацию берём из сети мимо HTTP-кэша: GitHub Pages держит HTML до 10 мин, iOS может дольше */
+        fresh = await fetch(req.mode === "navigate" ? new Request(req.url, { cache: "no-store" }) : req);
+      } catch (e) {
+        try { fresh = await fetch(req); } catch (e2) { fresh = null; }
+      }
+      if (fresh) {
+        if (fresh.ok && !path.includes("/api/")) {
+          caches.open(CACHE).then(function (c) { return c.put(req, fresh.clone()); }).catch(function () {});
         }
         return fresh;
-      } catch (e) {
+      }
+      /* сеть недоступна: кэш — только запасной вариант, его сбой не должен ронять ответ */
+      try {
+        const cache = await caches.open(CACHE);
         const cached = await cache.match(req, { ignoreSearch: true });
         if (cached) return cached;
         if (req.mode === "navigate") {
           const shell = await cache.match("./index.html");
           if (shell) return shell;
         }
-        throw e;
-      }
+      } catch (e) { /* нет кэша — ниже честная ошибка сети */ }
+      throw new Error("network unavailable");
     })()
   );
 });
