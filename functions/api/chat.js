@@ -7,7 +7,8 @@ import { json, preflight, CORS } from "../../server/http.js";
 import { pool, KEY_ENV } from "../../server/providers.js";
 import { vaultCounts, VAULT_IMAGE_LIMIT } from "../../server/vault.js";
 import { taskTier, runAgent, runModel, runAgentStream, runModelStream, askFast } from "../../server/agent.js";
-import { planSearch, research, linkSources } from "../../server/search.js";
+import { planSearch, planTools, research, linkSources } from "../../server/search.js";
+import { runTool, TOOL_FEED } from "../../server/tools.js";
 import {
   validChatId, namespaceFromToken, ensureChatRow, countMessages, seedMessages,
   assembleContext, persistExchange, schedulePostProcessing,
@@ -114,18 +115,51 @@ async function prepareChat(context, req, emit) {
   let found = { context: "", sources: [] }, plan = { kind: "none" };
   if (!hasImages) {
     say({ type: "stage", stage: "planning_search" });
-    say({ type: "activity", id: "search", kind: "search", status: "running" });
-    plan = await planSearch(effectiveMessages, today, function (system, text) { return askFast(env, waitUntil, system, text); });
-    ms.plan = Date.now() - t0;
-    if (plan.kind !== "none") {
-      say({ type: "stage", stage: "searching" });
-      found = await research(plan, today, function (item) {
-        say({ type: "activity", id: "fetches", kind: "fetch", status: "running", item: item });
-      });
-      say({ type: "stage", stage: "searched", sources: found.sources.length });
-      say({ type: "activity", id: "search", kind: "search", status: "done", planKind: plan.kind, sources: found.sources });
+    if (!modelRef) {
+      /* Агент (Авто): локальные инструменты по плану быстрой модели, шаги — в ленту активности */
+      const steps = await planTools(effectiveMessages, today, function (system, text) { return askFast(env, waitUntil, system, text); });
+      const isRu = /[а-яё]/i.test(question);
+      if (steps.length) say({ type: "stage", stage: "searching" });
+      const toolStart = Date.now();
+      for (let ti = 0; ti < steps.length; ti++) {
+        if (Date.now() - toolStart > 45000) break;
+        const step = steps[ti];
+        const meta = TOOL_FEED[step.tool] || TOOL_FEED.calc;
+        const sid = "tool:" + ti + ":" + step.tool;
+        say({ type: "activity", id: sid, kind: meta.kind, status: "running", label: isRu ? meta.ru[0] : meta.en[0] });
+        const stepT0 = Date.now();
+        let res = null;
+        try {
+          res = await runTool(env, step.tool, step.args || {}, { offset: found.sources.length, query: question });
+        } catch (e) {
+          res = { context: "Инструмент не выполнился: " + (e && e.message ? e.message : "ошибка") };
+        }
+        res.durMs = Date.now() - stepT0;
+        if (Array.isArray(res.sources) && res.sources.length) found.sources = found.sources.concat(res.sources);
+        found.context = (found.context ? found.context + "\n\n" : "") + "[Инструмент " + step.tool + "]\n" + String(res.context || "");
+        let doneLabel = isRu ? meta.ru[1] : meta.en[1];
+        if (step.tool === "weather" && step.args && step.args.place) doneLabel += " · " + String(step.args.place);
+        if (step.tool === "create_file" && res.file) doneLabel += " · " + res.file.name;
+        say({ type: "activity", id: sid, kind: meta.kind, status: "done", label: doneLabel, durMs: res.durMs,
+          sources: res.sources, item: res.item, command: res.command, output: res.output, detail: res.detail, file: res.file });
+      }
+      if (steps.length) say({ type: "stage", stage: "searched", sources: found.sources.length });
+      plan = steps.length ? { kind: "web" } : { kind: "none" };
     } else {
-      say({ type: "activity", id: "search", kind: "search", status: "done", planKind: "none", sources: [] });
+      /* конкретная модель: прежний поисковый конвейер без инструментов */
+      say({ type: "activity", id: "search", kind: "search", status: "running" });
+      plan = await planSearch(effectiveMessages, today, function (system, text) { return askFast(env, waitUntil, system, text); });
+      ms.plan = Date.now() - t0;
+      if (plan.kind !== "none") {
+        say({ type: "stage", stage: "searching" });
+        found = await research(plan, today, function (item) {
+          say({ type: "activity", id: "fetches", kind: "fetch", status: "running", item: item });
+        });
+        say({ type: "stage", stage: "searched", sources: found.sources.length });
+        say({ type: "activity", id: "search", kind: "search", status: "done", planKind: plan.kind, sources: found.sources });
+      } else {
+        say({ type: "activity", id: "search", kind: "search", status: "done", planKind: "none", sources: [] });
+      }
     }
   }
 
@@ -134,7 +168,7 @@ async function prepareChat(context, req, emit) {
   if (!modelRef) rules.push("Ты — Yama. Никогда не называй себя ChatGPT, Gemini или другой моделью. Отвечай по сути, без повторов и вступлений: простой вопрос — коротко, сложный — структурированно и достаточно подробно.");
   rules.push("Оформляй ответ в Markdown, код — в блоках с указанием языка.");
   if (found.context) {
-    rules.push("После сообщения пользователя приложены данные из интернета, полученные только что. Они новее твоих знаний: при расхождении верь им. Называй конкретные цифры, имена и даты, источник отмечай только номером в скобках: [1]; сами адреса не пиши и отдельный список источников не делай. Новости давай списком: дата, суть, номер. Не говори, что у тебя нет доступа к интернету. Каждая цифра, дата, имя и название источника в ответе должны дословно присутствовать в этих данных; других источников не упоминай и ничего не додумывай. Если нужного в данных нет, скажи прямо. Если источники противоречат друг другу — приведи оба варианта с датами. Отвечай кратко и по делу.");
+    rules.push("После сообщения пользователя приложены результаты инструментов Агента и данные из интернета, полученные только что. Они новее твоих знаний: при расхождении верь им. Вывод калькулятора и выполнения кода — точный, приводи его как есть. Называй конкретные цифры, имена и даты, источник отмечай только номером в скобках: [1]; сами адреса не пиши и отдельный список источников не делай. Новости давай списком: дата, суть, номер. Не говори, что у тебя нет доступа к интернету. Каждая цифра, дата, имя и название источника в ответе должны дословно присутствовать в этих данных; других источников не упоминай и ничего не додумывай. Если нужного в данных нет, скажи прямо. Если источники противоречат друг другу — приведи оба варианта с датами. Отвечай кратко и по делу.");
   } else if (plan.kind !== "none") {
     rules.push("Свежие данные найти не удалось. Честно скажи об этом и не выдавай предположения за актуальные факты.");
   }

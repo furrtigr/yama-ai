@@ -45,6 +45,68 @@ export async function planSearch(messages, today, askFast) {
   return plan;
 }
 
+/* ---------- планировщик локальных инструментов Агента (build 109) ---------- */
+const TOOL_WHITELIST = ["web_search", "fetch_page", "weather", "fx_rates", "crypto_price", "news_feed", "calc", "translate", "run_code", "create_file"];
+const PLAN_TOOLS_SYSTEM = `Ты — планировщик инструментов ИИ-агента Yama. Реши, какие локальные инструменты нужны, чтобы точно выполнить запрос. Сам на запрос не отвечай.
+Верни только JSON одной строкой: {"steps":[{"tool":"web_search","args":{"queries":["..."]}}]} — или {"steps":[]}, если инструменты не нужны (обычное общение, код без запуска, неизменные знания).
+Инструменты и их аргументы:
+- web_search {queries:[1-2 строки]} — поиск в интернете ключевыми словами без вопросов; второй запрос на английском для мировых тем.
+- fetch_page {url} — открыть конкретную страницу; URL бери только из сообщения пользователя или истории чата.
+- weather {place} — погода в городе (именительный падеж).
+- fx_rates {currencies:["USD"], base:"BYN"} — курсы валют.
+- crypto_price {currencies:["bitcoin"]} — цена криптовалюты сейчас.
+- news_feed {queries:[тема]} — свежие новости по теме.
+- calc {expression:"2*(3+sqrt(16))"} — точная арифметика; выражение текстом: + - * / % ^ скобки, функции sqrt/abs/floor/ceil/round/min/max, числа pi и e.
+- translate {text, to:"en" или "ru"} — перевод короткого текста.
+- run_code {language:"python|javascript|bash|go|rust|ruby|php", code:"..."} — выполнить короткий самодостаточный код и показать вывод; код пиши сам, просто и без внешних сервисов.
+- create_file {name:"note.txt", content:"..."} — создать небольшой текстовый файл (до ~3000 символов) с полным готовым содержимым.
+Правила: максимум 5 шагов; только реально нужные инструменты; шаги выполняются по порядку; при сомнении между «ничего» и инструментом выбирай инструмент, только если ошибка без него обойдётся дороже. Местоимения и уточнения («а завтра?») относи к истории чата.`;
+
+export function parseSteps(text) {
+  const m = String(text || "").match(/\{[\s\S]*\}/);
+  if (!m) return null;
+  let obj = null;
+  try { obj = JSON.parse(m[0]); } catch (e) { return null; }
+  if (!obj || typeof obj !== "object") return null;
+  const steps = [], seen = {};
+  function push(tool, args) {
+    if (TOOL_WHITELIST.indexOf(tool) < 0 || steps.length >= 5) return;
+    const a = (args && typeof args === "object") ? args : {};
+    const key = tool + ":" + JSON.stringify(a);
+    if (seen[key]) return;
+    seen[key] = true;
+    steps.push({ tool: tool, args: a });
+  }
+  if (Array.isArray(obj.steps)) {
+    obj.steps.forEach(function (st) { if (st && typeof st === "object") push(String(st.tool || ""), st.args || {}); });
+    return steps;
+  }
+  const kind = String(obj.kind || "none");
+  if (kind === "web") push("web_search", { queries: obj.queries || [] });
+  else if (kind === "news") push("news_feed", { queries: obj.queries && obj.queries.length ? obj.queries : ["главные новости"] });
+  else if (kind === "weather") push("weather", { place: obj.place || "" });
+  else if (kind === "fx") push("fx_rates", { currencies: obj.currencies || ["USD"], base: obj.base || "BYN" });
+  else if (kind === "crypto") push("crypto_price", { currencies: obj.currencies || ["bitcoin"] });
+  return steps;
+}
+
+export async function planTools(messages, today, askFast) {
+  const text = String(messages[messages.length - 1].content || "");
+  const question = text.split("[Материалы от пользователя]")[0].trim();
+  if (!question || SMALL_TALK.test(question)) return [];
+  const short = question.length > 900 ? question.slice(0, 600) + " … " + question.slice(-250) : question;
+  const history = messages.slice(-5, -1).map(function (m) { return (m.role === "assistant" ? "Ассистент: " : "Пользователь: ") + String(m.content || "").slice(0, 250); }).join("\n");
+  let steps = null;
+  try {
+    steps = parseSteps(await askFast(PLAN_TOOLS_SYSTEM + "\nСегодня " + today + ".", (history ? "Раньше в чате:\n" + history + "\n\n" : "") + "Запрос: " + short));
+  } catch (e) { /* ниже — запасной план по старым правилам */ }
+  if (!steps) {
+    const p = FRESH.test(question) ? { kind: "web", queries: [question.slice(0, 150)] } : { kind: "none" };
+    steps = parseSteps(JSON.stringify(p));
+  }
+  return steps || [];
+}
+
 async function getJson(url) {
   const t = withTimeout(6000);
   try {
@@ -55,7 +117,7 @@ async function getJson(url) {
 
 const WMO = { 0: "ясно", 1: "почти ясно", 2: "переменная облачность", 3: "пасмурно", 45: "туман", 48: "туман с изморозью", 51: "слабая морось", 53: "морось", 55: "сильная морось", 56: "ледяная морось", 57: "ледяная морось", 61: "небольшой дождь", 63: "дождь", 65: "сильный дождь", 66: "ледяной дождь", 67: "ледяной дождь", 71: "небольшой снег", 73: "снег", 75: "сильный снег", 77: "снежная крупа", 80: "ливни", 81: "ливни", 82: "сильные ливни", 85: "снегопад", 86: "сильный снегопад", 95: "гроза", 96: "гроза с градом", 99: "гроза с градом" };
 
-async function weather(place) {
+export async function weather(place) {
   if (!place) return null;
   const geo = await getJson("https://geocoding-api.open-meteo.com/v1/search?count=1&language=ru&name=" + encodeURIComponent(place));
   const g = geo && geo.results && geo.results[0];
@@ -70,7 +132,7 @@ async function weather(place) {
   return { title: "Open-Meteo: погода, " + g.name, url: "https://open-meteo.com/", text: lines.join("\n") };
 }
 
-async function rates(currencies, base) {
+export async function rates(currencies, base) {
   const list = (Array.isArray(currencies) ? currencies : []).map(function (c) { return String(c).toUpperCase(); }).filter(function (c) { return /^[A-Z]{3}$/.test(c); }).slice(0, 5);
   base = /^[A-Z]{3}$/.test(String(base || "").toUpperCase()) ? String(base).toUpperCase() : "RUB";
   const want = list.filter(function (c) { return c !== base; });
@@ -96,7 +158,7 @@ async function rates(currencies, base) {
   return (await Promise.all(jobs)).filter(Boolean);
 }
 
-async function crypto(ids) {
+export async function crypto(ids) {
   const list = (Array.isArray(ids) ? ids : []).map(function (x) { return String(x).toLowerCase(); }).filter(function (x) { return /^[a-z0-9-]{2,40}$/.test(x); }).slice(0, 5);
   if (!list.length) return null;
   const d = await getJson("https://api.coingecko.com/api/v3/simple/price?include_24hr_change=true&vs_currencies=usd,eur,rub&ids=" + list.join(","));
@@ -125,7 +187,7 @@ export function pickText(html, query, limit) {
     .sort(function (a, b) { return a.i - b.i; }).map(function (b) { return b.text; }).join("\n").slice(0, limit);
 }
 
-async function readPage(url, query) {
+export async function readPage(url, query) {
   const t = withTimeout(5000);
   try {
     const r = await fetch(url, { headers: { "User-Agent": UA, "Accept-Language": "ru,en;q=0.8", "Accept": "text/html" }, signal: t.signal });
@@ -140,7 +202,7 @@ async function readPage(url, query) {
   } catch (e) { return ""; } finally { t.done(); }
 }
 
-async function web(queries, onFetch) {
+export async function web(queries, onFetch) {
   const lists = await Promise.all(queries.map(searchWeb));
   const found = [], hosts = {};
   for (let i = 0; i < 6; i++) lists.forEach(function (list) {
@@ -180,7 +242,7 @@ async function newsFeed(query) {
   }
   return [];
 }
-async function news(queries) {
+export async function news(queries) {
   const all = (await Promise.all(queries.map(newsFeed))).reduce(function (a, b) { return a.concat(b); }, []);
   return all.filter(function (x, i) { return all.findIndex(function (y) { return y.title === x.title; }) === i; })
     .sort(function (a, b) { return b.at - a.at; }).slice(0, 9)

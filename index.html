@@ -233,6 +233,10 @@
     .run-detail code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:rgba(var(--wh),.06);padding:2px 6px;border-radius:6px;word-break:break-all}
     .run-detail pre{white-space:pre-wrap;word-break:break-word;margin:0;font:inherit;color:var(--muted-2)}
     .run-detail-head{color:var(--muted-2);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+    .file-card{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border:1px solid rgba(var(--wh),.12);border-radius:12px;background:rgba(var(--wh),.04)}
+    .file-card-name{flex:1;font-size:13.5px;font-weight:600;word-break:break-all}
+    .file-card-dl{color:var(--accent);text-decoration:none;font-weight:700;font-size:13px;white-space:nowrap}
+    .file-card-dl:hover{text-decoration:underline}
     @keyframes spin{to{transform:rotate(360deg)}}
     .typing{display:none;gap:4px;padding:8px 2px 0}
     .typing.on{display:flex}
@@ -1912,7 +1916,7 @@
     }
     @media (prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
-<link rel="stylesheet" href="css/markdown.css?v=108">
+<link rel="stylesheet" href="css/markdown.css?v=109">
 </head>
 <body>
 <div class="app" id="app">
@@ -2295,7 +2299,7 @@
   <aside class="drawer" id="drawer" aria-label="Меню">
     <div class="drawer-head">
       <span class="logo-mark logo-sm" aria-hidden="true"></span>
-      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.9.6 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
+      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.9.7 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
       <button class="drawer-close" id="drawerClose" type="button" aria-label="Закрыть меню">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/><path d="m6.2 10.2 1.6 1.8-1.6 1.8"/></svg>
       </button>
@@ -2665,8 +2669,8 @@
   <button type="button" id="undoBtn" data-i18n="undo.btn">Отменить</button>
 </div>
 
-<script src="js/api.js?v=108"></script>
-<script src="js/markdown.js?v=108"></script>
+<script src="js/api.js?v=109"></script>
+<script src="js/markdown.js?v=109"></script>
 <script>
 (function(){
   "use strict";
@@ -3093,8 +3097,16 @@
     search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.5-4.5"/></svg>',
     fetch: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 3.9 5.8 3.9 9S14.6 18.3 12 21c-2.6-2.7-3.9-5.8-3.9-9S9.4 5.7 12 3Z"/></svg>',
     explored: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9 13h6M9 17h6"/></svg>',
-    bash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M12 15h5"/></svg>'
+    bash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M12 15h5"/></svg>',
+    weather: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.6 15.5a4.3 4.3 0 0 0 .5-8.53A6 6 0 0 0 6.4 8.5 4.1 4.1 0 0 0 7 15.5z"/><path d="M9 19v1.8M12.2 19v1.8M15.4 19v1.8"/></svg>',
+    fx: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="7" width="18" height="10" rx="2"/><circle cx="12" cy="12" r="2.7"/><path d="M6.3 10.2h.01M17.7 13.8h.01" stroke-width="2.8"/></svg>',
+    crypto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><path d="M10 6.8v10.4M13.4 6.8v10.4M10 9.4h3.1a1.95 1.95 0 0 1 0 3.9H10m0 1.3h3.7a1.95 1.95 0 0 1 0 3.9H10"/></svg>',
+    news: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 8.5h3V17a2 2 0 0 1-2 2"/><path d="M7.2 8.5h6.6M7.2 12h6.6M7.2 15.5h4.4"/></svg>',
+    calc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 7h7"/><path d="M8.7 11h.01M12 11h.01M15.3 11h.01M8.7 14.6h.01M12 14.6h.01M15.3 14.6h.01M8.7 18.2h.01M12 18.2h.01M15.3 18.2h.01" stroke-width="3"/></svg>',
+    translate: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6h9.5M8.2 3.8V6c0 3.4-2.1 6.5-4.9 8.1M5.8 9.6c1.3 2.3 3.5 4.1 6 5"/><path d="M13.2 20.2 17.8 11l4.6 9.2M14.9 16.8h5.8"/></svg>',
+    file: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 13h5M10 17h5"/></svg>'
   };
+  function yamaFileUrl(id){ var pp = "/api/file?id=" + encodeURIComponent(id); return (window.YamaApi && YamaApi.url) ? YamaApi.url(pp) : pp; }
   var RUN_CHECK = '<svg class="run-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
   function fmtRunDur(ms){
     var sec = Math.max(1, Math.round((Number(ms) || 0) / 1000));
@@ -3128,6 +3140,9 @@
       if (r.output) o.output = String(r.output).slice(0, 800);
       if (r.label) o.label = String(r.label).slice(0, 120);
       if (Array.isArray(r.items)) o.items = r.items.slice(0, 8).map(function(x){ return String(x).slice(0, 120); });
+      if (Array.isArray(r.detail)) o.detail = r.detail.slice(0, 4).map(function(x){ return String(x).slice(0, 400); });
+      if (r.item && r.item.url) o.item = { title: String(r.item.title || "").slice(0, 160), url: String(r.item.url).slice(0, 500) };
+      if (r.file && r.file.id) o.file = { id: String(r.file.id).slice(0, 64), name: String(r.file.name || "file.txt").slice(0, 120), size: Number(r.file.size) || 0 };
       if (Array.isArray(r.sources)) o.sources = r.sources.slice(0, 9).map(function(x){ return { title: String(x && x.title || "").slice(0, 160), url: String(x && x.url || "").slice(0, 500) }; });
       return o;
     });
@@ -3144,7 +3159,7 @@
     else if (r.kind === "fetch") txt = t("act.fetchDone") + (r.host ? " · " + r.host : "");
     else if (r.kind === "explored") txt = t("act.exploreDone");
     else if (r.kind === "bash") txt = t("act.bashDone") + (r.durMs ? " · " + fmtRunDur(r.durMs) : "");
-    else txt = r.label || t("act.toolDone");
+    else txt = (r.label || t("act.toolDone")) + (r.durMs ? " · " + fmtRunDur(r.durMs) : "");
     lab.textContent = txt;
     var st = document.createElement("span"); st.className = "run-status"; st.innerHTML = RUN_CHECK;
     var det = document.createElement("div"); det.className = "run-detail"; det.hidden = true;
@@ -3161,8 +3176,17 @@
     }
     if (r.kind === "fetch"){ var a2 = link(r.url, r.title || r.host); if (a2) det.appendChild(a2); }
     if (r.kind === "explored" && r.items) r.items.forEach(function(nm){ var sp = document.createElement("span"); sp.textContent = nm; det.appendChild(sp); });
-    if ((r.kind === "bash" || r.kind === "tool") && r.command){ var cd = document.createElement("code"); cd.textContent = r.command; det.appendChild(cd); }
-    if ((r.kind === "bash" || r.kind === "tool") && r.output){ var op = document.createElement("pre"); op.textContent = r.output; det.appendChild(op); }
+    if (r.command){ var cd = document.createElement("code"); cd.textContent = r.command; det.appendChild(cd); }
+    if (r.output){ var op = document.createElement("pre"); op.textContent = r.output; det.appendChild(op); }
+    if (r.detail) r.detail.forEach(function(x){ var sp = document.createElement("span"); sp.textContent = x; det.appendChild(sp); });
+    if (r.sources && r.kind !== "search"){
+      var sHead3 = document.createElement("span"); sHead3.className = "run-detail-head";
+      sHead3.textContent = t("act.sources") + (r.sources.length ? " · " + r.sources.length : "");
+      det.appendChild(sHead3);
+      r.sources.forEach(function(src){ var aS2 = link(src.url, src.title); if (aS2) det.appendChild(aS2); });
+    }
+    if (r.item && r.item.url){ var a3 = link(r.item.url, r.item.title || r.item.url); if (a3) det.appendChild(a3); }
+    if (r.file && r.file.id){ var aF3 = link(yamaFileUrl(r.file.id), t("act.download") + " · " + (r.file.name || "file.txt")); if (aF3) det.appendChild(aF3); }
     lab.addEventListener("click", function(){ if (det.hasChildNodes()) det.hidden = !det.hidden; });
     row.appendChild(lab); row.appendChild(st); row.appendChild(det);
     return row;
@@ -3186,6 +3210,15 @@
     });
     box.appendChild(head); box.appendChild(body);
     (run.rows || []).forEach(function(r){ box.appendChild(buildRunRowStatic(r)); });
+    (run.rows || []).forEach(function(r){
+      if (!r.file || !r.file.id) return;
+      var card = document.createElement("div"); card.className = "file-card";
+      var nm = document.createElement("span"); nm.className = "file-card-name"; nm.textContent = r.file.name || "file.txt";
+      var dl = document.createElement("a"); dl.className = "file-card-dl"; dl.href = yamaFileUrl(r.file.id);
+      dl.textContent = t("act.download");
+      card.appendChild(nm); card.appendChild(dl);
+      box.appendChild(card);
+    });
     return box;
   }
   function addMsg(role, text, tag, attList, fail, runData){
@@ -5266,19 +5299,35 @@
           }
           return;
         }
-        /* будущие инструменты песочницы: bash / run / command / tool */
+        /* локальные инструменты Агента и будущие действия: bash / run / command / tool и специальные kind */
         var tid = obj.id || (kind + ":" + Date.now());
-        var recT = actRow("bash", tid);
+        var recT = actRow(kind, tid);
         var isBash = kind === "bash" || kind === "run" || kind === "command";
         var baseLabel = obj.label || (isBash ? (status === "done" ? t("act.bashDone") : t("act.bashRun")) : (status === "done" ? t("act.toolDone") : t("act.toolRun")));
         if (status === "done"){
           setRowDone(recT, baseLabel + (obj.durMs ? " · " + fmtRunDur(obj.durMs) : ""));
-          if (obj.command || obj.output){
-            recT.detail.innerHTML = "";
-            if (obj.command){ var cd = document.createElement("code"); cd.textContent = obj.command; recT.detail.appendChild(cd); }
-            if (obj.output){ var op = document.createElement("pre"); op.textContent = String(obj.output).slice(0, 800); recT.detail.appendChild(op); }
+          recT.detail.innerHTML = "";
+          var srcsT = Array.isArray(obj.sources) ? obj.sources : [];
+          if (srcsT.length){
+            var tHead = document.createElement("span"); tHead.className = "run-detail-head";
+            tHead.textContent = t("act.sources") + " · " + srcsT.length;
+            recT.detail.appendChild(tHead);
+            srcsT.forEach(function(src){ var aT = httpLink(src.url, src.title || src.url); if (aT) recT.detail.appendChild(aT); });
           }
-          logRow(tid, { kind: isBash ? "bash" : "tool", label: obj.label || "", command: obj.command || "", output: obj.output || "", durMs: obj.durMs || 0 });
+          if (obj.item && obj.item.url){ var aI = httpLink(obj.item.url, obj.item.title || hostOf(obj.item.url)); if (aI) recT.detail.appendChild(aI); }
+          if (Array.isArray(obj.detail)) obj.detail.forEach(function(x){ var spT = document.createElement("span"); spT.textContent = String(x); recT.detail.appendChild(spT); });
+          if (obj.command){ var cd = document.createElement("code"); cd.textContent = obj.command; recT.detail.appendChild(cd); }
+          if (obj.output){ var op = document.createElement("pre"); op.textContent = String(obj.output).slice(0, 800); recT.detail.appendChild(op); }
+          if (obj.file && obj.file.id){
+            var aFd = document.createElement("a"); aFd.href = yamaFileUrl(obj.file.id);
+            aFd.textContent = t("act.download") + " · " + (obj.file.name || "file.txt");
+            recT.detail.appendChild(aFd);
+          }
+          logRow(tid, { kind: kind, label: obj.label || "", durMs: obj.durMs || 0, command: obj.command || "", output: obj.output || "",
+            sources: srcsT.map(function(x){ return { title: x.title || "", url: x.url || "" }; }),
+            item: (obj.item && obj.item.url) ? { title: obj.item.title || "", url: obj.item.url } : null,
+            detail: Array.isArray(obj.detail) ? obj.detail.slice(0, 4) : null,
+            file: (obj.file && obj.file.id) ? { id: obj.file.id, name: obj.file.name || "", size: obj.file.size || 0 } : null });
         } else setRowRun(recT, baseLabel);
       },
       onDelta: function(delta, acc){
@@ -6022,6 +6071,7 @@
       "act.toolRun": "Выполняет действие",
       "act.toolDone": "Выполнил действие",
       "act.noSources": "Страницы не открылись — ответ по выдержкам поиска",
+      "act.download": "Скачать файл",
       "act.sources": "Источники",
       "stage.plan": "Планирую поиск",
       "stage.search": "Ищу в интернете",
@@ -6271,6 +6321,7 @@
       "act.toolRun": "Running tool",
       "act.toolDone": "Ran tool",
       "act.noSources": "Pages didn't open — answer from search snippets",
+      "act.download": "Download file",
       "act.sources": "Sources",
       "stage.plan": "Planning the search",
       "stage.search": "Searching the web",
@@ -6811,9 +6862,13 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.9.6 Beta";
+  var YAMA_VERSION = "v1.9.7 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.9.7 Beta", date: "01.01.2027",
+    ru: {"changed": ["Агент в режиме «Авто» получил локальные инструменты: сам выбирает до пяти шагов под задачу — поиск и открытие страниц, погоду, курсы валют и криптовалюты, новости, точные вычисления, перевод, запуск кода с показом вывода и создание файлов для скачивания; каждый шаг виден в ленте активности со своей иконкой, длительностью и деталями"], "new": [], "fix": [], "removed": []},
+    en: {"changed": ["In Auto mode the Agent gained local tools: it picks up to five steps per task — web search and page reading, weather, exchange and crypto rates, news, exact calculations, translation, running code with visible output, and creating downloadable files; every step appears in the activity feed with its own icon, duration and details"], "new": [], "fix": [], "removed": []}
+  }, {
     version: "v1.9.6 Beta", date: "01.01.2027",
     ru: {"changed": ["Улучшены все промты Агента и серверных помощников (память, поиск, сводки и факты): ответы точнее, без воды, выдумок и лишних вступлений, имя и сведения о тебе используются естественно"], "new": [], "fix": ["Подняты потолки контекста и ответов везде, где позволяли бесплатные лимиты провайдеров: окно переписки, серверная память, данные поиска, файлы и длина вывода моделей выросли в разы"], "removed": []},
     en: {"changed": ["All Agent and server-helper prompts improved (memory, search, summaries and facts): sharper answers, no filler or made-up facts, your name and info used naturally"], "new": [], "fix": ["Context and output ceilings raised everywhere free provider limits allow: conversation window, server memory, search data, files and model output length"], "removed": []}
@@ -8564,8 +8619,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v108";
-  var YAMA_BUILD_NUM = 108; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v109";
+  var YAMA_BUILD_NUM = 109; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
