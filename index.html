@@ -483,12 +483,11 @@
     .ms-company-head.open{background:var(--tile-2);border-color:var(--line-2)}
     .ms-company-name{flex:1;min-width:0;font-size:14.5px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .ms-company-count{font-size:11px;font-weight:700;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:2px 7px;flex:none}
-    .ms-company-chev{display:inline-flex;color:var(--muted);flex:none;transition:transform .18s ease}
+    .ms-company-chev{display:inline-flex;color:var(--muted);flex:none;transition:transform .32s cubic-bezier(.32,.72,.24,1)}
     .ms-company-chev svg{width:17px;height:17px}
     .ms-company-head.open .ms-company-chev{transform:rotate(180deg)}
-    .ms-company-body{padding:2px 0 4px 8px;animation:msCompanyIn .18s ease-out both}
-    @keyframes msCompanyIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
-    @media (prefers-reduced-motion: reduce){.ms-company-body{animation:none!important}}
+    .ms-company-body{padding:2px 0 4px 8px;overflow:hidden}
+    .ms-company-body.animating{will-change:height,opacity}
     .model-agent{color:var(--muted);font-size:12.5px;flex:none}
     .model-caps{display:flex;gap:8px;color:var(--muted-2);flex:none}
     .model-cap{display:inline-flex}
@@ -3480,6 +3479,8 @@
   }
   var MODEL_COMPANY_NAMES = { anthropic: "Anthropic", openai: "OpenAI", google: "Google", meta: "Meta", kimi: "Kimi", moonshot: "Moonshot", qwen: "Qwen", zhipu: "Zhipu · GLM", minimax: "MiniMax", deepseek: "DeepSeek", mistralai: "Mistral", mistral: "Mistral", nvidia: "NVIDIA", xai: "xAI", tencent: "Tencent", thinkingmachines: "Thinking Machines", groq: "Groq", pollinations: "Pollinations", openrouter: "OpenRouter", cfai: "Cloudflare Workers AI", cloudflare: "Cloudflare", bfl: "Black Forest Labs", microsoft: "Microsoft", tongyi: "Tongyi", openmoss: "OpenMoss", respan: "Respan", prime: "Prime Intellect", particle: "Particle AI", recursive: "Recursive", liquid: "Liquid AI", scaledown: "ScaleDown" };
   var modelCompanyOpen = null;
+  var companyAnimToken = 0;
+  var companyAnimTarget = null;
   function modelCompanyKey(m){
     return (m && (m.ico || m.prov)) || modelRouteProvider(m) || "other";
   }
@@ -3744,6 +3745,76 @@
       }, 200);
     }
   }
+  function companyHeadEl(key){
+    var heads = document.querySelectorAll("[data-company]");
+    for (var i = 0; i < heads.length; i++) if (heads[i].getAttribute("data-company") === key) return heads[i];
+    return null;
+  }
+  function setCompanyHeadState(key, open){
+    if (!key) return;
+    var head = companyHeadEl(key);
+    if (!head) return;
+    head.classList.toggle("open", !!open);
+    head.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+  function animateCompanyHeight(body, toOpen, done){
+    if (!body) { if (done) done(); return; }
+    var reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    if (reduce || !body.animate) { if (done) done(); return; }
+    var fullH = body.scrollHeight;
+    body.classList.add("animating");
+    var anim = body.animate([
+      { height: (toOpen ? 0 : fullH) + "px", opacity: toOpen ? 0 : 1 },
+      { height: (toOpen ? fullH : 0) + "px", opacity: toOpen ? 1 : 0 }
+    ], { duration: toOpen ? 340 : 260, delay: toOpen ? 40 : 0, easing: "cubic-bezier(.32,.72,.24,1)", fill: "both" });
+    var finished = false;
+    function finish(){
+      if (finished) return;
+      finished = true;
+      body.classList.remove("animating");
+      body.style.height = "";
+      body.style.opacity = "";
+      if (done) done();
+    }
+    if (anim && anim.finished && anim.finished.then) anim.finished.then(finish).catch(finish);
+    setTimeout(finish, toOpen ? 460 : 360);
+  }
+  function commitCompanyOpen(targetOpen, token){
+    if (token !== companyAnimToken) return;
+    if (modelTab === "image" || modelFilter !== "all") return;
+    var searchInput = document.getElementById("modelSearch");
+    if (searchInput && searchInput.value) return;
+    modelCompanyOpen = targetOpen;
+    companyAnimTarget = null;
+    renderModelRows(false);
+    if (token !== companyAnimToken || !targetOpen) return;
+    var wrap = document.getElementById("modelRows");
+    var newBody = wrap ? wrap.querySelector(".ms-company-body") : null;
+    if (!newBody) return;
+    newBody.style.height = "0px";
+    newBody.style.opacity = "0";
+    void newBody.offsetHeight;
+    requestAnimationFrame(function(){
+      if (token !== companyAnimToken) return;
+      animateCompanyHeight(newBody, true, null);
+    });
+  }
+  function toggleCompanyAnimated(key){
+    var base = companyAnimTarget != null ? companyAnimTarget : modelCompanyOpen;
+    var targetOpen = base === key ? "" : key;
+    var token = ++companyAnimToken;
+    companyAnimTarget = targetOpen;
+    var wrap = document.getElementById("modelRows");
+    var currentBody = wrap ? wrap.querySelector(".ms-company-body") : null;
+    var currentKey = base;
+    if (currentKey) setCompanyHeadState(currentKey, false);
+    if (targetOpen) setCompanyHeadState(targetOpen, true);
+    if (currentBody && currentKey && currentKey !== targetOpen) {
+      animateCompanyHeight(currentBody, false, function(){ setTimeout(function(){ commitCompanyOpen(targetOpen, token); }, 30); });
+    } else {
+      setTimeout(function(){ commitCompanyOpen(targetOpen, token); }, 40);
+    }
+  }
   function initModelPicker(){
     paintModelBtn();
     syncModelTabs();
@@ -3753,8 +3824,7 @@
       var companyHead = e.target && e.target.closest ? e.target.closest("[data-company]") : null;
       if (companyHead && rowsWrapInit.contains(companyHead)) {
         var companyKey = companyHead.getAttribute("data-company");
-        modelCompanyOpen = modelCompanyOpen === companyKey ? "" : companyKey;
-        renderModelRows(false);
+        toggleCompanyAnimated(companyKey);
         return;
       }
       var row = e.target && e.target.closest ? e.target.closest("[data-model-id]") : null;
@@ -7309,8 +7379,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v93";
-  var YAMA_BUILD_NUM = 93; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v94";
+  var YAMA_BUILD_NUM = 94; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
