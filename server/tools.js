@@ -6,8 +6,9 @@ import { searchImages, stripTags, stems } from "./search-engines.js";
 import { UA } from "./providers.js";
 
 import { EXTRA, runExtra } from "./tools-extra.js";
+import { CODE_SKILLS, CODE_SKILLS_BY_NAME, runCodeSkill } from "./code-skills.js";
 export const TOOL_NAMES = ["web_search", "open_url", "read_webpage", "url_analyzer", "site_search", "video_search", "fact_checker", "source_finder", "website_metadata", "link_extractor", "page_screenshot", "website_monitor", "domain_lookup", "web_translate", "web_compare", "browser_navigate", "weather", "fx_rates", "crypto_price", "news_feed", "deep_search", "image_search", "reverse_image", "calc", "translate", "run_code", "create_file"];
-TOOL_NAMES.push(...Object.keys(EXTRA));
+TOOL_NAMES.push(...Object.keys(EXTRA), ...CODE_SKILLS.map(function (s) { return s.name; }));
 export function isToolName(n) { return TOOL_NAMES.indexOf(n) >= 0; }
 
 // Как инструмент выглядит в ленте активности: kind (иконка/ветка клиента) и подписи RU/EN.
@@ -975,10 +976,19 @@ async function exBrowserNavigate(args, ctx) {
 
 /* ---------- диспетчер ---------- */
 for (const [n, t] of Object.entries(EXTRA)) TOOL_FEED[n] = { kind: "analyze", ru: [t[0], t[0]], en: [n, n] };
+for (const sk of CODE_SKILLS) TOOL_FEED[sk.name] = {
+  kind: (sk.runner || sk.name === "api_tester") ? "bash" : "analyze",
+  ru: [sk.ru, sk.ru], en: [sk.en, sk.en],
+};
 
 export async function runTool(env, name, args, ctx) {
   const a = args || {};
   if (Object.hasOwn(EXTRA, name)) return runExtra(name, a);
+  if (Object.hasOwn(CODE_SKILLS_BY_NAME, name)) {
+    const sk = CODE_SKILLS_BY_NAME[name];
+    if (sk.runner) return exRunCode({ language: sk.runner, code: a.code ?? a.source ?? "" });
+    return runCodeSkill(env, name, a);
+  }
   switch (name) {
     case "web_search": return exWebSearch(a, ctx);
     case "fetch_page": case "open_url": case "read_webpage": return exFetch(a, ctx);

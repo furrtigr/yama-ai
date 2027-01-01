@@ -1,4 +1,5 @@
 import { EXTRA, EXTRA_DOC } from "./tools-extra.js";
+import { CODE_SKILLS, CODE_SKILLS_DOC } from "./code-skills.js";
 // Поиск Yama: план → данные → чтение страниц.
 // 1) быстрая модель решает, нужны ли свежие данные, и формулирует запросы;
 // 2) погода и курсы берутся из открытых API, остальное — из веба;
@@ -50,7 +51,7 @@ export async function planSearch(messages, today, askFast, deep) {
 }
 
 /* ---------- планировщик локальных инструментов Агента (build 109) ---------- */
-const TOOL_WHITELIST = ["web_search", "open_url", "read_webpage", "url_analyzer", "weather", "fx_rates", "crypto_price", "news_feed", "deep_search", "image_search", "reverse_image", "site_search", "video_search", "fact_checker", "source_finder", "website_metadata", "link_extractor", "page_screenshot", "website_monitor", "domain_lookup", "web_translate", "web_compare", "browser_navigate", "calc", "translate", "run_code", "create_file", ...Object.keys(EXTRA)];
+const TOOL_WHITELIST = ["web_search", "open_url", "read_webpage", "url_analyzer", "weather", "fx_rates", "crypto_price", "news_feed", "deep_search", "image_search", "reverse_image", "site_search", "video_search", "fact_checker", "source_finder", "website_metadata", "link_extractor", "page_screenshot", "website_monitor", "domain_lookup", "web_translate", "web_compare", "browser_navigate", "calc", "translate", "run_code", "create_file", ...Object.keys(EXTRA), ...CODE_SKILLS.filter(function(s){ return s.exec; }).map(function(s){ return s.name; })];
 const PLAN_TOOLS_SYSTEM = `Ты — планировщик умений (скиллов) ИИ-агента Yama и его «мыслящий» центр живого цикла: реши, какие локальные инструменты нужны, чтобы точно выполнить запрос. Сам на запрос не отвечай.
 Верни только JSON одной строкой: {"steps":[{"tool":"web_search","args":{"queries":["..."]}}]} — или {"steps":[]}, если инструменты не нужны (обычное общение, код без запуска, неизменные знания) либо данных уже хватает.
 Инструменты и их аргументы:
@@ -73,6 +74,7 @@ const PLAN_TOOLS_SYSTEM = `Ты — планировщик умений (ски�
 - fx_rates {currencies:["USD"], base:"BYN"} — курсы валют.
 - crypto_price {currencies:["bitcoin"]} — цена криптовалюты сейчас.
 ${EXTRA_DOC}
+${CODE_SKILLS_DOC}
 - news_feed {queries:[тема]} — свежие новости по теме.
 - deep_search {queries:[3-5 строк]} — глубокое исследование темы: широкий поиск по нескольким направлениям и чтение до 12 страниц. Для сложных вопросов «разбери», «сравни», «исследуй», когда одного поиска мало.
 - image_search {query:"..."} — найти изображения в интернете по описанию, когда просят показать/найти фото, картинку, как выглядит объект. query коротко, на языке запроса или английском.
@@ -81,6 +83,7 @@ ${EXTRA_DOC}
 - translate {text, to:"en" или "ru"} — перевод короткого текста.
 - run_code {language:"python|javascript|bash|go|rust|ruby|php", code:"..."} — выполнить короткий самодостаточный код и показать вывод; код пиши сам, просто и без внешних сервисов.
 - create_file {name:"note.txt", content:"..."} — создать небольшой текстовый файл (до ~3000 символов) с полным готовым содержимым.
+Кодовые умения выше вызывай только для детерминированной проверки или запуска (валидация JSON, тест regex, выполнение JS/Python, проверка HTTP API, форматирование JSON); написание, объяснение, отладка, рефакторинг, ревью и остальные кодовые задачи уже получают нужные правила в системном промпте — отдельный вызов для них не нужен.
 Локальные утилиты списка выше береги: не вызывай их «на всякий случай» и не более чем 1–2 за раунд, если пользователь прямо не попросил серию вычислений — простые подсчёты и преобразования финальная модель сделает сама в ответе.
 Живой цикл: тебя могут вызвать повторно после выполнения шагов — в сообщении будет блок «Уже выполнено» с краткими результатами. Тогда: если данных хватает для точного ответа — {"steps":[]}; если не хватает кусочка — только следующий шаг для него, не повторяя сделанное. Типичные цепочки: поиск → открыть страницу из выдачи; поиск цен → calc разницы/итога; код завершился ошибкой → исправленный код; нашёл дату/факт → уточняющий поиск. В одном раунде максимум 5 шагов, обычно хватает 1-3.
 Каждый шаг может иметь поле "label" — короткую подпись шага на языке запроса (3-6 слов), например {"tool":"web_search","args":{...},"label":"Поиск высоты башни"}: из них складывается план-чеклист для пользователя.

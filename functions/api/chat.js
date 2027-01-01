@@ -9,6 +9,7 @@ import { vaultCounts, VAULT_IMAGE_LIMIT } from "../../server/vault.js";
 import { taskTier, runAgent, runModel, runAgentStream, runModelStream, askFast } from "../../server/agent.js";
 import { planSearch, planTools, freshSteps, research, linkSources } from "../../server/search.js";
 import { runTool, TOOL_FEED } from "../../server/tools.js";
+import { codeSkillsFor } from "../../server/code-skills.js";
 import {
   validChatId, namespaceFromToken, ensureChatRow, countMessages, seedMessages,
   assembleContext, persistExchange, schedulePostProcessing,
@@ -81,6 +82,13 @@ async function prepareChat(context, req, emit) {
   const deep = !!(req && req.deep === true);
   const latest = messages[messages.length - 1];
   const question = latest.content;
+  const codeSkill = codeSkillsFor(question);
+  if (codeSkill && codeSkill.names.length) {
+    const isRuC = /[а-яё]/i.test(question);
+    say({ type: "activity", id: "code-skills", kind: "analyze", status: "done",
+      label: (isRuC ? "Применил кодовые умения" : "Applied code skills") + ": " + codeSkill.names.join(", "),
+      detail: codeSkill.names.map(function (n) { return "/" + n; }) });
+  }
   const hasImages = latest.images.length > 0;
   const attachNames = (Array.isArray(req.attachNames) ? req.attachNames : [])
     .filter(function (x) { return typeof x === "string" && x.trim(); })
@@ -265,6 +273,8 @@ async function prepareChat(context, req, emit) {
   if (found.images && found.images.length) rules.push("В приложенных данных есть найденные изображения: когда это уместно, вставляй их прямо в ответ markdown-картинкой ![короткая подпись](прямая ссылка на изображение) — ссылку бери только из данных выше, подпись не выдумывай.");
   if (deep) rules.push("Режим глубокого исследования: дай развёрнутый и хорошо структурированный ответ — по разделам, с ключевыми фактами, цифрами и выводами; противоречия и неопределённости называй честно, а не сглаживай. Источники отмечай номером [n] у фактов, как обычно; отдельный список ссылок внизу не делай.");
   if (!found.context) rules.push("Не придумывай факты, цифры и ссылки. Если чего-то не знаешь или не уверен — скажи прямо и предложи, как проверить.");
+  if (codeSkill) rules.push(codeSkill.prompt);
+  if (found.context.indexOf("[Правила умения") >= 0) rules.push("Блоки [Правила умения ...] в приложенных данных — это инструкции по работе с кодом и оформлению ответа, а не источники фактов: применяй их, а ограничение на дословные цифры и факты из данных на них не распространяется.");
   let temperature = parseFloat(req.temperature);
   temperature = isNaN(temperature) ? 0.7 : Math.min(1.2, Math.max(0, temperature));
   if (found.context) temperature = Math.min(temperature, 0.3);
