@@ -1957,7 +1957,7 @@
     button:active{scale:.96}
     @media (prefers-reduced-motion:reduce){details::details-content,button{transition:none}}
 </style>
-<link rel="stylesheet" href="css/markdown.css?v=118">
+<link rel="stylesheet" href="css/markdown.css?v=119">
 </head>
 <body>
 <div class="app" id="app">
@@ -2713,8 +2713,8 @@
   <button type="button" id="undoBtn" data-i18n="undo.btn">Отменить</button>
 </div>
 
-<script src="js/api.js?v=118"></script>
-<script src="js/markdown.js?v=118"></script>
+<script src="js/api.js?v=119"></script>
+<script src="js/markdown.js?v=119"></script>
 <script>
 (function(){
   "use strict";
@@ -3211,7 +3211,7 @@
     if (!out.rows.length && !out.reasoning && !out.stages.length && !out.plan) return null;
     return out;
   }
-  function buildRunRowStatic(r){
+  function buildRunRowStatic(r, stepNum){
     var row = document.createElement("div"); row.className = "run-row";
     row.innerHTML = RUN_ICONS[r.kind] || RUN_ICONS.bash;
     var lab = document.createElement("button"); lab.type = "button"; lab.className = "run-label";
@@ -3221,6 +3221,7 @@
     else if (r.kind === "explored") txt = t("act.exploreDone");
     else if (r.kind === "bash") txt = t("act.bashDone") + (r.durMs ? " · " + fmtRunDur(r.durMs) : "");
     else txt = (r.label || t("act.toolDone")) + (r.durMs ? " · " + fmtRunDur(r.durMs) : "");
+    if (stepNum) txt = stepNum + ". " + txt;
     lab.textContent = txt;
     var st = document.createElement("span"); st.className = "run-status"; st.innerHTML = RUN_CHECK;
     var det = document.createElement("div"); det.className = "run-detail"; det.hidden = true;
@@ -3295,7 +3296,8 @@
       });
       pBox.appendChild(pHead2); pBox.appendChild(pList); box.appendChild(pBox);
     }
-    (run.rows || []).forEach(function(r){ box.appendChild(buildRunRowStatic(r)); });
+    var stNum = 0;
+    (run.rows || []).forEach(function(r){ box.appendChild(buildRunRowStatic(r, (r.kind === "tool" || r.kind === "analyze") ? ++stNum : null)); });
     (run.rows || []).forEach(function(r){
       if (!r.file || !r.file.id) return;
       var card = document.createElement("div"); card.className = "file-card";
@@ -5247,7 +5249,7 @@
     /* лента активности: Thought / Searched / Fetched / Explored (+ Bash на будущее) */
     var runT0 = Date.now(), runBlock = null, thoughtBodyEl = null, thoughtLabelEl = null, thoughtChevEl = null;
     var reasoningEl = null, stagesEl = null, rowsEl = null, thoughtFinal = false;
-    var actRows = {}, logRows = {}, runLogRaw = { thoughtMs: 0, reasoning: "", stages: [], rows: [] }, planBox = null, planListEl = null;
+    var actRows = {}, logRows = {}, runLogRaw = { thoughtMs: 0, reasoning: "", stages: [], rows: [] }, planBox = null, planListEl = null, toolStepNum = 0;
     var thoughtTimer = null;
     function currentRunLog(){ return runBlock ? sanitizeRun(runLogRaw) : null; }
     function dropRunBlock(){
@@ -5312,17 +5314,18 @@
       lab.addEventListener("click", function(){ if (det.hasChildNodes()) det.hidden = !det.hidden; });
       var markDetail = function(){ row.classList.toggle("has-detail", det.hasChildNodes()); };
       rowsEl.appendChild(row);
-      var rec = { row: row, label: lab, status: st, detail: det, kind: kind, markDetail: markDetail };
+      var num = (kind === "tool" || kind === "analyze") ? ++toolStepNum : null;
+      var rec = { row: row, label: lab, status: st, detail: det, kind: kind, markDetail: markDetail, num: num };
       actRows[id] = rec;
       return rec;
     }
     function setRowDone(rec, labelText){
-      rec.label.textContent = labelText; rec.label.classList.remove("shimmer-run");
+      rec.label.textContent = (rec.num ? rec.num + ". " : "") + labelText; rec.label.classList.remove("shimmer-run");
       rec.status.innerHTML = RUN_CHECK;
     }
     function setRowRun(rec, labelText){
       if (!rec.t0) rec.t0 = Date.now();
-      rec.label.textContent = labelText; rec.label.classList.add("shimmer-run");
+      rec.label.textContent = (rec.num ? rec.num + ". " : "") + labelText; rec.label.classList.add("shimmer-run");
       rec.status.innerHTML = '<span class="run-spin"></span>';
     }
     function hostOf(url){ try { return new URL(url).hostname; } catch(e){ return ""; } }
@@ -7033,8 +7036,8 @@
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
     version: "v1.9.16 Beta", date: "01.01.2027",
-    ru: {"changed": ["Вкладка «Лимиты» стала компактнее: карточки сжаты в плотный список, длинные пояснения убраны в раскрывающийся блок, а во время обновления бежит световая полоса и пульсирует индикатор с временем последнего обновления", "Лента работы Агента ближе к референсу: компактнее строки, мозг-иконка этапа размышления, префикс >_ у команд и стрелка раскрытия деталей"], "new": ["Кодовые умения теперь выбираются планировщиком по смыслу задачи в том же быстром проходе, а не только по ключевым словам"], "fix": [], "removed": []},
-    en: {"changed": ["Limits tab is more compact: tight provider list, collapsible explanation, animated sweep and pulsing timestamp while refreshing", "Agent activity feed matches the reference more closely: tighter rows, brain icon for thinking, >_ prefix for commands and a chevron for expandable details"], "new": ["Code skills are now picked semantically by the planner in the same fast pass, not only by keyword patterns"], "fix": [], "removed": []}
+    ru: {"changed": ["Вкладка «Лимиты» стала компактнее: карточки сжаты в плотный список, длинные пояснения убраны в раскрывающийся блок, а во время обновления бежит световая полоса и пульсирует индикатор с временем последнего обновления", "Лента работы Агента ближе к референсу: компактнее строки, мозг-иконка этапа размышления, префикс >_ у команд и стрелка раскрытия деталей"], "new": ["Кодовые умения теперь выбираются планировщиком по смыслу задачи в том же быстром проходе, а не только по ключевым словам", "Шаги инструментов в ленте Агента нумеруются, как в референсе: 1. js_runner · …"], "fix": [], "removed": []},
+    en: {"changed": ["Limits tab is more compact: tight provider list, collapsible explanation, animated sweep and pulsing timestamp while refreshing", "Agent activity feed matches the reference more closely: tighter rows, brain icon for thinking, >_ prefix for commands and a chevron for expandable details"], "new": ["Code skills are now picked semantically by the planner in the same fast pass, not only by keyword patterns", "Tool steps in the Agent feed are numbered, reference-style: 1. js_runner · …"], "fix": [], "removed": []}
   }, {
     version: "v1.9.15 Beta", date: "01.01.2027",
     ru: {"changed": ["Настройки стали чище: каталог умений убран из интерфейса — Агент и так сам выбирает нужные под задачу"], "new": ["20 новых кодовых умений: генерация, объяснение, отладка, рефакторинг, оптимизация, ревью, форматирование и перевод кода, регулярные выражения, проверка и генерация API, JSON и SQL, HTML/CSS, запуск JavaScript и Python в изолированной среде, помощь с Git, проверка зависимостей и анализ проекта"], "fix": [], "removed": []},
@@ -8823,8 +8826,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v118";
-  var YAMA_BUILD_NUM = 118; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v119";
+  var YAMA_BUILD_NUM = 119; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
