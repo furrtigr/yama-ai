@@ -1875,7 +1875,7 @@
     }
     @media (prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
-<link rel="stylesheet" href="css/markdown.css?v=100">
+<link rel="stylesheet" href="css/markdown.css?v=101">
 </head>
 <body>
 <div class="app" id="app">
@@ -2393,6 +2393,19 @@
         </div></div>
 </div>
 <p class="sheet-hint" id="langHint" data-i18n="lang.hint">Отвечает Яма на том языке, на котором пишешь.</p>
+<div class="sheet-sec" data-i18n="sync.title">Память и синхронизация</div>
+<p class="sheet-hint" data-i18n="sync.hint">История чатов хранится на сервере целиком и не зависит от выбранной модели. Код синхронизации открывает те же чаты и настройки на другом телефоне: введи тот же код там.</p>
+<input class="field" id="syncCodeInput" placeholder="Код синхронизации" data-i18n-ph="sync.codeph" autocomplete="off">
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
+  <button type="button" class="drawer-ver" id="syncCreateBtn" data-i18n="sync.create">Создать код</button>
+  <button type="button" class="drawer-ver" id="syncImportBtn" data-i18n="sync.import">Войти по коду</button>
+  <button type="button" class="drawer-ver" id="syncCopyBtn" data-i18n="sync.copy">Копировать код</button>
+</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+  <button type="button" class="drawer-ver" id="syncPushBtn" data-i18n="sync.push">Отправить сейчас</button>
+  <button type="button" class="drawer-ver" id="syncPullBtn" data-i18n="sync.pull">Получить сейчас</button>
+</div>
+<p class="sheet-hint" id="syncStatus" role="status"></p>
 <button class="ghost-btn" id="resetGeneral" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6"/><path d="M4.6 14a8 8 0 1 0 2.2-7.6L4 10"/></svg><span data-i18n="btn.default">По умолчанию</span></button>
 </div>
       <div class="sheet-panel" id="tab-usage" role="tabpanel">
@@ -2614,8 +2627,8 @@
   <button type="button" id="undoBtn" data-i18n="undo.btn">Отменить</button>
 </div>
 
-<script src="js/api.js?v=100"></script>
-<script src="js/markdown.js?v=100"></script>
+<script src="js/api.js?v=101"></script>
+<script src="js/markdown.js?v=101"></script>
 <script>
 (function(){
   "use strict";
@@ -3026,7 +3039,8 @@
     try { chats = JSON.parse(localStorage.getItem(LS_CHATS) || "[]"); } catch(e){ chats = []; }
     if (!Array.isArray(chats)) chats = [];
   }
-  function saveChats(){
+  function saveChats(changedId){
+    if (!syncSuppress) scheduleSyncPush(changedId || null);
     var list = chats.slice(0, 100);
     for (var keep = list.length; keep >= 0; keep = keep ? Math.floor(keep / 2) : -1){
       try {
@@ -3041,10 +3055,199 @@
     }
   }
   function chatById(id){ for (var i = 0; i < chats.length; i++) if (chats[i].id === id) return chats[i]; return null; }
+  /* ---------- серверная память + синхронизация по коду ---------- */
+  var LS_SYNC_TOKEN = "yama-sync-token-v1";
+  function yamaSyncToken(){ try { return localStorage.getItem(LS_SYNC_TOKEN) || ""; } catch(e){ return ""; } }
+  window.__yamaSyncToken = yamaSyncToken();
+  function setYamaSyncToken(tok){
+    try { if (tok) localStorage.setItem(LS_SYNC_TOKEN, tok); else localStorage.removeItem(LS_SYNC_TOKEN); } catch(e){}
+    window.__yamaSyncToken = tok || "";
+  }
+  function markMemSeeded(chatId){ try { if (chatId) localStorage.setItem("yama-mem-seeded-" + chatId, "1"); } catch(e){} }
+  function setSyncStatus(msg){ var el = document.getElementById("syncStatus"); if (el) el.textContent = msg || ""; }
+  var syncPushTimer = null, syncPushBusy = false, syncDirtyAll = false, syncDirtyIds = {}, syncSuppress = false, syncProfileTimer = null;
+  function serializeChatForSync(c){
+    return {
+      id: c.id, title: c.title || "", ts: c.ts || Date.now(), archived: !!c.archived, archivedAt: c.archivedAt,
+      messages: (c.messages || []).map(function(m){
+        var o = { role: m.role, text: m.text || "" };
+        if (m.attach) o.attach = m.attach;
+        if (m.tag) o.tag = m.tag;
+        if (m.fail) o.fail = true;
+        if (m.err) o.err = true;
+        return o;
+      })
+    };
+  }
+  function profileSyncPayload(){
+    var payload = {};
+    try { var st = JSON.parse(localStorage.getItem("yama-settings-v1") || "null"); if (st && typeof st === "object") payload.settings = st; } catch(e){}
+    try { var pr = JSON.parse(localStorage.getItem("yama-profile-v1") || "null"); if (pr && typeof pr === "object") payload.profile = pr; } catch(e){}
+    var nm = document.getElementById("memName"), ab = document.getElementById("memAbout");
+    if (nm || ab){
+      payload.profile = payload.profile || {};
+      if (nm) payload.profile.name = nm.value;
+      if (ab) payload.profile.about = ab.value;
+    }
+    return payload;
+  }
+  function applyProfileSync(profile){
+    if (!profile || typeof profile !== "object") return;
+    try {
+      if (profile.settings && typeof profile.settings === "object") localStorage.setItem("yama-settings-v1", JSON.stringify(profile.settings));
+      if (profile.profile && typeof profile.profile === "object") localStorage.setItem("yama-profile-v1", JSON.stringify(profile.profile));
+    } catch(e){}
+    var nm = document.getElementById("memName"), ab = document.getElementById("memAbout");
+    if (profile.profile){
+      if (nm && profile.profile.name != null) nm.value = profile.profile.name;
+      if (ab && profile.profile.about != null) ab.value = profile.profile.about;
+    }
+  }
+  function scheduleSyncPush(changedId){
+    if (!yamaSyncToken() || syncSuppress) return;
+    if (changedId) syncDirtyIds[changedId] = 1; else syncDirtyAll = true;
+    if (syncPushTimer) clearTimeout(syncPushTimer);
+    syncPushTimer = setTimeout(function(){ syncPushNow(); }, 1500);
+  }
+  function scheduleSyncProfile(){
+    if (!yamaSyncToken() || syncSuppress) return;
+    if (syncProfileTimer) clearTimeout(syncProfileTimer);
+    syncProfileTimer = setTimeout(function(){
+      var tok = yamaSyncToken(); if (!tok) return;
+      fetch(YamaApi.url("/api/sync/push"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Yama-Sync": tok },
+        body: JSON.stringify({ chats: [], profile: profileSyncPayload() })
+      }).then(function(res){ if (res.ok) setSyncStatus(t("sync.ok")); }).catch(function(){});
+    }, 1500);
+  }
+  async function syncPushNow(){
+    var tok = yamaSyncToken();
+    if (!tok || syncPushBusy) return false;
+    var toPush;
+    if (syncDirtyAll || !Object.keys(syncDirtyIds).length) toPush = chats.slice();
+    else toPush = Object.keys(syncDirtyIds).map(function(id){ return chatById(id); }).filter(Boolean);
+    syncDirtyAll = false; syncDirtyIds = {};
+    if (!toPush.length) return true;
+    syncPushBusy = true;
+    try {
+      var body = JSON.stringify({ chats: toPush.map(serializeChatForSync), profile: profileSyncPayload() });
+      if (body.length > 4000000){ setSyncStatus(t("sync.toobig")); return false; }
+      var res = await fetch(YamaApi.url("/api/sync/push"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Yama-Sync": tok },
+        body: body
+      });
+      if (!res.ok) throw new Error("push " + res.status);
+      setSyncStatus(t("sync.ok"));
+      return true;
+    } catch(e){
+      syncDirtyAll = true;
+      setSyncStatus(t("sync.fail"));
+      return false;
+    } finally {
+      syncPushBusy = false;
+    }
+  }
+  async function syncPullNow(){
+    var tok = yamaSyncToken();
+    if (!tok) return false;
+    try {
+      var res = await fetch(YamaApi.url("/api/sync"), { headers: { "X-Yama-Sync": tok }, cache: "no-store" });
+      if (!res.ok) throw new Error("pull " + res.status);
+      var data = await res.json();
+      if (!data || !data.ok) return false;
+      syncSuppress = true;
+      (data.chats || []).forEach(function(sc){
+        var local = chatById(sc.id);
+        if (!local || Number(sc.ts || 0) >= Number(local.ts || 0)){
+          var merged = { id: sc.id, title: sc.title || t("chat.fallback"), ts: Number(sc.ts || Date.now()), messages: Array.isArray(sc.messages) ? sc.messages : [] };
+          if (sc.archived){ merged.archived = true; if (sc.archivedAt) merged.archivedAt = sc.archivedAt; }
+          if (local) chats = chats.filter(function(x){ return x.id !== sc.id; });
+          chats.push(merged);
+        }
+      });
+      chats.sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); });
+      saveChats();
+      syncSuppress = false;
+      if (data.profile) applyProfileSync(data.profile);
+      renderHistory();
+      if (typeof renderSide === "function") renderSide();
+      if (typeof updateChatHead === "function") updateChatHead();
+      setSyncStatus(t("sync.ok"));
+      return true;
+    } catch(e){
+      syncSuppress = false;
+      setSyncStatus(t("sync.fail"));
+      return false;
+    }
+  }
+  function syncDeleteChat(chatId){
+    var tok = yamaSyncToken();
+    if (!tok || !chatId) return;
+    try {
+      fetch(YamaApi.url("/api/sync"), {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json", "X-Yama-Sync": tok },
+        body: JSON.stringify({ chatId: chatId })
+      }).catch(function(){});
+    } catch(e){}
+  }
+  function generateSyncToken(){
+    var bytes = new Uint8Array(32);
+    (window.crypto || window.msCrypto).getRandomValues(bytes);
+    var bin = "";
+    bytes.forEach(function(b){ bin += String.fromCharCode(b); });
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function syncInitUI(){
+    var codeIn = document.getElementById("syncCodeInput");
+    if (!codeIn) return;
+    var tok0 = yamaSyncToken();
+    if (tok0) codeIn.value = tok0;
+    var bCreate = document.getElementById("syncCreateBtn");
+    var bImport = document.getElementById("syncImportBtn");
+    var bCopy = document.getElementById("syncCopyBtn");
+    var bPush = document.getElementById("syncPushBtn");
+    var bPull = document.getElementById("syncPullBtn");
+    if (bCreate) bCreate.addEventListener("click", async function(){
+      var tok = generateSyncToken();
+      setYamaSyncToken(tok);
+      codeIn.value = tok;
+      syncDirtyAll = true;
+      var ok = await syncPushNow();
+      setSyncStatus(ok ? t("sync.made") : t("sync.fail"));
+    });
+    if (bImport) bImport.addEventListener("click", async function(){
+      var val = String(codeIn.value || "").trim();
+      if (!/^[A-Za-z0-9_-]{32,200}$/.test(val)){ setSyncStatus(t("sync.badcode")); return; }
+      setYamaSyncToken(val);
+      var ok = await syncPullNow();
+      if (ok){ syncDirtyAll = true; await syncPushNow(); }
+      setSyncStatus(ok ? t("sync.ok") : t("sync.fail"));
+    });
+    if (bCopy) bCopy.addEventListener("click", function(){
+      var val = String(codeIn.value || yamaSyncToken() || "").trim();
+      if (!val) return;
+      if (navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(val).then(function(){ setSyncStatus(t("sync.copied")); }, function(){ codeIn.select(); });
+      } else { codeIn.select(); try { document.execCommand("copy"); } catch(e){} }
+    });
+    if (bPush) bPush.addEventListener("click", function(){ syncDirtyAll = true; syncPushNow(); });
+    if (bPull) bPull.addEventListener("click", function(){ syncPullNow(); });
+  }
+  try { syncInitUI(); } catch(e){}
+
+  function newChatId(){
+    try {
+      var b = new Uint8Array(6); crypto.getRandomValues(b);
+      return "c" + Date.now().toString(36) + "-" + Array.from(b).map(function(x){ return x.toString(36).padStart(2, "0"); }).join("");
+    } catch(e){ return "c" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12); }
+  }
   function ensureChat(firstText){
     var c = currentChatId && chatById(currentChatId);
     if (c) return c;
-    c = { id: "c" + Date.now(), title: (firstText || t("chat.untitled")).slice(0, 42), ts: Date.now(), messages: [] };
+    c = { id: newChatId(), title: (firstText || t("chat.untitled")).slice(0, 42), ts: Date.now(), messages: [] };
     chats.unshift(c); currentChatId = c.id;
     if (typeof updateChatHead === "function") updateChatHead();
     return c;
@@ -3061,7 +3264,7 @@
     if (c.archived){ c.archived = false; delete c.archivedAt; }
     chats = chats.filter(function(x){ return x.id !== c.id; });
     chats.unshift(c);
-    saveChats(); renderHistory();
+    saveChats(c.id); renderHistory();
   }
   function fmtDay(ts){
     var d = new Date(ts), now = new Date();
@@ -4368,6 +4571,14 @@
       stream: true,
       chatId: chatId || (c && c.id) || currentChatId || ""
     };
+    body.chatTitle = c ? (c.title || "") : "";
+    try {
+      if (body.chatId && !localStorage.getItem("yama-mem-seeded-" + body.chatId) && c && c.messages){
+        /* первый раз в этом чате: отдаём серверу всю локальную историю (без текущего сообщения) */
+        body.historyFull = c.messages.filter(function(m){ return !m.fail && !m.err && m.text; }).slice(0, -1).slice(-300)
+          .map(function(m){ return { role: m.role === "agent" ? "assistant" : "user", content: String(m.text || "").slice(0, 8000) }; });
+      }
+    } catch(e){}
     if (modelChoice.ref !== "auto") body.modelRef = modelChoice.ref;
     var ctrl = activeCtrl = new AbortController();
     var timer = setTimeout(function(){ ctrl.abort(); }, 240000);
@@ -4395,6 +4606,7 @@
           else if (obj.type === "delta"){ accStream += obj.text || ""; hook("onDelta", obj.text || "", accStream); }
           else if (obj.type === "done"){
             done = obj;
+            if (obj.memoryKnown) markMemSeeded(body.chatId);
             if (obj.provider && obj.model) lastAnswerRef = obj.provider + ":" + obj.model;
             if (obj.effort) lastEffort = obj.effort;
           }
@@ -4420,6 +4632,7 @@
         return "";
       }
       var data = await res.json();
+      if (data && data.memoryKnown) markMemSeeded(body.chatId);
       lastAnswerRef = data && data.provider && data.model ? (data.provider + ":" + data.model) : "";
       lastEffort = (data && data.effort) || "";
       return data && data.reply ? String(data.reply).trim() : "";
@@ -5152,6 +5365,15 @@
       "crop.sub": "Двигай фото пальцем и подгони масштаб — в круге видно, как будет выглядеть аватар.",
       "crop.done": "Готово",
       "lang.hint": "Отвечает Яма на том языке, на котором пишешь.",
+      "sync.title": "Память и синхронизация",
+      "sync.hint": "История чатов хранится на сервере целиком и не зависит от выбранной модели. Код синхронизации открывает те же чаты и настройки на другом телефоне: введи тот же код там.",
+      "sync.codeph": "Код синхронизации",
+      "sync.create": "Создать код", "sync.import": "Войти по коду", "sync.copy": "Копировать код",
+      "sync.push": "Отправить сейчас", "sync.pull": "Получить сейчас",
+      "sync.ok": "Готово, синхронизировано", "sync.fail": "Не удалось синхронизировать, попробуй ещё раз",
+      "sync.copied": "Код скопирован", "sync.made": "Код создан и чаты отправлены на сервер",
+      "sync.badcode": "Это не похоже на код синхронизации", "sync.toobig": "Чаты слишком большие для одной отправки",
+      "sync.applied": "Настройки с сервера применятся после перезапуска",
       "nav.search": "Поиск",
       "nav.tune": "Настроить",
       "nav.models": "Мозги и лимиты",
@@ -5369,6 +5591,15 @@
       "crop.sub": "Drag the photo and adjust the zoom — the circle shows how your avatar will look.",
       "crop.done": "Done",
       "lang.hint": "Yama replies in the language you write in.",
+      "sync.title": "Memory and sync",
+      "sync.hint": "Chat history is stored on the server in full and does not depend on the selected model. The sync code opens the same chats and settings on another phone: enter the same code there.",
+      "sync.codeph": "Sync code",
+      "sync.create": "Create code", "sync.import": "Sign in by code", "sync.copy": "Copy code",
+      "sync.push": "Send now", "sync.pull": "Get now",
+      "sync.ok": "Done, synced", "sync.fail": "Sync failed, try again",
+      "sync.copied": "Code copied", "sync.made": "Code created and chats sent to the server",
+      "sync.badcode": "That does not look like a sync code", "sync.toobig": "Chats are too large for a single upload",
+      "sync.applied": "Server settings will apply after restart",
       "nav.search": "Search",
       "nav.tune": "Customize",
       "nav.models": "Brains & limits",
@@ -5678,6 +5909,7 @@
     if (!c) return;
     var wasCurrent = c.id === currentChatId;
     if (undoTarget === c) hideUndo();
+    syncDeleteChat(c.id);
     chats = chats.filter(function(x){ return x.id !== c.id; });
     saveChats();
     if (wasCurrent) startNewChatKeepDraft();
@@ -5980,6 +6212,7 @@
     var cur = currentChatId ? chatById(currentChatId) : null;
     var wasCurrent = !!(cur && cur.archived);
     if (undoTarget && undoTarget.archived) hideUndo();
+    chats.filter(function(c){ return c.archived; }).forEach(function(c){ syncDeleteChat(c.id); });
     chats = chats.filter(function(c){ return !c.archived; });
     saveChats();
     if (wasCurrent) startNewChatKeepDraft();
@@ -7177,6 +7410,7 @@
   autosize();
   loadChats();
   renderHistory();
+  if (yamaSyncToken()) syncPullNow();
   maybeShowUpdate();
   var GREET_LAST = "yama-greeting-last-v1";
   var greetingPicked = null, greetingPickedLang = null, greetingBooted = false;
@@ -7261,6 +7495,7 @@
   }
   function fieldVal(id){ var el = document.getElementById(id); return el ? el.value : ""; }
   function saveSettings(){
+    try { scheduleSyncProfile(); } catch(e){}
     try {
       var swS = document.getElementById("swSearch"), swV = document.getElementById("swVoice"), swE = document.getElementById("swEnter");
       localStorage.setItem("yama-settings-v1", JSON.stringify({
@@ -7603,8 +7838,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v100";
-  var YAMA_BUILD_NUM = 100; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v101";
+  var YAMA_BUILD_NUM = 101; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;

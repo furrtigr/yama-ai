@@ -8,6 +8,10 @@ import { pool, KEY_ENV } from "../../server/providers.js";
 import { vaultCounts, VAULT_IMAGE_LIMIT } from "../../server/vault.js";
 import { taskTier, runAgent, runModel, runAgentStream, runModelStream, askFast } from "../../server/agent.js";
 import { planSearch, research, linkSources } from "../../server/search.js";
+import {
+  validChatId, namespaceFromToken, ensureChatRow, countMessages, seedMessages,
+  assembleContext, persistExchange, schedulePostProcessing,
+} from "../../server/memory.js";
 
 export const onRequestOptions = preflight;
 
@@ -34,6 +38,33 @@ function cleanMessages(raw) {
 }
 export const cleanMessagesForTest = cleanMessages;
 
+function cleanHistoryFull(raw) {
+  return (Array.isArray(raw) ? raw : [])
+    .filter(function (m) { return m && typeof m === "object" && String(m.content || "").trim(); })
+    .slice(-300)
+    .map(function (m) { return { role: m.role === "assistant" ? "assistant" : "user", content: String(m.content || "").slice(0, 8000) }; });
+}
+
+// Сохраняет обмен на сервере (память чата) и ставит фон: эмбеддинги/факты/сводка.
+// Ответ уже получен — это не должно ронять запрос, поэтому молчим при сбоях.
+async function persistResult(prep, result) {
+  if (!prep.persistInfo || !prep.env || !prep.env.DB || !result) return;
+  try {
+    await persistExchange(prep.env, {
+      chatId: prep.persistInfo.chatId,
+      userContent: prep.latest.content,
+      assistantReply: result.reply,
+      meta: { provider: result.provider || "", model: result.model || "", effort: prep.effort || "" },
+    });
+    schedulePostProcessing(prep.env, prep.waitUntil, {
+      chatId: prep.persistInfo.chatId,
+      namespaceId: prep.persistInfo.namespaceId,
+      userText: prep.latest.content,
+      assistantText: result.reply,
+    }, function (sys, text) { return askFast(prep.env, prep.waitUntil, sys, text); });
+  } catch (e) { /* память — дополнение, не условие ответа */ }
+}
+
 // Общая подготовка: разбор запроса, поиск, системные правила, задача для провайдеров.
 // emit(obj) — необязательный репортёр этапов для SSE-стрима.
 // Возвращает { error, status } или { task, modelRef, effort, tier, found, ms, t0, env, waitUntil, messages, question }.
@@ -46,15 +77,38 @@ async function prepareChat(context, req, emit) {
   const env = await withUserKeys(context.env);
   const waitUntil = typeof context.waitUntil === "function" ? context.waitUntil.bind(context) : null;
   const modelRef = typeof req.modelRef === "string" ? req.modelRef.slice(0, 120) : "";
-  const question = messages[messages.length - 1].content;
-  const hasImages = messages.some(function (m) { return m.images.length; });
+  const latest = messages[messages.length - 1];
+  const question = latest.content;
+  const hasImages = latest.images.length > 0;
+
+  // Серверная память чата: полная история в D1 важнее клиентского окна.
+  // Клиент шлёт historyFull только до первого успешного ответа (флаг на устройстве),
+  // дальше контекст собирает сервер: summary + факты + релевантное + последние 10.
+  const chatId = typeof req.chatId === "string" && validChatId(req.chatId) ? req.chatId : "";
+  let memoryAddition = "", assembled = null, memoryKnown = false, seeded = 0, persistInfo = null;
+  if (env.DB && chatId) {
+    try {
+      const ns = await namespaceFromToken(env, context.request.headers.get("X-Yama-Sync") || "");
+      const ensured = await ensureChatRow(env, chatId, ns ? ns.namespaceId : null,
+        typeof req.chatTitle === "string" ? req.chatTitle.slice(0, 200) : "");
+      if (ensured && !ensured.foreign) {
+        if ((await countMessages(env, chatId)) === 0 && Array.isArray(req.historyFull) && req.historyFull.length) {
+          seeded = await seedMessages(env, chatId, cleanHistoryFull(req.historyFull));
+        }
+        const asm = await assembleContext(env, chatId, ns ? ns.namespaceId : ((ensured.chat && ensured.chat.namespace_id) || null), latest.content);
+        if (asm.count > 0) { assembled = asm.recent; memoryAddition = asm.addition || ""; memoryKnown = true; }
+        persistInfo = { chatId: chatId, namespaceId: ns ? ns.namespaceId : null };
+      }
+    } catch (e) { assembled = null; persistInfo = null; }
+  }
+  const effectiveMessages = assembled ? assembled.concat([latest]) : messages;
   const today = new Date().toISOString().slice(0, 10);
 
   const t0 = Date.now(), ms = {};
   let found = { context: "", sources: [] }, plan = { kind: "none" };
   if (!hasImages) {
     say({ type: "stage", stage: "planning_search" });
-    plan = await planSearch(messages, today, function (system, text) { return askFast(env, waitUntil, system, text); });
+    plan = await planSearch(effectiveMessages, today, function (system, text) { return askFast(env, waitUntil, system, text); });
     ms.plan = Date.now() - t0;
     if (plan.kind !== "none") {
       say({ type: "stage", stage: "searching" });
@@ -79,10 +133,14 @@ async function prepareChat(context, req, emit) {
   const tier = taskTier(question);
   const effort = modelRef ? null : ["low", "medium", "high"][tier - 1];
   const task = {
-    system: (rules.join("\n") + "\n" + String(req.system || "")).slice(0, 3900),
-    messages: messages, temperature: temperature, hasImages: hasImages, context: found.context, effort: effort,
+    system: (rules.join("\n") + "\n" + String(req.system || "").slice(0, 4000) + (memoryAddition ? "\n\n" + memoryAddition.slice(0, 9000) : "")).slice(0, 14000),
+    messages: effectiveMessages, temperature: temperature, hasImages: hasImages, context: found.context, effort: effort,
   };
-  return { task: task, modelRef: modelRef, effort: effort, tier: tier, found: found, ms: ms, t0: t0, env: env, waitUntil: waitUntil, messages: messages, question: question };
+  return {
+    task: task, modelRef: modelRef, effort: effort, tier: tier, found: found, ms: ms, t0: t0,
+    env: env, waitUntil: waitUntil, messages: effectiveMessages, question: question, latest: latest,
+    persistInfo: persistInfo, memoryKnown: memoryKnown, seeded: seeded,
+  };
 }
 
 export async function onRequestPost(context) {
@@ -113,8 +171,10 @@ export async function onRequestPost(context) {
           ? await runModelStream(prep.env, prep.waitUntil, tried, prep.modelRef, prep.task, emit)
           : await runAgentStream(prep.env, prep.waitUntil, tried, prep.tier, prep.task, emit);
         if (!result) { emit({ type: "error", error: prep.modelRef ? "model unavailable" : "all providers failed", tried: tried.slice(0, 20) }); return; }
+        await persistResult(prep, result);
         emit({
           type: "done",
+          memoryKnown: !!prep.persistInfo, memorySeeded: prep.seeded || 0,
           reply: linkSources(result.reply, prep.found.sources),
           provider: result.provider, model: result.model,
           search: prep.found.sources.length, sources: prep.found.sources,
@@ -143,5 +203,6 @@ export async function onRequestPost(context) {
   const tried = [];
   const result = prep.modelRef ? await runModel(prep.env, prep.waitUntil, tried, prep.modelRef, prep.task) : await runAgent(prep.env, prep.waitUntil, tried, prep.tier, prep.task);
   if (!result) return json({ error: prep.modelRef ? "model unavailable" : "all providers failed", tried: tried.slice(0, 20) }, 502);
-  return json({ reply: linkSources(result.reply, prep.found.sources), provider: result.provider, model: result.model, search: prep.found.sources.length, sources: prep.found.sources, effort: prep.effort, ms: Object.assign(prep.ms, { total: Date.now() - prep.t0 }) });
+  await persistResult(prep, result);
+  return json({ reply: linkSources(result.reply, prep.found.sources), provider: result.provider, model: result.model, search: prep.found.sources.length, sources: prep.found.sources, effort: prep.effort, memoryKnown: !!prep.persistInfo, memorySeeded: prep.seeded || 0, ms: Object.assign(prep.ms, { total: Date.now() - prep.t0 }) });
 }
