@@ -730,9 +730,15 @@ export async function onRequestPost(context) {
     } else {
       ordered = await rankProvidersByUsage(env, ids);
     }
-    // Arena remains a separate paid fallback. It is never included in the
-    // Agent's public aggregate and is not used to skew the free-pool balance.
-    if (arenaKeys.length) ordered.push("arena");
+    // Arena remains a separate paid pool/fallback and is never included in
+    // the Agent's public gauge. For the hardest tier (3) it steps in before
+    // the weakest CF fallback; for other tiers it stays the very last resort.
+    if (arenaKeys.length) {
+      if (tier === 3) {
+        var cfIdx = ordered.indexOf("cfai");
+        if (cfIdx >= 0) ordered.splice(cfIdx, 0, "arena"); else ordered.push("arena");
+      } else ordered.push("arena");
+    }
     for (let i = 0; i < ordered.length; i++) {
       const prov = ordered[i];
       const keys = agentKeysFor(prov);
