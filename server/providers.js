@@ -267,8 +267,8 @@ async function geminiChatStream(key, model, system, messages, temperature, effor
     });
     const genCfg = { temperature: temperature, maxOutputTokens: 8192 };
     if (effort) {
-      if (effort === "high") { genCfg.thinkingConfig = { thinkingBudget: 8192 }; genCfg.maxOutputTokens = 16384; }
-      else if (effort === "medium") { genCfg.thinkingConfig = { thinkingBudget: 2048 }; genCfg.maxOutputTokens = 8192; }
+      if (effort === "high") { genCfg.thinkingConfig = { thinkingBudget: 8192, includeThoughts: true }; genCfg.maxOutputTokens = 16384; }
+      else if (effort === "medium") { genCfg.thinkingConfig = { thinkingBudget: 2048, includeThoughts: true }; genCfg.maxOutputTokens = 8192; }
       else { genCfg.thinkingConfig = { thinkingBudget: 0 }; }
     }
     const body = { contents: contents, generationConfig: genCfg };
