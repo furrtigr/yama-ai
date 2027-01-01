@@ -331,8 +331,16 @@ async function prepareChat(context, req, emit) {
   return {
     task: task, modelRef: modelRef, effort: effort, tier: tier, found: found, ms: ms, t0: t0,
     env: env, waitUntil: waitUntil, messages: effectiveMessages, question: question, latest: latest,
-    persistInfo: persistInfo, memoryKnown: memoryKnown, seeded: seeded, attachNames: attachNames,
+    persistInfo: persistInfo, memoryKnown: memoryKnown, seeded: seeded, attachNames: attachNames, deep: deep,
   };
+}
+
+// Примерный объём запроса и ответа в токенах; для Arena — грубая цена в долларах.
+function usageEstimate(prep, result) {
+  const chars = JSON.stringify(prep.messages || []).length + String(result.reply || "").length;
+  const tokens = Math.max(1, Math.round(chars / 4));
+  const costUsd = result.provider === "arena" ? Number((tokens * 4 / 1000000).toFixed(4)) : null;
+  return { tokens: tokens, costUsd: costUsd };
 }
 
 export async function onRequestPost(context) {
@@ -358,6 +366,14 @@ export async function onRequestPost(context) {
         const prep = await prepareChat(context, req, emit);
         if (prep.error) { emit({ type: "error", error: prep.error }); return; }
         if (prep.attachNames && prep.attachNames.length) emit({ type: "activity", id: "explored", kind: "explored", status: "done", items: prep.attachNames });
+        if (prep.deep && prep.found && prep.found.context) {
+          // Self-reflection: дешёвая быстрая модель ищет противоречия и пробелы
+          // в собранных данных до написания ответа — качество растёт без роста окна.
+          const critic = await askFast(prep.env, prep.waitUntil,
+            "Ты строгий критик собранных данных для черновика ИИ-ответа. Найди противоречия между источниками, устаревшие даты, числа без подтверждения и пробелы относительно вопроса. Верни максимум 5 коротких пунктов-предупреждений автору ответа. Если данные чистые — верни пустую строку.",
+            "Вопрос: " + String(prep.question || "").slice(0, 500) + "\n\nДанные:\n" + String(prep.found.context).slice(0, 4000));
+          if (critic) prep.task.system = (prep.task.system + "\n\nЗамечания критика по данным (учти их в ответе, не цитируй дословно): " + critic).slice(0, prep.task.system.length + 1600);
+        }
         emit({ type: "stage", stage: "generating" });
         const tried = [];
         const result = prep.modelRef
@@ -365,13 +381,14 @@ export async function onRequestPost(context) {
           : await runAgentStream(prep.env, prep.waitUntil, tried, prep.tier, prep.task, emit);
         if (!result) { emit({ type: "error", error: prep.modelRef ? "model unavailable" : "all providers failed", tried: tried.slice(0, 20) }); return; }
         await persistResult(prep, result);
+        const usage = usageEstimate(prep, result);
         emit({
           type: "done",
           memoryKnown: !!prep.persistInfo, memorySeeded: prep.seeded || 0,
           reply: linkSources(result.reply, prep.found.sources),
           provider: result.provider, model: result.model,
           search: prep.found.sources.length, sources: prep.found.sources,
-          effort: prep.effort, partial: !!result.partial,
+          effort: prep.effort, partial: !!result.partial, tokens: usage.tokens, costUsd: usage.costUsd,
           ms: Object.assign(prep.ms, { total: Date.now() - prep.t0 }),
         });
       } catch (e) {
@@ -397,5 +414,6 @@ export async function onRequestPost(context) {
   const result = prep.modelRef ? await runModel(prep.env, prep.waitUntil, tried, prep.modelRef, prep.task) : await runAgent(prep.env, prep.waitUntil, tried, prep.tier, prep.task);
   if (!result) return json({ error: prep.modelRef ? "model unavailable" : "all providers failed", tried: tried.slice(0, 20) }, 502);
   await persistResult(prep, result);
-  return json({ reply: linkSources(result.reply, prep.found.sources), provider: result.provider, model: result.model, search: prep.found.sources.length, sources: prep.found.sources, effort: prep.effort, memoryKnown: !!prep.persistInfo, memorySeeded: prep.seeded || 0, ms: Object.assign(prep.ms, { total: Date.now() - prep.t0 }) });
+  const usage = usageEstimate(prep, result);
+  return json({ reply: linkSources(result.reply, prep.found.sources), provider: result.provider, model: result.model, search: prep.found.sources.length, sources: prep.found.sources, effort: prep.effort, tokens: usage.tokens, costUsd: usage.costUsd, memoryKnown: !!prep.persistInfo, memorySeeded: prep.seeded || 0, ms: Object.assign(prep.ms, { total: Date.now() - prep.t0 }) });
 }
