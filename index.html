@@ -1910,7 +1910,7 @@
     }
     @media (prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
-<link rel="stylesheet" href="css/markdown.css?v=104">
+<link rel="stylesheet" href="css/markdown.css?v=105">
 </head>
 <body>
 <div class="app" id="app">
@@ -2292,7 +2292,7 @@
   <aside class="drawer" id="drawer" aria-label="Меню">
     <div class="drawer-head">
       <span class="logo-mark logo-sm" aria-hidden="true"></span>
-      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.9.0 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
+      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.9.3 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
       <button class="drawer-close" id="drawerClose" type="button" aria-label="Закрыть меню">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/><path d="m6.2 10.2 1.6 1.8-1.6 1.8"/></svg>
       </button>
@@ -2662,8 +2662,8 @@
   <button type="button" id="undoBtn" data-i18n="undo.btn">Отменить</button>
 </div>
 
-<script src="js/api.js?v=104"></script>
-<script src="js/markdown.js?v=104"></script>
+<script src="js/api.js?v=105"></script>
+<script src="js/markdown.js?v=105"></script>
 <script>
 (function(){
   "use strict";
@@ -6757,9 +6757,13 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.9.0 Beta";
+  var YAMA_VERSION = "v1.9.3 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.9.3 Beta", date: "01.01.2027",
+    ru: {"changed": ["Лимиты на резервной ссылке теперь обновляются так же автоматически, как на основной"], "new": [], "fix": ["Резервная ссылка больше не залипает на старой версии (можно было увидеть 1.8.0): проверки обновлений идут мимо кэша, а подпись версии в меню всегда берётся с сервера и показывает актуальную"], "removed": []},
+    en: {"changed": ["Limits on the backup link now auto-refresh just like on the main address"], "new": [], "fix": ["The backup link no longer gets stuck on an old version (1.8.0 could linger): update checks bypass the cache, and the version label in the menu always comes from the server"], "removed": []}
+  }, {
     version: "v1.9.2 Beta", date: "01.01.2027",
     ru: {"changed": ["Лента активности ожила: пока Агент думает, заголовок идёт с живым таймером — «Думает · 12 сек», а по завершении превращается в «Подумал · 12 сек»; у строки поиска появилась длительность, источники раскрываются с заголовком и счётчиком", "Белая точка при генерации в списке чатов и шапке получила мягкое расходящееся кольцо — сразу видно, где работа ещё идёт"], "new": [], "fix": [], "removed": []},
     en: {"changed": ["The activity feed feels alive now: while the Agent thinks, its header ticks live — “Thinking · 12 sec” — becoming “Thought for 12 sec” when done; the search row gained a duration, and sources expand under a labelled header with a count", "The white working dot in the chat list and header got a soft expanding ring, so ongoing generations are visible at a glance"], "new": [], "fix": [], "removed": []}
@@ -8494,8 +8498,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v104";
-  var YAMA_BUILD_NUM = 104; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v105";
+  var YAMA_BUILD_NUM = 105; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
@@ -8582,7 +8586,7 @@
     var updNowBtn = document.getElementById("updNow");
     if (updNowBtn) updNowBtn.addEventListener("click", applyUpdate);
     function fetchBuild(url){
-      return fetch(url, {cache:"no-store", mode:"cors"}).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ return (j && typeof j.build==="number") ? j.build : 0; }).catch(function(){ return 0; });
+      return fetch(url, {cache:"no-store", mode:"cors"}).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ return { b:(j && typeof j.build==="number") ? j.build : 0, v:(j && typeof j.version==="string") ? j.version : "" }; }).catch(function(){ return { b:0, v:"" }; });
     }
     function checkForUpdate(){
       if (document.visibilityState && document.visibilityState !== "visible") return;
@@ -8596,8 +8600,9 @@
       YAMA_ALT_VERSIONS.forEach(function(u){ if (u!==ownAbs) urls.push(u); });
       Promise.all([checkSwVersion(), Promise.all(urls.map(fetchBuild))]).then(function(res){
         var v=res[0], builds=res[1]||[];
-        var ownBuild=builds[0]||0, altMax=0, i;
-        for (i=1;i<builds.length;i++) if (builds[i]>altMax) altMax=builds[i];
+        var ownInfo=builds[0]||{b:0,v:""}, ownBuild=ownInfo.b||0, altMax=0, i;
+        for (i=1;i<builds.length;i++) if (builds[i] && builds[i].b>altMax) altMax=builds[i].b;
+        if (ownInfo.v){ var dv=document.getElementById("drawerVer"); if (dv) dv.textContent=ownInfo.v; }
         if ((v && v!==YAMA_BUILD_SW) || ownBuild>YAMA_BUILD_NUM){
           maybeAutoUpdate("own:"+(v||ownBuild));
         } else if (altMax>YAMA_BUILD_NUM){

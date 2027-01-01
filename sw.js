@@ -1,13 +1,12 @@
 const CACHE_PREFIX = "yama-pwa-";
-const CACHE = "yama-pwa-v104";
+const CACHE = "yama-pwa-v105";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./version.json",
-  "./css/markdown.css?v=102",
-  "./js/api.js?v=102",
-  "./js/markdown.js?v=102",
+  "./css/markdown.css?v=105",
+  "./js/api.js?v=105",
+  "./js/markdown.js?v=105",
   "./assets/logo-mark.png",
   "./assets/max-mark.svg",
   "./assets/max-mark.png",
@@ -39,6 +38,10 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
+  const path = new URL(req.url).pathname;
+  /* sw.js и version.json — всегда мимо Cache Storage: проверка обновлений иначе видит кэш
+     и может вечно «не находить» новую сборку (залипание на старой версии, напр. 1.8.0) */
+  if (path.endsWith("/sw.js") || path.endsWith("/version.json")) return;
 
   event.respondWith(
     (async () => {
@@ -51,7 +54,7 @@ self.addEventListener("fetch", (event) => {
         } catch (e) {
           fresh = await fetch(req);
         }
-        if (fresh.ok && new URL(req.url).origin === self.location.origin) {
+        if (fresh.ok && !path.includes("/api/") && new URL(req.url).origin === self.location.origin) {
           cache.put(req, fresh.clone());
         }
         return fresh;
