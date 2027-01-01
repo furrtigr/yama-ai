@@ -261,6 +261,41 @@ async function prepareChat(context, req, emit) {
     }
   }
 
+  // Детерминированные кодовые умения: проверка JSON / regex / запуск кода без лишнего раунда планировщика.
+  if (codeSkill && !hasImages) {
+    const pick = codeSkill.names.find(function (n) { return n === "json_validator" || n === "regex_builder" || n === "js_runner" || n === "python_runner"; });
+    if (pick) {
+      let args = null;
+      if (pick === "json_validator") {
+        const blk = question.match(/```(?:json)?\s*([\s\S]*?)```/i) || question.match(/([\{\[][\s\S]*[\}\]])/);
+        if (blk) args = { text: blk[1].trim() };
+      } else if (pick === "regex_builder") {
+        const pm = question.match(/(\/[^\/\n]+\/[gimsuy]*)/);
+        const blk = question.match(/```([\s\S]*?)```/);
+        if (pm || blk) args = {
+          pattern: pm ? pm[1].replace(/^\//, "").replace(/\/[gimsuy]*$/, "") : "",
+          flags: pm ? (pm[1].match(/[gimsuy]*$/) || [""])[0] : "g",
+          text: blk ? blk[1].trim() : ""
+        };
+      } else {
+        const blk = question.match(/```(?:javascript|js|node|python|py)?\s*([\s\S]*?)```/i);
+        if (blk) args = { code: blk[1] };
+      }
+      if (args && (args.text || args.code || args.pattern)) {
+        try {
+          const cr = await runTool(env, pick, args, { offset: 0, query: question });
+          if (cr && cr.context) {
+            const cm = TOOL_FEED[pick];
+            const isRuK = /[а-яё]/i.test(question);
+            say({ type: "activity", id: "auto:" + pick, kind: cm.kind, status: "done",
+              label: isRuK ? cm.ru[1] : cm.en[1], detail: cr.detail || [], command: cr.command, output: cr.output });
+            found.context = (found.context ? found.context + "\n\n" : "") + "[Умение " + pick + "]\n" + cr.context;
+          }
+        } catch (e) { /* сбой проверки не должен ронять ответ */ }
+      }
+    }
+  }
+
   ms.search = Date.now() - t0 - (ms.plan || 0);
   const rules = ["Текущая дата: " + today + ". Отвечай строго на языке последнего сообщения пользователя, даже если данные на другом языке."];
   if (!modelRef) rules.push("Ты — Yama. Никогда не называй себя ChatGPT, Gemini или другой моделью. Отвечай по сути, без повторов и вступлений: простой вопрос — коротко, сложный — структурированно и достаточно подробно.");
