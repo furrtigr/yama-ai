@@ -67,6 +67,22 @@ export const PROVIDER_DEFAULTS = {
     dayMode: "rolling",
     source: "public",
     note: "Free experiment plan after opting in: about 1 request/sec and 500K tokens/minute; caps vary by model"
+  },
+  sambanova: {
+    name: "SambaNova Cloud",
+    rpm: 20,
+    rpd: 20,
+    dayMode: "rolling",
+    source: "public",
+    note: "Free tier while no payment method is linked: 20 RPM, 20 requests and 200K tokens per day per model; each key adds its own allowance"
+  },
+  ovh: {
+    name: "OVHcloud AI Endpoints",
+    rpm: 2,
+    rpd: null,
+    dayMode: "rolling",
+    source: "public",
+    note: "Keyless emergency pool: 2 requests/min per IP per model, hosted in Europe; no day cap published"
   }
 };
 
@@ -111,9 +127,10 @@ function keyFor(env, provider) {
 function providerPoolConfigured(env, id) {
   const names = {
     groq: "GROQ_API_KEYS", google: "GOOGLE_API_KEYS", openrouter: "OPENROUTER_API_KEYS",
-    pollinations: "POLLINATIONS_API_KEYS", arena: "ARENA_API_KEYS"
+    pollinations: "POLLINATIONS_API_KEYS", arena: "ARENA_API_KEYS", sambanova: "SAMBANOVA_API_KEYS"
   };
   if (id === "cfai") return !!(env && env.AI && typeof env.AI.run === "function");
+  if (id === "ovh") return true;
   return !!(env && names[id] && pool(env, names[id]).length);
 }
 
@@ -404,7 +421,7 @@ export async function getProviderStatus(env) {
     const apiUsedDay = override && String(env.GROQ_API_KEYS && id === "groq" ? env.GROQ_API_KEYS : id === "openrouter" ? env.OPENROUTER_API_KEYS || "" : "").indexOf(",") < 0 ? numberOrNull(override.usedDay) : null;
     const hasApiDay = apiUsedDay !== null;
     // Каждый ключ в пуле добавляет свой лимит к общему.
-    const names = { groq: "GROQ_API_KEYS", google: "GOOGLE_API_KEYS", openrouter: "OPENROUTER_API_KEYS", pollinations: "POLLINATIONS_API_KEYS", arena: "ARENA_API_KEYS" };
+    const names = { groq: "GROQ_API_KEYS", google: "GOOGLE_API_KEYS", openrouter: "OPENROUTER_API_KEYS", pollinations: "POLLINATIONS_API_KEYS", arena: "ARENA_API_KEYS", sambanova: "SAMBANOVA_API_KEYS" };
     const keys = names[id] ? Math.max(1, pool(env, names[id]).length) : 1;
     // Arena: RPM заявлен «на аккаунт», поэтому потолок скорости не умножаем на число ключей.
     providers[id] = Object.assign({}, base, {

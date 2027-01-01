@@ -18,13 +18,14 @@ const MODELS = {
   groq: "openai/gpt-oss-120b", google: "gemini-2.5-flash", openrouter: "openrouter/free",
   pollinations: "openai", cfai: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", arena: "arena-auto",
   github: "openai/gpt-4.1-mini", mistral: "mistral-small-latest",
+  sambanova: "gpt-oss-120b", ovh: "gpt-oss-120b",
 };
 
 async function agentOrder(env, tier, task, counts) {
   let order;
   if (task.hasImages) order = ["google", "openrouter"];
-  else if (tier === 3) order = ["google", "groq", "openrouter", "pollinations", "arena", "github", "cfai", "mistral"];
-  else order = ["groq", "google", "cfai", "pollinations", "openrouter", "github", "mistral", "arena"];
+  else if (tier === 3) order = ["google", "groq", "openrouter", "pollinations", "arena", "github", "sambanova", "cfai", "mistral", "ovh"];
+  else order = ["groq", "google", "cfai", "pollinations", "openrouter", "sambanova", "github", "mistral", "arena", "ovh"];
   const ratios = {};
   await Promise.all(order.map(async function (id) {
     ratios[id] = await usageRatio(env, id, pool(env, KEY_ENV[id] || "").length + (counts[id] || 0));

@@ -3,7 +3,7 @@
 import { recordUsage } from "./usage.js";
 
 export const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
-export const KEY_ENV = { groq: "GROQ_API_KEYS", google: "GOOGLE_API_KEYS", openrouter: "OPENROUTER_API_KEYS", pollinations: "POLLINATIONS_API_KEYS", arena: "ARENA_API_KEYS", github: "GITHUB_MODELS_KEYS", mistral: "MISTRAL_API_KEYS" };
+export const KEY_ENV = { groq: "GROQ_API_KEYS", google: "GOOGLE_API_KEYS", openrouter: "OPENROUTER_API_KEYS", pollinations: "POLLINATIONS_API_KEYS", arena: "ARENA_API_KEYS", github: "GITHUB_MODELS_KEYS", mistral: "MISTRAL_API_KEYS" , sambanova: "SAMBANOVA_API_KEYS" };
 
 export function pool(env, name) {
   const v = env[name] || "";
@@ -528,12 +528,14 @@ const OA_URL = {
   pollinations: "https://gen.pollinations.ai/v1/chat/completions",
   github: "https://models.github.ai/v1/chat/completions",
   mistral: "https://api.mistral.ai/v1/chat/completions",
+  sambanova: "https://api.sambanova.ai/v1/chat/completions",
+  ovh: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
 };
 
 // Одна модель одного провайдера, все собственные ключи по очереди.
 // task: { system, messages, temperature, hasImages, effort }
 export async function askDirect(env, waitUntil, tried, prov, model, task) {
-  const keys = prov === "cfai" ? (env.AI && typeof env.AI.run === "function" ? ["ai"] : []) : pool(env, KEY_ENV[prov]);
+  const keys = prov === "cfai" ? (env.AI && typeof env.AI.run === "function" ? ["ai"] : []) : prov === "ovh" ? ["ovh-free"] : pool(env, KEY_ENV[prov]);
   if (!keys.length) return null;
   if (prov === "cfai" && !CFAI_MODELS.has(model)) return null;
   return tryPool(env, waitUntil, tried, prov, keys, async function (key) {
@@ -551,7 +553,7 @@ export async function askDirect(env, waitUntil, tried, prov, model, task) {
 // Потоковый вариант askDirect: куски уходят в onDelta по ходу генерации.
 // Если поток оборвался после первых кусков — возвращается частичный ответ (partial).
 export async function askDirectStream(env, waitUntil, tried, prov, model, task, onDelta) {
-  const keys = prov === "cfai" ? (env.AI && typeof env.AI.run === "function" ? ["ai"] : []) : pool(env, KEY_ENV[prov]);
+  const keys = prov === "cfai" ? (env.AI && typeof env.AI.run === "function" ? ["ai"] : []) : prov === "ovh" ? ["ovh-free"] : pool(env, KEY_ENV[prov]);
   if (!keys.length) return null;
   if (prov === "cfai" && !CFAI_MODELS.has(model)) return null;
   return tryPool(env, waitUntil, tried, prov, keys, async function (key) {
