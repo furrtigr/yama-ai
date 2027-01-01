@@ -352,8 +352,8 @@ export function summarizeScope(providers, ids, kind, options) {
   });
   const percentMinute = hasMinute && limitMinute > 0 ? clampPercent(100 * (limitMinute - usedMinute) / limitMinute) : null;
   const percentDay = hasDay && limitDay > 0 ? clampPercent(100 * (limitDay - usedDay) / limitDay) : null;
-  const percent = percentDay !== null ? percentDay : percentMinute;
-  const basis = percentDay !== null ? "day" : (percentMinute !== null ? "minute" : "unknown");
+  const percent = (percentDay !== null && percentMinute !== null) ? Math.min(percentDay, percentMinute) : (percentDay !== null ? percentDay : percentMinute);
+  const basis = (percentDay !== null && percentMinute !== null) ? (percentMinute <= percentDay ? "minute" : "day") : (percentDay !== null ? "day" : (percentMinute !== null ? "minute" : "unknown"));
   return {
     ids: ids.slice(),
     knownMinuteIds: knownMinuteIds,
