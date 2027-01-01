@@ -1,17 +1,20 @@
 // Локальные инструменты Агента (только режим «Авто»): серверные исполнители,
 // которые планировщик шагов выбирает под задачу, а лента активности показывает пользователю.
 // Каждый инструмент возвращает { context, sources?, item?, detail?, command?, output?, file? }.
-import { web, deepWeb, news, weather, rates, crypto, readPage } from "./search.js";
-import { searchImages } from "./search-engines.js";
+import { web, deepWeb, news, weather, rates, crypto, readPage, pickText } from "./search.js";
+import { searchImages, stripTags } from "./search-engines.js";
 import { UA } from "./providers.js";
 
-export const TOOL_NAMES = ["web_search", "fetch_page", "weather", "fx_rates", "crypto_price", "news_feed", "deep_search", "image_search", "reverse_image", "calc", "translate", "run_code", "create_file"];
+export const TOOL_NAMES = ["web_search", "open_url", "read_webpage", "url_analyzer", "weather", "fx_rates", "crypto_price", "news_feed", "deep_search", "image_search", "reverse_image", "calc", "translate", "run_code", "create_file"];
 export function isToolName(n) { return TOOL_NAMES.indexOf(n) >= 0; }
 
 // Как инструмент выглядит в ленте активности: kind (иконка/ветка клиента) и подписи RU/EN.
 export const TOOL_FEED = {
   web_search:   { kind: "search",  ru: ["Ищет в интернете", "Искал в интернете"], en: ["Searching the web", "Searched the web"] },
-  fetch_page:   { kind: "fetch",   ru: ["Открывает страницу", "Открыл страницу"], en: ["Opening page", "Opened page"] },
+  fetch_page:   { kind: "fetch",   ru: ["Открывает страницу", "Открыл страницу"], en: ["Fetching page", "Fetched page"] },
+  open_url:     { kind: "fetch",   ru: ["Открывает страницу", "Открыл страницу"], en: ["Fetching page", "Fetched page"] },
+  read_webpage: { kind: "fetch",   ru: ["Читает страницу", "Прочитал страницу"], en: ["Fetching page", "Fetched page"] },
+  url_analyzer: { kind: "analyze", ru: ["Анализирует сервер и структуру", "Анализ сервера и структуры"], en: ["Analyzing server & structure", "Server & structure analyzed"] },
   weather:      { kind: "weather", ru: ["Смотрит погоду", "Погода"], en: ["Checking weather", "Weather"] },
   fx_rates:     { kind: "fx",      ru: ["Смотрит курсы валют", "Курсы валют"], en: ["Checking exchange rates", "Exchange rates"] },
   crypto_price: { kind: "crypto",  ru: ["Смотрит криптовалюту", "Криптовалюта"], en: ["Checking crypto", "Crypto"] },
@@ -40,7 +43,7 @@ function timeoutSignal(ms) {
 async function exWebSearch(args, ctx) {
   const queries = (Array.isArray(args.queries) ? args.queries : []).map(function (x) { return String(x || ""); }).filter(Boolean).slice(0, 3);
   if (!queries.length) throw new Error("пустой поисковый запрос");
-  const docs = (await web(queries)).filter(function (d) { return d.text; });
+  const docs = (await web(queries, ctx && ctx.onFetch)).filter(function (d) { return d.text; });
   return {
     context: docs.length ? docsText(docs, (ctx && ctx.offset) || 0) : "Поиск не дал результатов.",
     sources: asSources(docs),
@@ -55,21 +58,162 @@ async function exNews(args, ctx) {
     sources: asSources(docs),
   };
 }
+// open_url / read_webpage: открыть страницу по ссылке (fetching → fetched).
+// Сначала прямое чтение; тяжёлым страницам — запасной текстовый ридер.
 async function exFetch(args, ctx) {
-  const url = String(args.url || "");
-  if (!/^https?:\/\//i.test(url)) throw new Error("нужен корректный http(s) URL");
+  let url = String(args.url || "").trim();
+  if (!url) throw new Error("пустой URL");
+  if (!/^https?:\/\//i.test(url)) url = "https://" + url;
   const host = safeHost(url);
-  const text = await readPage(url, (ctx && ctx.query) || "");
+  const q = (ctx && ctx.query) || "";
+  let text = await readPage(url, q, 4000);
+  let via = "";
+  if (!text || text.length < 250) {
+    // запасной путь 1: архивный снимок страницы (archive.today)
+    try {
+      const ra = await fetch("https://archive.ph/newest/" + url, { headers: { "User-Agent": UA, "Accept-Language": "ru,en;q=0.8" }, signal: timeoutSignal(10000) });
+      if (ra.ok) {
+        const htmlA = (await ra.text()).slice(0, 900000);
+        const tA = pickText(htmlA, q, 4000);
+        if (tA && tA.length > (text || "").length) { text = tA; via = " (прочитано из архивного снимка страницы)"; }
+      }
+    } catch (e) { /* дальше — текстовый ридер */ }
+  }
+  if (!text || text.length < 250) {
+    // запасной путь 2: текстовый ридер r.jina.ai
+    try {
+      const r = await fetch("https://r.jina.ai/" + url, { headers: { "User-Agent": UA, "Accept": "text/plain" }, signal: timeoutSignal(12000) });
+      if (r.ok) {
+        const t = (await r.text()).slice(0, 5000);
+        if (t && t.length > (text || "").length) { text = t; via = " (прочитано через запасной текстовый ридер)"; }
+      }
+    } catch (e) { /* ниже — честный пустой результат */ }
+  }
   if (!text) return { context: "Страница " + host + " не открылась или оказалась пустой.", item: { title: host, url: url } };
   const doc = { title: host, url: url, text: text };
-  return { context: docsText([doc], (ctx && ctx.offset) || 0), sources: asSources([doc]), item: { title: host, url: url } };
+  return { context: docsText([doc], (ctx && ctx.offset) || 0, 4000) + via, sources: asSources([doc]), item: { title: host, url: url } };
+}
+
+// url_analyzer: анализ сервера и структуры сайта по URL.
+async function exUrlAnalyzer(args) {
+  let raw = String(args.url || "").trim();
+  if (!raw) throw new Error("нужен URL");
+  if (!/^https?:\/\//i.test(raw)) raw = "https://" + raw;
+  let u;
+  try { u = new URL(raw); } catch (e) { throw new Error("некорректный URL"); }
+  const host = u.hostname;
+  const chain = [];
+  let finalUrl = u.href, status = 0, headers = null, html = "";
+  const t0 = Date.now();
+  let cur = u.href;
+  for (let hop = 0; hop <= 5; hop++) {
+    let r;
+    try {
+      r = await fetch(cur, { headers: { "User-Agent": UA, "Accept-Language": "ru,en;q=0.8" }, redirect: "manual", signal: timeoutSignal(9000) });
+    } catch (e) { chain.push("ошибка сети"); break; }
+    let locTxt = "";
+    const loc = r.headers.get("location") || "";
+    if (loc) { try { locTxt = " → " + new URL(loc, cur).hostname; } catch (e) { locTxt = " → " + String(loc).slice(0, 60); } }
+    chain.push(r.status + " " + (safeHost(cur) || cur) + locTxt);
+    status = r.status; headers = r.headers; finalUrl = cur;
+    if (r.status >= 300 && r.status < 400 && loc && hop < 5) {
+      try { cur = new URL(loc, cur).href; } catch (e) { break; }
+      continue;
+    }
+    try {
+      const buf = (await r.arrayBuffer()).slice(0, 400000);
+      html = new TextDecoder("utf-8").decode(buf);
+    } catch (e) { html = ""; }
+    break;
+  }
+  const elapsed = Date.now() - t0;
+  const H = function (n) { return headers && headers.get(n) ? String(headers.get(n)).slice(0, 160) : ""; };
+  const title = ((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || ["", ""])[1] || "").replace(/\s+/g, " ").trim().slice(0, 160);
+  const meta = function (name) {
+    const m = html.match(new RegExp("<meta[^>]+(?:name|property)=[\"']" + name + "[\"'][^>]*content=[\"']([^\"']+)[\"']", "i"));
+    return m ? m[1].slice(0, 200) : "";
+  };
+  const heads = [];
+  html.replace(/<h([1-3])\b[^>]*>([\s\S]*?)<\/h\1>/gi, function (_m, lvl, inner) {
+    const tx = stripTags(inner).slice(0, 90);
+    if (tx && heads.length < 15) heads.push("h" + lvl + ": " + tx);
+    return _m;
+  });
+  const linksIn = [], linksOut = [];
+  let linksTotal = 0;
+  html.replace(/<a\b[^>]*\bhref=["']([^"']+)["']/gi, function (_m, href) {
+    if (linksTotal++ > 400) return _m;
+    try {
+      const a = new URL(href, finalUrl);
+      if (a.hostname === host) { if (linksIn.length < 10) linksIn.push(a.href); }
+      else if (linksOut.length < 10) linksOut.push(a.href);
+    } catch (e) { /* пропускаем битую ссылку */ }
+    return _m;
+  });
+  const count = function (re) { return (html.match(re) || []).length; };
+  const tech = [];
+  if (/wp-content|wp-includes/i.test(html)) tech.push("WordPress");
+  if (/__NEXT_DATA__/i.test(html)) tech.push("Next.js");
+  if (/data-reactroot|react-dom/i.test(html)) tech.push("React");
+  if (/ng-version/i.test(html)) tech.push("Angular");
+  if (/data-v-[0-9a-f]{8}/i.test(html)) tech.push("Vue (по признакам)");
+  if (/cdn\.cloudflare|cloudflare\.com\/cdn-cgi/i.test(html) || H("cf-ray")) tech.push("Cloudflare");
+  if (/googletagmanager|gtag\(/i.test(html)) tech.push("Google Analytics/GTM");
+  if (/mc\.yandex/i.test(html)) tech.push("Yandex Metrika");
+  let robots = "", sitemap = "";
+  try {
+    const rr = await fetch(new URL("/robots.txt", finalUrl).href, { headers: { "User-Agent": UA }, signal: timeoutSignal(6000) });
+    if (rr.ok) robots = (await rr.text()).slice(0, 600);
+  } catch (e) { /* robots необязателен */ }
+  try {
+    const sr = await fetch(new URL("/sitemap.xml", finalUrl).href, { headers: { "User-Agent": UA }, signal: timeoutSignal(6000) });
+    if (sr.ok) {
+      const st = (await sr.text()).slice(0, 4000);
+      sitemap = [...st.matchAll(/<loc>([^<]+)<\/loc>/g)].slice(0, 5).map(function (x) { return x[1]; }).join("\n");
+    }
+  } catch (e) { /* sitemap необязателен */ }
+  const dns = async function (type) {
+    try {
+      const r = await fetch("https://dns.google/resolve?name=" + encodeURIComponent(host) + "&type=" + type, { headers: { "Accept": "application/json" }, signal: timeoutSignal(6000) });
+      if (!r.ok) return [];
+      const j = await r.json();
+      return ((j && j.Answer) || []).map(function (a2) { return String(a2.data || "").slice(0, 120); }).slice(0, 4);
+    } catch (e) { return []; }
+  };
+  const dnsRes = await Promise.all([dns("A"), dns("AAAA"), dns("CNAME"), dns("NS"), dns("MX")]);
+  const secNames = ["strict-transport-security", "content-security-policy", "x-frame-options", "x-content-type-options", "referrer-policy"];
+  const lines = [
+    "URL: " + finalUrl,
+    "Статус: " + (status || "нет ответа") + ", время ответа: " + elapsed + " мс, HTML: " + html.length + " символов",
+    "Цепочка переходов: " + chain.join(" | "),
+    "Сервер: " + (H("server") || "не указан") + (H("cf-ray") ? ", CF-Ray: " + H("cf-ray") : ""),
+    "Content-Type: " + (H("content-type") || "не указан") + ", Cache-Control: " + (H("cache-control") || "не указан"),
+    "Заголовок страницы: " + (title || "нет"),
+    "Description: " + (meta("description") || "нет"),
+    "Generator: " + (meta("generator") || "нет"),
+    "Технологии (по признакам в разметке): " + (tech.length ? tech.join(", ") : "не распознаны"),
+    "Структура: ссылок ~" + linksTotal + "; примеры внутри: " + (linksIn.join(", ") || "нет") + "; снаружи: " + (linksOut.join(", ") || "нет"),
+    "Картинок: " + count(/<img\b/gi) + ", скриптов: " + count(/<script\b/gi) + ", форм: " + count(/<form\b/gi),
+    "Заголовки страницы: " + (heads.length ? heads.join(" | ") : "нет"),
+    "Защитные заголовки: " + secNames.map(function (n) { return n + "=" + (H(n) ? "есть" : "нет"); }).join(", "),
+    "DNS A: " + (dnsRes[0].join(", ") || "нет") + "; AAAA: " + (dnsRes[1].join(", ") || "нет") + "; CNAME: " + (dnsRes[2].join(", ") || "нет"),
+    "NS: " + (dnsRes[3].join(", ") || "нет") + "; MX: " + (dnsRes[4].join(", ") || "нет"),
+    "robots.txt: " + (robots ? "есть: " + robots.replace(/\s+/g, " ").slice(0, 300) : "нет"),
+    "sitemap.xml: " + (sitemap ? "есть, примеры URL:\n" + sitemap : "нет"),
+  ];
+  return {
+    context: "Анализ сервера и структуры сайта:\n" + lines.join("\n"),
+    sources: [{ title: title || host, url: finalUrl }],
+    item: { title: host, url: finalUrl },
+    detail: [((status ? "HTTP " + status : "нет ответа") + (H("server") ? " · " + H("server") : "") + " · " + (Math.round(elapsed / 100) / 10) + " сек"), title].filter(Boolean).slice(0, 2),
+  };
 }
 
 /* ---------- deep_search / image_search / reverse_image ---------- */
 async function exDeepSearch(args, ctx) {
   const queries = (Array.isArray(args.queries) ? args.queries : []).map(function (x) { return String(x || ""); }).filter(Boolean).slice(0, 5);
   if (!queries.length) throw new Error("пустые поисковые запросы");
-  const docs = (await deepWeb(queries)).filter(function (d) { return d.text; });
+  const docs = (await deepWeb(queries, ctx && ctx.onFetch)).filter(function (d) { return d.text; });
   return {
     context: docs.length ? "Глубокий поиск по нескольким направлениям (" + queries.join("; ") + "):\n" + docsText(docs, (ctx && ctx.offset) || 0, 1500) : "Глубокий поиск ничего не дал.",
     sources: asSources(docs),
@@ -401,7 +545,8 @@ export async function runTool(env, name, args, ctx) {
   const a = args || {};
   switch (name) {
     case "web_search": return exWebSearch(a, ctx);
-    case "fetch_page": return exFetch(a, ctx);
+    case "fetch_page": case "open_url": case "read_webpage": return exFetch(a, ctx);
+    case "url_analyzer": return exUrlAnalyzer(a);
     case "weather": return exWeather(a, ctx);
     case "fx_rates": return exFx(a, ctx);
     case "crypto_price": return exCrypto(a, ctx);

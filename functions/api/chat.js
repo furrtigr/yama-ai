@@ -165,14 +165,14 @@ async function prepareChat(context, req, emit) {
           const stepT0 = Date.now();
           let res = null;
           try {
-            res = await runTool(env, step.tool, step.args || {}, { offset: found.sources.length, query: question });
+            res = await runTool(env, step.tool, step.args || {}, { offset: found.sources.length, query: question, onFetch: function (item) { try { say({ type: "activity", id: "fetches", kind: "fetch", status: "running", item: item }); } catch (e) {} } });
           } catch (e) {
             res = { context: "Инструмент не выполнился: " + (e && e.message ? e.message : "ошибка") };
           }
           res.durMs = Date.now() - stepT0;
           if (Array.isArray(res.sources) && res.sources.length) found.sources = found.sources.concat(res.sources);
         if (Array.isArray(res.images) && res.images.length) found.images = found.images.concat(res.images);
-          found.context = (found.context ? found.context + "\n\n" : "") + "[Инструмент " + step.tool + "]\n" + String(res.context || "");
+          found.context = (found.context ? found.context + "\n\n" : "") + "[Умение " + step.tool + "]\n" + String(res.context || "");
           if (found.context.length > 28000) found.context = found.context.slice(0, 28000);
           let doneLabel = isRu ? meta.ru[1] : meta.en[1];
           if (step.tool === "weather" && step.args && step.args.place) doneLabel += " · " + String(step.args.place);
