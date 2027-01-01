@@ -1962,7 +1962,7 @@
     button:active{scale:.96}
     @media (prefers-reduced-motion:reduce){details::details-content,button{transition:none}}
 </style>
-<link rel="stylesheet" href="css/markdown.css?v=124">
+<link rel="stylesheet" href="css/markdown.css?v=125">
 </head>
 <body>
 <div class="app" id="app">
@@ -2345,7 +2345,7 @@
   <aside class="drawer" id="drawer" aria-label="Меню">
     <div class="drawer-head">
       <span class="logo-mark logo-sm" aria-hidden="true"></span>
-      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.9.18 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
+      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.9.19 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
       <button class="drawer-close" id="drawerClose" type="button" aria-label="Закрыть меню">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/><path d="m6.2 10.2 1.6 1.8-1.6 1.8"/></svg>
       </button>
@@ -6244,7 +6244,7 @@
       "limits.lead": "Остатки запросов по провайдерам",
       "limits.providers": "Провайдеры",
       "limits.arena": "Arena · платный пул",
-      "limits.formula": "Спидометр Агента суммирует доступные бесплатные пулы; у Arena свой спидометр платного пула. Агент не тратит Arena: платный пул работает только при ручном выборе модели в списке моделей.",
+      "limits.formula": "Спидометр Агента суммирует доступные бесплатные пулы; у Arena свой спидометр платного пула, и её лимит в Агента не добавляется. Агент может подключить Arena как глубокий запасной слой на самых сложных задачах, а платные модели доступны и вручную в списке моделей.",
       "limits.agent": "Общий пул Агента",
       "limits.perMinute": "в минуту",
       "limits.perDay": "в день",
@@ -6501,7 +6501,7 @@
       "limits.lead": "Request allowances by provider",
       "limits.providers": "Providers",
       "limits.arena": "Arena · paid pool",
-      "limits.formula": "The Agent gauge sums the available free pools; Arena has its own gauge for the paid pool. The Agent never spends Arena: the paid pool works only when picked manually in the model list.",
+      "limits.formula": "The Agent gauge sums the available free pools; Arena has its own gauge for the paid pool and is not added to the Agent. The Agent may bring Arena in as a deep fallback on the hardest tasks, and paid models are also available manually in the model list.",
       "limits.agent": "Agent shared pool",
       "limits.perMinute": "per minute",
       "limits.perDay": "per day",
@@ -7067,9 +7067,13 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.9.18 Beta";
+  var YAMA_VERSION = "v1.9.19 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.9.19 Beta", date: "01.01.2027",
+    ru: {"changed": ["Агент снова может подключать платный пул Arena как глубокий запасной слой: на самых сложных задачах она идёт после четырёх бесплатных пулов, в обычных — последней"], "new": [], "fix": [], "removed": []},
+    en: {"changed": ["The Agent can again bring the paid Arena pool in as a deep fallback: 5th on the hardest tasks, last on regular ones"], "new": [], "fix": [], "removed": []}
+  }, {
     version: "v1.9.18 Beta", date: "01.01.2027",
     ru: {"changed": ["Агент больше не тратит платный пул Arena ни на одном уровне сложности — платные модели работают только при ручном выборе; порядок бесплатных пулов сохранён", "Сняты потолки приложения: ответы до 16–32 тысяч токенов, дольше таймауты и окна потоков, переключение провайдера только при почти исчерпанном пуле (0.97), увеличены бюджеты памяти и системного промпта"], "new": ["Два новых бесплатных провайдера: GitHub Models (бесплатный тариф с аккаунтом GitHub) и Mistral La Plateforme (бесплатный план) — ключ добавляется в разделе «Ключи» и сразу усиливает общий пул"], "fix": [], "removed": []},
     en: {"changed": ["The Agent no longer spends the paid Arena pool on any tier — paid models work only when picked manually; the free-pool order is preserved", "App caps lifted: replies up to 16–32K tokens, longer timeouts and stream windows, provider switch only at 0.97 pool exhaustion, bigger memory and system-prompt budgets"], "new": ["Two new free providers: GitHub Models (free tier with a GitHub account) and Mistral La Plateforme (free plan) — add a key in Keys and it immediately joins the shared pool"], "fix": [], "removed": []}
@@ -8869,8 +8873,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v124";
-  var YAMA_BUILD_NUM = 124; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v125";
+  var YAMA_BUILD_NUM = 125; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;

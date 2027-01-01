@@ -23,8 +23,8 @@ const MODELS = {
 async function agentOrder(env, tier, task, counts) {
   let order;
   if (task.hasImages) order = ["google", "openrouter"];
-  else if (tier === 3) order = ["google", "groq", "openrouter", "pollinations", "github", "cfai", "mistral"];
-  else order = ["groq", "google", "cfai", "pollinations", "openrouter", "github", "mistral"];
+  else if (tier === 3) order = ["google", "groq", "openrouter", "pollinations", "arena", "github", "cfai", "mistral"];
+  else order = ["groq", "google", "cfai", "pollinations", "openrouter", "github", "mistral", "arena"];
   const ratios = {};
   await Promise.all(order.map(async function (id) {
     ratios[id] = await usageRatio(env, id, pool(env, KEY_ENV[id] || "").length + (counts[id] || 0));
