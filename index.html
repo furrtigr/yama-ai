@@ -1875,7 +1875,7 @@
     }
     @media (prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
-<link rel="stylesheet" href="css/markdown.css?v=101">
+<link rel="stylesheet" href="css/markdown.css?v=102">
 </head>
 <body>
 <div class="app" id="app">
@@ -2257,7 +2257,7 @@
   <aside class="drawer" id="drawer" aria-label="Меню">
     <div class="drawer-head">
       <span class="logo-mark logo-sm" aria-hidden="true"></span>
-      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.8.0 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
+      <span class="drawer-brand"><strong>Yama Ai</strong><span class="drawer-vrow"><button class="drawer-ver" id="drawerVer" type="button" aria-label="Что нового">v1.9.0 Beta</button><button class="upd-now" id="updNow" type="button" hidden>Обновить</button></span></span>
       <button class="drawer-close" id="drawerClose" type="button" aria-label="Закрыть меню">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/><path d="m6.2 10.2 1.6 1.8-1.6 1.8"/></svg>
       </button>
@@ -2565,7 +2565,7 @@
 <div class="upd-back" id="updBack" hidden>
   <div class="upd" role="dialog" aria-modal="true" aria-labelledby="updTitle">
     <div class="upd-top">
-      <span class="drawer-ver" id="updVer">v1.8.0 Beta</span>
+      <span class="drawer-ver" id="updVer">v1.9.0 Beta</span>
       <button class="ss-close" id="updClose" type="button" aria-label="Закрыть">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
@@ -2627,8 +2627,8 @@
   <button type="button" id="undoBtn" data-i18n="undo.btn">Отменить</button>
 </div>
 
-<script src="js/api.js?v=101"></script>
-<script src="js/markdown.js?v=101"></script>
+<script src="js/api.js?v=102"></script>
+<script src="js/markdown.js?v=102"></script>
 <script>
 (function(){
   "use strict";
@@ -2916,6 +2916,111 @@
     done: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>',
     say: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>'
   };
+  /* ---------- качественный голос: серверный TTS → лучший браузерный голос ---------- */
+  var yamaAudioEl = null, yamaSpeakToken = 0;
+  function pickBrowserVoice(langCode){
+    try {
+      var vs = ("speechSynthesis" in window) ? window.speechSynthesis.getVoices() : [];
+      if (!vs.length) return null;
+      var pref = langCode === "en"
+        ? ["google us english", "microsoft aria", "samantha", "zira", "jenny", "google uk english"]
+        : ["google русский", "microsoft pavel", "microsoft irina", "microsoft svetlana", "milena", "yuri", "katya", "alena"];
+      var i, j;
+      for (i = 0; i < pref.length; i++) for (j = 0; j < vs.length; j++) {
+        if (vs[j].name.toLowerCase().indexOf(pref[i]) >= 0) return vs[j];
+      }
+      var byLang = vs.filter(function(v){ return v.lang && v.lang.toLowerCase().indexOf(langCode) === 0; });
+      for (j = 0; j < byLang.length; j++) {
+        if (/google|microsoft|siri|enhanced|premium|natural/i.test(byLang[j].name)) return byLang[j];
+      }
+      return byLang[0] || null;
+    } catch(e){ return null; }
+  }
+  function speakPlainBrowser(text, onend){
+    if (!("speechSynthesis" in window)){ if (onend) onend(); return; }
+    try {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      var lc = /[а-яё]/i.test(text) ? "ru" : "en";
+      u.lang = lc === "ru" ? "ru-RU" : "en-US";
+      var v = pickBrowserVoice(lc);
+      if (v){ u.voice = v; u.lang = v.lang; }
+      u.rate = 1.0; u.pitch = 1.0;
+      if (onend){ u.onend = u.onerror = function(){ onend(); }; }
+      window.speechSynthesis.speak(u);
+    } catch(e){ if (onend) onend(); }
+  }
+  function stopYamaSpeech(){
+    yamaSpeakToken++;
+    try { if (yamaAudioEl){ yamaAudioEl.pause(); yamaAudioEl = null; } } catch(e){}
+    try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch(e){}
+  }
+  function splitSpeechChunks(text){
+    var clean = YamaMarkdown.plain(text).replace(/\s+/g, " ").trim();
+    var parts = clean.match(/[^.!?…]+[.!?…]+["')\]]*\s*|[^.!?…]+$/g) || [clean];
+    var chunks = [], cur = "";
+    parts.forEach(function(part){
+      var pp = part.trim();
+      if (!pp) return;
+      if ((cur + " " + pp).length <= 240){ cur = (cur + " " + pp).trim(); return; }
+      if (cur) chunks.push(cur);
+      while (pp.length > 240){ chunks.push(pp.slice(0, 240)); pp = pp.slice(240); }
+      cur = pp;
+    });
+    if (cur) chunks.push(cur);
+    return chunks.slice(0, 24);
+  }
+  async function speakTextYama(text, onDone){
+    var token = ++yamaSpeakToken;
+    try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch(e){}
+    var chunks = splitSpeechChunks(text);
+    if (!chunks.length){ if (onDone) onDone(); return; }
+    var gender = "female";
+    try {
+      var gEl = document.querySelector("#genderSeg .on");
+      if (gEl && gEl.getAttribute("data-gender") === "m") gender = "male";
+    } catch(e){}
+    var langCode = /[а-яё]/i.test(text) ? "ru" : "en";
+    var serverOk = null;
+    for (var i = 0; i < chunks.length; i++){
+      if (token !== yamaSpeakToken) return;
+      var audioUrl = null;
+      if (serverOk !== false){
+        try {
+          var res = await fetch(YamaApi.url("/api/tts"), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text: chunks[i], lang: langCode, voice: gender })
+          });
+          if (res.ok){ var d = await res.json(); if (d && d.audio) audioUrl = d.audio; }
+        } catch(e){}
+        if (audioUrl) serverOk = true;
+        else if (i === 0) serverOk = false;
+      }
+      if (token !== yamaSpeakToken) return;
+      if (audioUrl){
+        await new Promise(function(resolve){
+          var settled = false;
+          var iv = setInterval(function(){ if (token !== yamaSpeakToken) done(); }, 250);
+          function done(){ if (!settled){ settled = true; clearInterval(iv); resolve(); } }
+          var a = new Audio(audioUrl);
+          yamaAudioEl = a;
+          a.onended = done;
+          a.onerror = done;
+          var pr = null;
+          try { pr = a.play(); } catch(e){ done(); }
+          if (pr && pr.catch) pr.catch(function(){ done(); });
+          setTimeout(done, 30000);
+        });
+        yamaAudioEl = null;
+      } else {
+        var rest = chunks.slice(i).join(" ");
+        await new Promise(function(resolve){ speakPlainBrowser(rest, resolve); });
+        break;
+      }
+    }
+    if (token === yamaSpeakToken && onDone) onDone();
+  }
   function msgActions(text){
     var bar = document.createElement("div"); bar.className = "msg-actions";
     function btn(ico, label){
@@ -2931,18 +3036,15 @@
         setTimeout(function(){ copy.innerHTML = ICO.copy; }, 1500);
       }, function(){});
     });
-    if ("speechSynthesis" in window){
+    {
       var say = btn(ICO.say, t("aria.readaloud"));
       say.addEventListener("click", function(){
         var on = say.getAttribute("aria-pressed") === "true";
-        window.speechSynthesis.cancel();
+        stopYamaSpeech();
         $$(".msg-actions [aria-pressed]").forEach(function(x){ x.removeAttribute("aria-pressed"); });
         if (on) return;
-        var u = new SpeechSynthesisUtterance(YamaMarkdown.plain(text));
-        u.lang = lang === "en" ? "en-US" : "ru-RU";
-        u.onend = u.onerror = function(){ say.removeAttribute("aria-pressed"); };
         say.setAttribute("aria-pressed", "true");
-        window.speechSynthesis.speak(u);
+        speakTextYama(text, function(){ say.removeAttribute("aria-pressed"); });
       });
     }
     return bar;
@@ -3313,7 +3415,7 @@
     });
   }
   function revokeMsgImages(){
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    stopYamaSpeech();
     $$("#messages img").forEach(function(im){
       if (im.src.indexOf("blob:") === 0){ try { URL.revokeObjectURL(im.src); } catch(e){} }
     });
@@ -4856,13 +4958,8 @@
     }
     renderSide();
     var voiceEl = document.getElementById("swVoice");
-    if (answer && !failed && voiceEl && voiceEl.checked && "speechSynthesis" in window){
-      try {
-        window.speechSynthesis.cancel();
-        var uu = new SpeechSynthesisUtterance(YamaMarkdown.plain(answer));
-        uu.lang = lang === "en" ? "en-US" : "ru-RU";
-        window.speechSynthesis.speak(uu);
-      } catch(e){}
+    if (answer && !failed && voiceEl && voiceEl.checked){
+      try { speakTextYama(answer); } catch(e){}
     }
     sending = false;
     autosize();
@@ -4891,7 +4988,7 @@
   });
 
   stopBtn.addEventListener("click", function(){
-    if (sending){ stopRequested = true; if (activeCtrl) activeCtrl.abort(); }
+    if (sending){ stopRequested = true; stopYamaSpeech(); if (activeCtrl) activeCtrl.abort(); }
   });
 
   /* ---------- sidebar: chat list ---------- */
@@ -5442,6 +5539,8 @@
       "voice.listening": "Слушаю",
       "voice.paused": "Пауза",
       "voice.placeholder": "Скажи что-нибудь — текст появится здесь",
+      "voice.hint.server": "Идёт запись. Пауза, ✓ или ↑ — Яма распознает речь сервером Whisper. Команды «новая строка», «точка» работают.",
+      "voice.transcribing": "Распознаю…",
       "voice.cancelagain": "Нажми ✕ ещё раз, чтобы удалить диктовку",
       "voice.err.volume": "Телефон не даёт измерять громкость во время распознавания. Волна выключена, чтобы диктовка работала.",
       "voice.err.mic": "Нет доступа к микрофону. Разреши микрофон для сайта в настройках браузера и попробуй ещё раз.",
@@ -5668,6 +5767,8 @@
       "voice.listening": "Listening",
       "voice.paused": "Paused",
       "voice.placeholder": "Say something — your text will appear here",
+      "voice.hint.server": "Recording. Pause, ✓ or ↑ — Yama transcribes with server Whisper. Spoken commands like “new line” work.",
+      "voice.transcribing": "Transcribing…",
       "voice.cancelagain": "Tap ✕ again to delete the dictation",
       "voice.err.volume": "The phone won't measure loudness during recognition. The wave is off so dictation keeps working.",
       "voice.err.mic": "No microphone access. Allow the microphone for this site in your browser settings and try again.",
@@ -6249,10 +6350,14 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.8.0 Beta";
+  var YAMA_VERSION = "v1.9.0 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
-    version: "v1.8.0 Beta", date: "01.01.2027",
+    version: "v1.9.0 Beta", date: "01.01.2027",
+    ru: {"changed": ["Ответ печатается по ходу: текст появляется сразу по мере генерации, а шаги агента наверху показывают настоящие этапы — поиск и модель, — а не анимацию по таймеру", "Память чата больше не ограничена последними сообщениями: вся переписка хранится на сервере, поэтому смена модели не теряет контекст"], "new": ["Голосовой ввод через серверное распознавание Whisper: запись с микрофона распознаётся целиком и заметно точнее браузерного распознавания", "Качественная озвучка серверными голосами (Orpheus/Gemini/Aura — что доступно пулу), с автоматическим фолбэком на лучший голос устройства", "Память и синхронизация по коду (Настройки → Общие): создай код — и те же чаты, профиль и настройки появятся на другом телефоне по этому коду", "Векторная память и сводки: старая часть длинных чатов сжимается в rolling summary, факты о пользователе хранятся отдельно и подмешиваются к каждому запросу"], "fix": ["Кнопка «Стоп» во время стрима сохраняет уже показанную часть ответа вместо помечать отправку проваленной", "Синхронизация проверила пуш, чтение и удаление чатов на сервере"], "removed": []},
+    en: {"changed": ["Answers now stream: text appears as it is generated, and the agent steps on top show real stages — search and the model — not a timer animation", "Chat memory is no longer limited to the last messages: the whole conversation lives on the server, so switching models never loses context"], "new": ["Voice input via server Whisper recognition: microphone recordings are transcribed as a whole, noticeably more accurate than browser recognition", "High-quality server TTS voices (Orpheus/Gemini/Aura — whatever the pool offers), with automatic fallback to the best on-device voice", "Memory and sync by code (Settings → General): create a code and the same chats, profile and settings appear on another phone with that code", "Vector memory and summaries: old parts of long chats compress into a rolling summary, user facts are stored separately and mixed into every request"], "fix": ["Stop during streaming now saves the part already shown instead of marking the send as failed", "Sync push, pull and delete verified against the server"], "removed": []}
+  }, {
+    version: "v1.9.0 Beta", date: "01.01.2027",
     ru: {"changed": ["Yama ищет по-настоящему: сама решает, нужны ли свежие данные, открывает и читает страницы и даёт ссылки на источники", "Сайт всегда отвечает из текущей версии: выбор моделей, поиск и правила ответа больше не зависят от старой сборки"], "new": ["Ответы оформлены: заголовки, списки, таблицы, ссылки и блоки кода с кнопкой «Копировать»", "Точные данные из первых рук: погода, курсы валют и криптовалют"], "fix": ["ИИ теперь отвечает и на адресе GitHub Pages", "Спидометры считают все запросы", "Большие фото больше не портятся при отправке", "Озвучка не читает вслух звёздочки, решётки и код"], "removed": []},
     en: {"changed": ["Yama now really searches: it decides whether fresh data is needed, opens and reads pages, and links its sources", "The site always answers from the current version: model choice, search and answer rules no longer depend on an old build"], "new": ["Formatted answers: headings, lists, tables, links and code blocks with a Copy button", "First-hand data for weather, currency and crypto rates"], "fix": ["AI now works on the GitHub Pages address too", "Gauges count every request", "Large photos are no longer damaged when sent", "Read-aloud skips asterisks, hashes and code"], "removed": []}
   }, {
@@ -6825,7 +6930,7 @@
         var rms = Math.sqrt(sum / levelData.length);
         level = Math.max(0.05, Math.min(1, rms * 4.5));
         /* phone gives the mic to the meter only: hand it back to recognition */
-        if (isAndroid && !gotResult && level > 0.25 && (loudMs += dt) > 5000){ releaseMeter(); return; }
+        if (isAndroid && recEngine !== "server" && !gotResult && level > 0.25 && (loudMs += dt) > 5000){ releaseMeter(); return; }
         if (level > 0.14) lastSpeechAt = Date.now();
       } else if (isAndroid){
         /* без измерителя: волна живёт от промежуточных результатов распознавания */
@@ -7048,6 +7153,77 @@
     autosize();
     return input.value;
   }
+  /* ---------- серверное распознавание: запись → Whisper ---------- */
+  var recEngine = "browser", mediaRec = null, recChunks = [], recMime = "";
+  function recorderMime(){
+    var candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus", "audio/aac"];
+    if (typeof MediaRecorder === "undefined") return "";
+    for (var i = 0; i < candidates.length; i++){
+      try { if (MediaRecorder.isTypeSupported(candidates[i])) return candidates[i]; } catch(e){}
+    }
+    return "";
+  }
+  async function transcribeBlob(blob){
+    var fd = new FormData();
+    var ext = recMime.indexOf("mp4") >= 0 ? ".mp4" : recMime.indexOf("ogg") >= 0 ? ".ogg" : ".webm";
+    fd.append("audio", blob, "voice" + ext);
+    var res = await fetch(YamaApi.url("/api/transcribe"), { method: "POST", body: fd });
+    if (!res.ok) throw new Error("transcribe " + res.status);
+    var d = await res.json();
+    return (d && d.text ? String(d.text) : "").trim();
+  }
+  async function stopRecorderBlob(){
+    var rec = mediaRec; mediaRec = null;
+    if (!rec) return null;
+    var blob = await new Promise(function(resolve){
+      rec.onstop = function(){
+        resolve(recChunks.length ? new Blob(recChunks, { type: recMime || rec.mimeType || "audio/webm" }) : null);
+      };
+      try {
+        if (rec.state !== "inactive") rec.stop();
+        else resolve(recChunks.length ? new Blob(recChunks, { type: recMime || rec.mimeType || "audio/webm" }) : null);
+      } catch(e){ resolve(null); }
+    });
+    recChunks = [];
+    return blob;
+  }
+  async function finishServerSegment(){
+    var blob = await stopRecorderBlob();
+    stopLevelMeter();
+    if (!blob) return "";
+    return await transcribeBlob(blob);
+  }
+  async function startServerVoice(){
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") return false;
+    var stream = null;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    catch(e){ return false; }
+    if (!voiceMode || voicePaused){
+      stream.getTracks().forEach(function(tr){ try { tr.stop(); } catch(e){} });
+      return false;
+    }
+    micStream = stream;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC){
+        audioCtx = new AC();
+        var srcNode = audioCtx.createMediaStreamSource(stream);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 512;
+        levelData = new Float32Array(analyser.fftSize);
+        srcNode.connect(analyser);
+        if (audioCtx.resume) audioCtx.resume();
+      }
+    } catch(e){}
+    recMime = recorderMime();
+    try {
+      mediaRec = recMime ? new MediaRecorder(stream, { mimeType: recMime, audioBitsPerSecond: 64000 }) : new MediaRecorder(stream);
+    } catch(e){ mediaRec = null; stopLevelMeter(); return false; }
+    recChunks = [];
+    mediaRec.ondataavailable = function(ev){ if (ev.data && ev.data.size) recChunks.push(ev.data); };
+    try { mediaRec.start(250); } catch(e){ mediaRec = null; stopLevelMeter(); return false; }
+    return true;
+  }
   function ensureRecog(){
     if (!voiceMode || voicePaused || voiceStopping) return;
     var r = new SR(), lastFinal = "";
@@ -7144,6 +7320,7 @@
     try { localStorage.removeItem("yama-voice-draft-v1"); } catch(e){}
     stopLevelMeter();
     voiceStopping = true;
+    if (mediaRec){ try { mediaRec.ondataavailable = null; if (mediaRec.state !== "inactive") mediaRec.stop(); } catch(e){} mediaRec = null; recChunks = []; }
     dropRecog();
     stopWave();
     if (!voiceWrap.hidden && !motionReduced() && voiceWrap.animate){
@@ -7221,6 +7398,13 @@
   }
   async function sendVoice(){
     if (!voiceMode) return;
+    if (recEngine === "server" && mediaRec && !voicePaused){
+      voiceHint.textContent = t("voice.transcribing");
+      var sTxt = "";
+      try { sTxt = await finishServerSegment(); } catch(e){}
+      if (!voiceMode) return;
+      if (sTxt) finalParts.push(spokenCommands(sTxt).trim());
+    }
     var text = exitVoice(true).trim();
     if (!text){ showSys(t("voice.err.empty")); return; }
     buzz(20);
@@ -7235,7 +7419,7 @@
   }
   function startVoice(){
     if (voiceMode) return;
-    if (!SR){
+    if (!SR && !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && typeof MediaRecorder !== "undefined")){
       showSys(t("voice.err.unsupported"));
       return;
     }
@@ -7248,23 +7432,57 @@
     finalParts = []; interimText = ""; pausedSnapshot = ""; liveFinalCount = 0; liveInterimWords = [];
     sessionText = input.value.trim() ? formatDictation(input.value.trim()) : "";
     voicePaused = false; voiceStopping = false; voiceMode = true;
+    recEngine = "browser"; mediaRec = null; recChunks = [];
     setPauseUI();
     voiceMs = 0; cancelArmed = 0; gotResult = false; loudMs = 0; voiceStartValue = input.value; lastSpeechAt = Date.now();
     voiceWrap.insertBefore(attachStrip, voiceWrap.firstChild);
     voiceStatusUI();
     voiceWrap.hidden = false;
     startWave();
-    startLevelMeter();
     form.style.display = "none";
     setTiles(false, true); sheetScrim.hidden = true;
     updateLive();
     voiceHint.textContent = t("voice.hint.default");
     acquireWakeLock();
     buzz(15);
-    ensureRecog();
+    (async function(){
+      var okServer = false;
+      try { okServer = await startServerVoice(); } catch(e){}
+      if (!voiceMode || voicePaused) return;
+      if (okServer){
+        recEngine = "server";
+        voiceHint.textContent = t("voice.hint.server");
+        updateLive();
+      } else {
+        recEngine = "browser";
+        startLevelMeter();
+        ensureRecog();
+      }
+    })();
   }
-  voicePauseBtn.addEventListener("click", function(){
+  voicePauseBtn.addEventListener("click", async function(){
     if (!voiceMode) return;
+    if (!voicePaused && recEngine === "server" && mediaRec){
+      voicePaused = true;
+      buzz(10);
+      setPauseUI();
+      voiceHint.textContent = t("voice.transcribing");
+      updateLive();
+      var segTxt = "";
+      try { segTxt = await finishServerSegment(); } catch(e){}
+      if (!voiceMode) return;
+      if (segTxt) finalParts.push(spokenCommands(segTxt).trim());
+      var segRawS = segmentText();
+      commitToInput();
+      if (segRawS) sessionText = formatDictation(sessionText ? sessionText + " " + segRawS : segRawS);
+      pausedSnapshot = sessionText;
+      finalParts = []; interimText = "";
+      releaseWakeLock();
+      setPauseUI();
+      updateLive();
+      voiceHint.textContent = t("voice.hint.paused");
+      return;
+    }
     if (!voicePaused){
       var segRaw = segmentText();
       commitToInput();
@@ -7286,8 +7504,18 @@
       buzz(10);
       pausedSnapshot = "";
       lastSpeechAt = Date.now();
-      ensureRecog();
-      startLevelMeter();
+      if (recEngine === "server"){
+        (async function(){
+          var okS = false;
+          try { okS = await startServerVoice(); } catch(e){}
+          if (!voiceMode || voicePaused) return;
+          if (okS){ voiceHint.textContent = t("voice.hint.server"); }
+          else { recEngine = "browser"; startLevelMeter(); ensureRecog(); }
+        })();
+      } else {
+        ensureRecog();
+        startLevelMeter();
+      }
       setPauseUI();
       updateLive();
       voiceHint.textContent = t("voice.hint.default");
@@ -7303,11 +7531,24 @@
     autosize();
   });
   $("#voiceDone").addEventListener("click", function(){
-    if (voiceMode){ buzz(10); exitVoice(true); }
+    if (!voiceMode) return;
+    if (recEngine === "server" && mediaRec && !voicePaused){
+      buzz(10);
+      voiceHint.textContent = t("voice.transcribing");
+      (async function(){
+        var dTxt = "";
+        try { dTxt = await finishServerSegment(); } catch(e){}
+        if (!voiceMode) return;
+        if (dTxt) finalParts.push(spokenCommands(dTxt).trim());
+        exitVoice(true);
+      })();
+      return;
+    }
+    buzz(10); exitVoice(true);
   });
   $("#voiceSend").addEventListener("click", sendVoice);
   var micBtnEl = $("#micBtn");
-  if (!SR && micBtnEl) micBtnEl.style.display = "none"; /* браузер без распознавания речи: микрофон не показываем */
+  if (!SR && !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && typeof MediaRecorder !== "undefined") && micBtnEl) micBtnEl.style.display = "none"; /* ни браузерного, ни серверного распознавания — микрофон не показываем */
   if (micBtnEl) micBtnEl.addEventListener("click", startVoice);
   
 
@@ -7838,8 +8079,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v101";
-  var YAMA_BUILD_NUM = 101; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v102";
+  var YAMA_BUILD_NUM = 102; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
