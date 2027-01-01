@@ -2,6 +2,7 @@
 // No provider credentials, prompts, or chat history are returned.
 import { withUserKeys } from "./keys.js";
 import { getProviderStatus } from "./usage.js";
+import { bridgePools } from "./bridge.js";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -24,6 +25,19 @@ export async function onRequestOptions() {
 export async function onRequestGet(context) {
   try {
     const data = await getProviderStatus(await withUserKeys(context.env));
+    // Мост: собственные пулы пусты — провайдеры доступны через резервный деплой.
+    const anyOwn = data.providers && Object.keys(data.providers).some(function (k) {
+      return k !== "cfai" && data.providers[k] && data.providers[k].available;
+    });
+    if (!anyOwn) {
+      const bridged = await bridgePools();
+      if (bridged && data.providers) {
+        Object.keys(bridged).forEach(function (k) {
+          if (data.providers[k] && bridged[k] > 0) data.providers[k].available = true;
+        });
+        data.bridged = true;
+      }
+    }
     return json(data);
   } catch (e) {
     return json({ ok: false, error: "limits_unavailable" }, 503);

@@ -10,6 +10,7 @@
 // для image-моделей упирается в HTTP 429 (проверено 31.12.2026).
 
 import { withUserKeys } from "./keys.js";
+import { bridgePost } from "./bridge.js";
 import { recordUsage } from "./usage.js";
 
 const CORS = {
@@ -75,11 +76,14 @@ export async function onRequestOptions() {
 
 export async function onRequestGet(context) {
   const env = await withUserKeys(context.env);
-  return json({
-    ok: true,
-    pools: { pollinations: pool(env, "POLLINATIONS_API_KEYS").length },
-    models: AUTO_MODELS,
-  });
+  let n = pool(env, "POLLINATIONS_API_KEYS").length;
+  if (!n) {
+    try {
+      const r = await fetch("https://2f457a31.yama-ai.pages.dev/api/image", { headers: { "User-Agent": "Mozilla/5.0" } });
+      if (r.ok) { const d = await r.json(); if (d && d.pools) n = d.pools.pollinations || 0; }
+    } catch (e) { /* мост недоступен */ }
+  }
+  return json({ ok: true, pools: { pollinations: n }, models: AUTO_MODELS });
 }
 
 export async function onRequestPost(context) {
@@ -96,6 +100,10 @@ export async function onRequestPost(context) {
   }
   const prompt = String(req.prompt || "").trim().slice(0, 600);
   if (!prompt) return json({ error: "no prompt" }, 400);
+  // Мост: пул Pollinations пуст — картинку рисует резервный деплой.
+  if (!pool(env, "POLLINATIONS_API_KEYS").length && req.modelRef !== "cfai:@cf/black-forest-labs/flux-1-schnell") {
+    return bridgePost("/api/image", req);
+  }
 
   let preferred = null;
   let preferredProvider = "";

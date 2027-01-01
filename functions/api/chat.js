@@ -11,6 +11,7 @@
 //   с фото: сбалансированный порядок vision-pull, затем текстовые запасные пулы
 
 import { withUserKeys } from "./keys.js";
+import { bridgePools, bridgePost } from "./bridge.js";
 import { recordUsage, rankProvidersByUsage } from "./usage.js";
 
 const CORS = {
@@ -378,21 +379,33 @@ export async function onRequestOptions() {
 
 export async function onRequestGet(context) {
   const env = await withUserKeys(context.env);
-  return json({
-    ok: true,
-    pools: {
-      groq: pool(env, "GROQ_API_KEYS").length,
-      google: pool(env, "GOOGLE_API_KEYS").length,
-      openrouter: pool(env, "OPENROUTER_API_KEYS").length,
-      pollinations: pool(env, "POLLINATIONS_API_KEYS").length,
-      arena: pool(env, "ARENA_API_KEYS").length,
-      cfai: (env.AI && typeof env.AI.run === "function") ? 1 : 0,
-    },
-  });
+  const pools = {
+    groq: pool(env, "GROQ_API_KEYS").length,
+    google: pool(env, "GOOGLE_API_KEYS").length,
+    openrouter: pool(env, "OPENROUTER_API_KEYS").length,
+    pollinations: pool(env, "POLLINATIONS_API_KEYS").length,
+    arena: pool(env, "ARENA_API_KEYS").length,
+    cfai: (env.AI && typeof env.AI.run === "function") ? 1 : 0,
+  };
+  // Мост: собственные пулы пусты — показываем пулы резервного деплоя.
+  if (!pools.groq && !pools.google && !pools.openrouter && !pools.pollinations && !pools.arena) {
+    const bridged = await bridgePools();
+    if (bridged) return json({ ok: true, pools: bridged, bridged: true });
+  }
+  return json({ ok: true, pools: pools });
 }
 
 export async function onRequestPost(context) {
   const env = await withUserKeys(context.env);
+  // Мост: собственные пулы пусты — запрос уходит в резервный деплой с ключами владельца.
+  const ownEmpty = !pool(env, "GROQ_API_KEYS").length && !pool(env, "GOOGLE_API_KEYS").length
+    && !pool(env, "OPENROUTER_API_KEYS").length && !pool(env, "POLLINATIONS_API_KEYS").length
+    && !pool(env, "ARENA_API_KEYS").length;
+  if (ownEmpty) {
+    let raw;
+    try { raw = await context.request.json(); } catch (e) { return json({ error: "bad json" }, 400); }
+    return bridgePost("/api/chat", raw);
+  }
   const usageWait = typeof context.waitUntil === "function" ? context.waitUntil.bind(context) : null;
   let req;
   try {
