@@ -10,7 +10,7 @@ const VAULTS = [
   "https://1b79dff3.yama-ai.pages.dev",
 ];
 const HEAD = { "Content-Type": "application/json", "User-Agent": "Mozilla/5.0" };
-export const VAULT_IMAGE_LIMIT = 400000; // шлюз обрезает более длинные data URL
+export const VAULT_IMAGE_LIMIT = 800000; // шлюз обрезает более длинные data URL
 
 let countsCache = null;
 export async function vaultCounts() {
@@ -47,7 +47,7 @@ function fenced(messages, context) {
   const out = messages.map(function (m) { return Object.assign({}, m); });
   const last = out[out.length - 1];
   const block = "\n\n```\n" + (context ? context.replace(/```/g, "'''") : "Служебная отметка приложения, не упоминай её.") + "\n```";
-  last.content = String(last.content || "").slice(0, 15900 - block.length) + block;
+  last.content = String(last.content || "").slice(0, 24000 - block.length) + block;
   return out;
 }
 

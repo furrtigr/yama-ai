@@ -42,7 +42,7 @@ async function oaChat(url, key, model, system, messages, temperature, withImages
       model: model,
       messages: oaMessages(system, messages, withImages),
       temperature: temperature,
-      max_tokens: 3000,
+      max_tokens: 8192,
     };
     // effort — только для Агента (Max); understanding зависит от провайдера
     if (effort) {
@@ -173,7 +173,7 @@ async function oaChatStream(url, key, model, system, messages, temperature, with
       model: model,
       messages: oaMessages(system, messages, withImages),
       temperature: temperature,
-      max_tokens: 3000,
+      max_tokens: 8192,
       stream: true,
     };
     if (effort) {
@@ -211,12 +211,12 @@ async function geminiChat(key, model, system, messages, temperature, effort) {
       });
       return { role: m.role === "assistant" ? "model" : "user", parts: parts };
     });
-    const genCfg = { temperature: temperature, maxOutputTokens: 4096 };
+    const genCfg = { temperature: temperature, maxOutputTokens: 8192 };
     if (effort) {
       // thinking-бюджет под effort; maxOutputTokens растёт вместе с бюджетом,
       // иначе размышления съедят весь лимит и ответ придёт пустым
-      if (effort === "high") { genCfg.thinkingConfig = { thinkingBudget: 8192 }; genCfg.maxOutputTokens = 8192; }
-      else if (effort === "medium") { genCfg.thinkingConfig = { thinkingBudget: 2048 }; genCfg.maxOutputTokens = 4096; }
+      if (effort === "high") { genCfg.thinkingConfig = { thinkingBudget: 8192 }; genCfg.maxOutputTokens = 16384; }
+      else if (effort === "medium") { genCfg.thinkingConfig = { thinkingBudget: 2048 }; genCfg.maxOutputTokens = 8192; }
       else { genCfg.thinkingConfig = { thinkingBudget: 0 }; }
     }
     const body = {
@@ -265,10 +265,10 @@ async function geminiChatStream(key, model, system, messages, temperature, effor
       });
       return { role: m.role === "assistant" ? "model" : "user", parts: parts };
     });
-    const genCfg = { temperature: temperature, maxOutputTokens: 4096 };
+    const genCfg = { temperature: temperature, maxOutputTokens: 8192 };
     if (effort) {
-      if (effort === "high") { genCfg.thinkingConfig = { thinkingBudget: 8192 }; genCfg.maxOutputTokens = 8192; }
-      else if (effort === "medium") { genCfg.thinkingConfig = { thinkingBudget: 2048 }; genCfg.maxOutputTokens = 4096; }
+      if (effort === "high") { genCfg.thinkingConfig = { thinkingBudget: 8192 }; genCfg.maxOutputTokens = 16384; }
+      else if (effort === "medium") { genCfg.thinkingConfig = { thinkingBudget: 2048 }; genCfg.maxOutputTokens = 8192; }
       else { genCfg.thinkingConfig = { thinkingBudget: 0 }; }
     }
     const body = { contents: contents, generationConfig: genCfg };
@@ -348,7 +348,7 @@ async function cfaiChat(env, model, system, messages, temperature) {
     const res = await Promise.race([limit, env.AI.run(model, {
       messages: oaMessages(system, messages, false),
       temperature: temperature,
-      max_tokens: 3000,
+      max_tokens: 4096,
     })]);
     let reply = "";
     if (res && typeof res.response === "string") reply = res.response;
@@ -381,7 +381,7 @@ async function arenaChat(key, model, epKind, system, messages, temperature, with
         }
       });
       // temperature для responses-моделей Arena не поддерживается (400 unsupported_parameter) — не шлём
-      body = { model: model, input: input, max_output_tokens: 3000 };
+      body = { model: model, input: input, max_output_tokens: 8192 };
       if (system) body.instructions = String(system);
     } else {
       url = "https://api.arena.ai/v1/chat/completions";
@@ -389,7 +389,7 @@ async function arenaChat(key, model, epKind, system, messages, temperature, with
         model: model,
         messages: oaMessages(system, messages, withImages),
         temperature: temperature,
-        max_tokens: 3000,
+        max_tokens: 8192,
       };
     }
     const r = await fetch(url, {
@@ -436,7 +436,7 @@ async function cfaiChatStream(env, model, system, messages, temperature, onDelta
     const res = await Promise.race([limit, env.AI.run(model, {
       messages: oaMessages(system, messages, false),
       temperature: temperature,
-      max_tokens: 3000,
+      max_tokens: 4096,
       stream: true,
     })]).finally(function () { clearTimeout(timer); });
     if (res && typeof res.getReader === "function") {
@@ -475,7 +475,7 @@ async function arenaChatStream(key, model, epKind, system, messages, temperature
           input.push({ role: role, content: String(m.content || "") });
         }
       });
-      body = { model: model, input: input, max_output_tokens: 3000, stream: true };
+      body = { model: model, input: input, max_output_tokens: 8192, stream: true };
       if (system) body.instructions = String(system);
     } else {
       url = "https://api.arena.ai/v1/chat/completions";
@@ -483,7 +483,7 @@ async function arenaChatStream(key, model, epKind, system, messages, temperature
         model: model,
         messages: oaMessages(system, messages, withImages),
         temperature: temperature,
-        max_tokens: 3000,
+        max_tokens: 8192,
         stream: true,
       };
     }

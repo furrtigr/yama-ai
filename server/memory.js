@@ -105,7 +105,7 @@ export async function listMessages(env, chatId, afterSeq, limit) {
 async function insertMessageAt(env, chatId, seq, role, content, meta) {
   const id = newId("m");
   await env.DB.prepare("INSERT INTO yama_messages (id, chat_id, seq, role, content, meta_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
-    .bind(id, chatId, seq, role, String(content || "").slice(0, 20000), meta ? JSON.stringify(meta) : null, Date.now()).run();
+    .bind(id, chatId, seq, role, String(content || "").slice(0, 32000), meta ? JSON.stringify(meta) : null, Date.now()).run();
   return id;
 }
 async function appendMessage(env, chatId, role, content, meta) {
@@ -261,14 +261,14 @@ export async function assembleContext(env, chatId, namespaceId, latestText) {
   const recentFrom = Math.max(summarySeq, topSeq - 9);
   const recentRows = await listMessages(env, chatId, recentFrom, 5000);
   const recent = recentRows.slice(-10).map(function (r) {
-    return { role: r.role === "assistant" ? "assistant" : "user", content: String(r.content || "").slice(0, 6000) };
+    return { role: r.role === "assistant" ? "assistant" : "user", content: String(r.content || "").slice(0, 8000) };
   });
 
   const parts = [];
-  if (chat.summary) parts.push("[Сводка ранней части этого чата — учитывай её как происходившее раньше]\n" + String(chat.summary).slice(0, 3000));
+  if (chat.summary) parts.push("[Сводка ранней части этого чата — сжатая история происходившего; учитывай как контекст, но не пересказывай без нужды]\n" + String(chat.summary).slice(0, 5000));
 
   const facts = await listFacts(env, namespaceId || chat.namespace_id || "", chatId, 40);
-  if (facts.length) parts.push("[Ключевые факты о пользователе и решениях]\n" + facts.map(function (f) { return "- " + f; }).join("\n").slice(0, 2000));
+  if (facts.length) parts.push("[Проверенные факты о пользователе и принятых решениях. Используй только относящееся к текущему запросу; не перечисляй всё подряд]\n" + facts.map(function (f) { return "- " + f; }).join("\n").slice(0, 3000));
 
   const retrTo = topSeq - 10;
   if (retrTo >= summarySeq && String(latestText || "").trim().length >= 8) {
@@ -276,9 +276,9 @@ export async function assembleContext(env, chatId, namespaceId, latestText) {
       const rel = await retrieveRelevant(env, chatId, latestText, summarySeq, retrTo, 6);
       if (rel.length) {
         const block = rel.map(function (r) {
-          return (r.role === "assistant" ? "Ассистент: " : "Пользователь: ") + String(r.content || "").slice(0, 1200);
-        }).join("\n").slice(0, 4000);
-        parts.push("[Релевантное из ранней переписки этого чата]\n" + block);
+          return (r.role === "assistant" ? "Ассистент: " : "Пользователь: ") + String(r.content || "").slice(0, 2000);
+        }).join("\n").slice(0, 8000);
+        parts.push("[Фрагменты ранней переписки этого чата, релевантные текущему запросу]\n" + block);
       }
     } catch (e) { /* поиск релевантного не должен ронять ответ */ }
   }
@@ -286,8 +286,8 @@ export async function assembleContext(env, chatId, namespaceId, latestText) {
 }
 
 /* ---------- фоновая работа после ответа: эмбеддинги, факты, rolling summary ---------- */
-const FACT_SYSTEM = "Извлеки из переписки только устойчивые факты о пользователе: предпочтения, решения, планы, имена, места, проекты. Верни только JSON-массив строк на языке пользователя, максимум 5 фактов, коротко и конкретно (например: \"Пользователь живёт в Гомеле\"). Если нового нет — верни []. Не выдумывай.";
-const SUMMARY_SYSTEM = "Сожми переписку в компактную сводку для дальнейшей работы: что обсуждалось, какие решения приняты, какие факты и договорённости важны. Пиши конспективно, на языке переписки, до 2000 символов. Верни только текст сводки, без вступлений.";
+const FACT_SYSTEM = "Извлеки из переписки только устойчивые факты о пользователе: имя, место, предпочтения, решения, договорённости, планы и проекты. Факт — только то, что пользователь прямо сказал о себе или что было явно решено; без домыслов, выводов и обещаний ассистента. Верни только JSON-массив строк на языке пользователя, максимум 5 штук, каждая — короткое конкретное утверждение («Пользователь живёт в Гомеле», «Решили делать отчёт по четвергам»). Если устойчивого нового нет — верни [].";
+const SUMMARY_SYSTEM = "Сожми переписку в рабочую сводку для продолжения диалога. Сохрани: обсуждавшиеся темы, принятые решения и договорённости, имена, числа, даты и обещания с обеих сторон; выброси повторы, приветствия и пустую болтовню. Пиши конспективно, на языке переписки, до 3500 символов. Верни только текст сводки, без вступлений и без оценки.";
 
 async function postProcess(env, info, askCheap) {
   try {
@@ -298,7 +298,7 @@ async function postProcess(env, info, askCheap) {
     const total = await countMessages(env, info.chatId);
     if (total >= 4 && total % 4 === 0 && String(info.userText || "").length >= 10) {
       const rows = await listMessages(env, info.chatId, Math.max(0, (await maxSeq(env, info.chatId)) - 7), 20);
-      const transcript = rows.map(function (r) { return (r.role === "assistant" ? "Ассистент: " : "Пользователь: ") + String(r.content || "").slice(0, 600); }).join("\n");
+      const transcript = rows.map(function (r) { return (r.role === "assistant" ? "Ассистент: " : "Пользователь: ") + String(r.content || "").slice(0, 1000); }).join("\n");
       const out = await askCheap(FACT_SYSTEM, transcript);
       const m = String(out || "").match(/\[[\s\S]*\]/);
       if (m) {
@@ -321,9 +321,9 @@ async function postProcess(env, info, askCheap) {
       ).bind(info.chatId, summarySeq, segTo).all()).results || [];
       if (rows.length >= 12) {
         const transcript = ((chat.summary ? "Предыдущая сводка:\n" + chat.summary + "\n\nНовый фрагмент:\n" : "") +
-          rows.map(function (r) { return (r.role === "assistant" ? "Ассистент: " : "Пользователь: ") + String(r.content || "").slice(0, 800); }).join("\n")).slice(0, 14000);
+          rows.map(function (r) { return (r.role === "assistant" ? "Ассистент: " : "Пользователь: ") + String(r.content || "").slice(0, 1200); }).join("\n")).slice(0, 24000);
         const out = await askCheap(SUMMARY_SYSTEM, transcript);
-        const summary = String(out || "").trim().slice(0, 3000);
+        const summary = String(out || "").trim().slice(0, 5000);
         if (summary.length > 50) {
           await env.DB.prepare("UPDATE yama_chats SET summary = ?, summary_seq = ? WHERE id = ?")
             .bind(summary, segTo + 1, info.chatId).run();

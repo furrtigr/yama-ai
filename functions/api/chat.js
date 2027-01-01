@@ -28,7 +28,7 @@ function cleanMessages(raw) {
     .map(function (m, i, all) {
       return {
         role: m.role === "assistant" ? "assistant" : "user",
-        content: String(m.content || "").slice(0, i === all.length - 1 ? 15000 : 4000),
+        content: String(m.content || "").slice(0, i === all.length - 1 ? 24000 : 6000),
         images: (Array.isArray(m.images) ? m.images : []).filter(function (u) { return typeof u === "string" && u.indexOf("data:image/") === 0; }).slice(0, 4),
       };
     });
@@ -42,7 +42,7 @@ function cleanHistoryFull(raw) {
   return (Array.isArray(raw) ? raw : [])
     .filter(function (m) { return m && typeof m === "object" && String(m.content || "").trim(); })
     .slice(-300)
-    .map(function (m) { return { role: m.role === "assistant" ? "assistant" : "user", content: String(m.content || "").slice(0, 8000) }; });
+    .map(function (m) { return { role: m.role === "assistant" ? "assistant" : "user", content: String(m.content || "").slice(0, 12000) }; });
 }
 
 // Сохраняет обмен на сервере (память чата) и ставит фон: эмбеддинги/факты/сводка.
@@ -134,18 +134,21 @@ async function prepareChat(context, req, emit) {
   if (!modelRef) rules.push("Ты — Yama. Никогда не называй себя ChatGPT, Gemini или другой моделью. Отвечай по сути, без повторов и вступлений: простой вопрос — коротко, сложный — структурированно и достаточно подробно.");
   rules.push("Оформляй ответ в Markdown, код — в блоках с указанием языка.");
   if (found.context) {
-    rules.push("После сообщения пользователя приложены данные из интернета, полученные только что. Они новее твоих знаний: при расхождении верь им. Называй конкретные цифры, имена и даты, источник отмечай только номером в скобках: [1]; сами адреса не пиши и отдельный список источников не делай. Новости давай списком: дата, суть, номер. Не говори, что у тебя нет доступа к интернету. Каждая цифра, дата, имя и название источника в ответе должны дословно присутствовать в этих данных; других источников не упоминай и ничего не додумывай. Если нужного в данных нет, скажи прямо. Отвечай кратко.");
+    rules.push("После сообщения пользователя приложены данные из интернета, полученные только что. Они новее твоих знаний: при расхождении верь им. Называй конкретные цифры, имена и даты, источник отмечай только номером в скобках: [1]; сами адреса не пиши и отдельный список источников не делай. Новости давай списком: дата, суть, номер. Не говори, что у тебя нет доступа к интернету. Каждая цифра, дата, имя и название источника в ответе должны дословно присутствовать в этих данных; других источников не упоминай и ничего не додумывай. Если нужного в данных нет, скажи прямо. Если источники противоречат друг другу — приведи оба варианта с датами. Отвечай кратко и по делу.");
   } else if (plan.kind !== "none") {
     rules.push("Свежие данные найти не удалось. Честно скажи об этом и не выдавай предположения за актуальные факты.");
   }
+  if (!found.context) rules.push("Не придумывай факты, цифры и ссылки. Если чего-то не знаешь или не уверен — скажи прямо и предложи, как проверить.");
   let temperature = parseFloat(req.temperature);
   temperature = isNaN(temperature) ? 0.7 : Math.min(1.2, Math.max(0, temperature));
   if (found.context) temperature = Math.min(temperature, 0.3);
 
   const tier = taskTier(question);
   const effort = modelRef ? null : ["low", "medium", "high"][tier - 1];
+  const sysBudget = tier >= 3 ? 12000 : tier === 2 ? 8000 : 6000;
+  const memBudget = tier >= 3 ? 32000 : tier === 2 ? 22000 : 14000;
   const task = {
-    system: (rules.join("\n") + "\n" + String(req.system || "").slice(0, 4000) + (memoryAddition ? "\n\n" + memoryAddition.slice(0, 9000) : "")).slice(0, 14000),
+    system: (rules.join("\n") + "\n" + String(req.system || "").slice(0, sysBudget) + (memoryAddition ? "\n\n" + memoryAddition.slice(0, memBudget) : "")).slice(0, sysBudget + memBudget + 6000),
     messages: effectiveMessages, temperature: temperature, hasImages: hasImages, context: found.context, effort: effort,
   };
   return {
