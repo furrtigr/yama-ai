@@ -1962,7 +1962,7 @@
     button:active{scale:.96}
     @media (prefers-reduced-motion:reduce){details::details-content,button{transition:none}}
 </style>
-<link rel="stylesheet" href="css/markdown.css?v=121">
+<link rel="stylesheet" href="css/markdown.css?v=122">
 </head>
 <body>
 <div class="app" id="app">
@@ -4747,25 +4747,25 @@
       + (scope.partial || scope.dayEstimate ? " · " + t("limits.estimate") : "");
     paintArenaMeter();
   }
-  function limitMetricHtml(label, limit, used, hint) {
+  function limitMetricHtml(label, limit, used, hint, unknownText) {
     var known = limit != null && isFinite(Number(limit));
     var percent = known && Number(limit) > 0 ? Math.max(0, Math.min(100, 100 * (Number(limit) - (Number(used) || 0)) / Number(limit))) : 0;
     return '<div class="limit-metric"><div class="limit-metric-label"><span>' + escapeLimitHtml(label) + '</span><b>' +
-      (known ? escapeLimitHtml(limitNumber(used)) + " / " + escapeLimitHtml(limitNumber(limit)) : t("limits.unknown")) +
+      (known ? escapeLimitHtml(limitNumber(used)) + " / " + escapeLimitHtml(limitNumber(limit)) : (unknownText || t("limits.unknown"))) +
       '</b>' + (hint ? '<span class="limit-hint">' + escapeLimitHtml(hint) + '</span>' : '') +
       '</div><div class="limit-track"><i style="width:' + (known ? percent : 0) + '%;background:' + limitTone(percent) + '"></i></div></div>';
   }
   function limitCardHtml(title, subtitle, scope, extraClass, paid, tip) {
     var percent = scope && scope.percent != null ? Math.round(scope.percent) : null;
     var color = limitTone(percent);
-    if (scope && percent != null && (scope.partial || scope.dayEstimate) && subtitle && subtitle.indexOf(t("limits.estimate")) < 0) {
-      subtitle += " · " + t("limits.estimate");
+    if (scope && percent != null && (scope.partial || scope.dayEstimate) && (subtitle || "").indexOf(t("limits.estimate")) < 0) {
+      subtitle = (subtitle ? subtitle + " · " : "") + t("limits.estimate");
     }
     return '<div class="limit-card ' + (extraClass || "") + (paid ? " paid" : "") + '"' + (tip ? ' title="' + escapeLimitHtml(tip) + '"' : '') + '>' +
       '<div class="limit-card-head"><div class="limit-card-title"><strong>' + escapeLimitHtml(title) + '</strong><span>' + escapeLimitHtml(subtitle || "") + '</span></div>' +
       '<span class="limit-card-percent" style="color:' + color + '">' + (percent == null ? "—" : percent + "%") + '</span></div>' +
-      '<div class="limit-metrics">' + limitMetricHtml(t("limits.perMinute"), scope && scope.limitMinute, scope && scope.usedMinute, t("limits.minReset")) +
-      limitMetricHtml(t("limits.perDay"), scope && scope.limitDay, scope && scope.usedDay) + '</div></div>';
+      '<div class="limit-metrics">' + limitMetricHtml(t("limits.perMinute"), scope && scope.limitMinute, scope && scope.usedMinute) +
+      limitMetricHtml(t("limits.perDay"), scope && scope.limitDay, scope && scope.usedDay, null, paid ? t("limits.balance") : null) + '</div></div>';
   }
   var limitsChangedInfo = null;
   function limitsScopeSnap(scope){ return scope ? { um: Number(scope.usedMinute || 0), ud: Number(scope.usedDay || 0) } : null; }
@@ -4815,14 +4815,16 @@
     list.innerHTML = providerIds.map(function (id) {
       var p = limitsData.providers[id] || {};
       var scope = summarizeClientScope(limitsData.providers, [id], "text");
-      var providerSubtitle = p.available === false ? t("limits.unavailablePool") : (p.source === "api" ? t("limits.live") : t("limits.fallback"));
+      var providerSubtitle = p.available === false ? t("limits.unavailablePool") : "";
       var pInfo = limitsChangedInfo && limitsChangedInfo.providers ? limitsChangedInfo.providers[id] : null;
-      return limitCardHtml(p.name || id, providerSubtitle + limitsDeltaText(pInfo), scope, pInfo && pInfo.changed ? "changed" : "", false, p.note || "");
+      var tip = (p.note || "") + (p.source === "api" ? " · " + t("limits.live") : p.source === "local" ? " · " + t("limits.local") : "");
+      return limitCardHtml(p.name || id, providerSubtitle + limitsDeltaText(pInfo), scope, pInfo && pInfo.changed ? "changed" : "", false, tip);
     }).join("");
     var ap = limitsData.providers.arena || {};
-    var arenaSubtitle = ap.available === false ? t("limits.unavailablePool") : (ap.source === "api" ? t("limits.live") : t("limits.fallback"));
+    var arenaSubtitle = ap.available === false ? t("limits.unavailablePool") : "";
     var arenaInfo = limitsChangedInfo && limitsChangedInfo.arena;
-    arena.innerHTML = limitCardHtml(ap.name || "Arena", arenaSubtitle + limitsDeltaText(arenaInfo), limitsData.arena || {}, arenaInfo && arenaInfo.changed ? "changed" : "", true, ap.note || "");
+    var arenaTip = (ap.note || "") + (ap.source === "api" ? " · " + t("limits.live") : "");
+    arena.innerHTML = limitCardHtml(ap.name || "Arena", arenaSubtitle + limitsDeltaText(arenaInfo), limitsData.arena || {}, arenaInfo && arenaInfo.changed ? "changed" : "", true, arenaTip);
     paintLimitMeter();
   }
   function renderLimitsError() {
@@ -6238,15 +6240,16 @@
       "limits.updating": "Обновляем…",
       "limits.updated": "Обновлено",
       "limits.how": "Как считаются лимиты",
-      "limits.agentSub": "сумма пулов без Arena",
-      "limits.lead": "Остатки запросов по провайдерам · обновляются с сервера",
+      "limits.agentSub": "",
+      "limits.lead": "Остатки запросов по провайдерам",
       "limits.providers": "Провайдеры",
       "limits.arena": "Arena · платный пул",
       "limits.formula": "Спидометр Агента суммирует доступные пулы кроме Arena; у Arena свой спидометр общего платного пула. Для самых сложных задач Агент может подключить Arena как глубокий запасной слой, но её лимит в Агента не добавляется.",
-      "limits.agent": "Агент · доступные пулы кроме Arena",
+      "limits.agent": "Общий пул Агента",
       "limits.perMinute": "в минуту",
       "limits.perDay": "в день",
       "limits.unknown": "неизвестно",
+      "limits.balance": "по балансу",
       "limits.loading": "Загружаем лимиты…",
       "limits.unavailable": "Не удалось загрузить. Нажмите обновить.",
       "limits.fallback": "публичный ориентир",
@@ -6273,7 +6276,7 @@
       "stage.found": "Нашёл источники",
       "stage.compose": "Собираю ответ",
       "limits.local": "локальный серверный учёт",
-      "limits.estimate": "оценка по известным лимитам",
+      "limits.estimate": "оценка",
       "limits.minReset": "сброс каждую минуту",
       "limits.unavailablePool": "пул не подключён",
       "model.filter.vision": "С зрением",
@@ -6494,15 +6497,16 @@
       "limits.updating": "Updating…",
       "limits.updated": "Updated",
       "limits.how": "How limits are counted",
-      "limits.agentSub": "sum of pools except Arena",
-      "limits.lead": "Request allowances by provider · server-side data",
+      "limits.agentSub": "",
+      "limits.lead": "Request allowances by provider",
       "limits.providers": "Providers",
       "limits.arena": "Arena · paid pool",
       "limits.formula": "The Agent gauge sums available pools except Arena; Arena has its own gauge for the shared paid pool. For the hardest tasks the Agent may bring in Arena as a deep fallback layer, but Arena's limit is not added to the Agent gauge.",
-      "limits.agent": "Agent · available pools except Arena",
+      "limits.agent": "Agent shared pool",
       "limits.perMinute": "per minute",
       "limits.perDay": "per day",
       "limits.unknown": "unknown",
+      "limits.balance": "pay-as-you-go",
       "limits.loading": "Loading limits…",
       "limits.unavailable": "Couldn't load. Tap refresh.",
       "limits.fallback": "public baseline",
@@ -6529,7 +6533,7 @@
       "stage.found": "Found sources",
       "stage.compose": "Composing the answer",
       "limits.local": "server-side usage",
-      "limits.estimate": "estimate from known limits",
+      "limits.estimate": "estimate",
       "limits.minReset": "resets every minute",
       "limits.unavailablePool": "pool not connected",
       "model.filter.vision": "Vision",
@@ -7067,8 +7071,8 @@
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
     version: "v1.9.17 Beta", date: "01.01.2027",
-    ru: {"changed": ["Размышление Агента стало потоковым: мысли видны прямо под «Думает…», строки поднимаются снизу вверх и растворяются в затемнении, по завершении блок сворачивается в «Думал N с», а полные мысли раскрываются по нажатию"], "new": ["Мысли Агент ведёт по-простому на английском языке, автоматически вбирая суть запроса; сам ответ остаётся на языке пользователя", "Служебные вызовы планировщика сначала пробуют щедрый пул Pollinations (до 12 тыс. запросов в день и 120 в минуту), разгружая дневной пул Groq"], "fix": ["Включена передача мыслей Gemini (includeThoughts) — поток размышлений теперь работает и на google-маршруте"], "removed": []},
-    en: {"changed": ["Agent thinking is now streamed: thought lines rise from the bottom and dissolve under the “Thinking…” head; when done it collapses to “Thought for N s” with the full text expandable"], "new": ["The Agent now reasons in plain English, automatically absorbing the request context; the answer stays in the user's language", "Planner's fast calls try the generous Pollinations pool first (up to 12k requests/day, 120/min), sparing the Groq daily pool"], "fix": ["Gemini thought transmission enabled (includeThoughts) — the reasoning stream now works on the google route too"], "removed": []}
+    ru: {"changed": ["Размышление Агента стало потоковым: мысли видны прямо под «Думает…», строки поднимаются снизу вверх и растворяются в затемнении, по завершении блок сворачивается в «Думал N с», а полные мысли раскрываются по нажатию"], "new": ["Мысли Агент ведёт по-простому на английском языке, автоматически вбирая суть запроса; сам ответ остаётся на языке пользователя", "Служебные вызовы планировщика сначала пробуют щедрый пул Pollinations (до 12 тыс. запросов в день и 120 в минуту), разгружая дневной пул Groq"], "changed": ["Вкладка «Лимиты» вычищена: убраны служебные подписи и повторы, у платного пула Arena дневная строка честно показывает «по балансу» вместо «неизвестно», а источник данных и примечания переехали в подсказку при удержании"], "fix": ["Включена передача мыслей Gemini (includeThoughts) — поток размышлений теперь работает и на google-маршруте"], "removed": []},
+    en: {"changed": ["Agent thinking is now streamed: thought lines rise from the bottom and dissolve under the “Thinking…” head; when done it collapses to “Thought for N s” with the full text expandable"], "new": ["The Agent now reasons in plain English, automatically absorbing the request context; the answer stays in the user's language", "Planner's fast calls try the generous Pollinations pool first (up to 12k requests/day, 120/min), sparing the Groq daily pool"], "changed": ["Limits tab is decluttered: no more service captions and repeats; Arena's paid-pool day row now honestly shows “pay-as-you-go” instead of “unknown”; data source and notes moved into the hold tooltip"], "fix": ["Gemini thought transmission enabled (includeThoughts) — the reasoning stream now works on the google route too"], "removed": []}
   }, {
     version: "v1.9.16 Beta", date: "01.01.2027",
     ru: {"changed": ["Вкладка «Лимиты» стала компактнее: карточки сжаты в плотный список, длинные пояснения убраны в раскрывающийся блок, а во время обновления бежит световая полоса и пульсирует индикатор с временем последнего обновления", "Лента работы Агента ближе к референсу: компактнее строки, мозг-иконка этапа размышления, префикс >_ у команд и стрелка раскрытия деталей"], "new": ["Кодовые умения теперь выбираются планировщиком по смыслу задачи в том же быстром проходе, а не только по ключевым словам", "Шаги инструментов в ленте Агента нумеруются, как в референсе: 1. js_runner · …"], "fix": [], "removed": []},
@@ -8861,8 +8865,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v121";
-  var YAMA_BUILD_NUM = 121; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v122";
+  var YAMA_BUILD_NUM = 122; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
