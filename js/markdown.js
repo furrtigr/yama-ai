@@ -302,6 +302,45 @@
     return wrap;
   }
 
+
+  /* ---------- уточняющий вопрос кнопками: блок ```ask (JSON) ---------- */
+  function askBlock(src, opts){
+    try {
+      var spec = JSON.parse(src);
+      if (!spec || typeof spec !== "object") throw new Error("bad spec");
+      var q = String(spec.question || "").trim();
+      var raw = Array.isArray(spec.options) ? spec.options : [];
+      var options = [];
+      raw.slice(0, 4).forEach(function(o){
+        var s = String(o == null ? "" : o).trim();
+        if (s) options.push(s.slice(0, 120));
+      });
+      if (!q || options.length < 2) throw new Error("bad ask");
+      var card = el("div", "md-ask");
+      card.appendChild(el("div", "md-ask-q", q));
+      var box = el("div", "md-ask-opts");
+      options.forEach(function(label){
+        var b = el("button", "md-ask-opt", label);
+        b.type = "button";
+        if (b.setAttribute) b.setAttribute("data-ask", label); else b._askValue = label;
+        box.appendChild(b);
+      });
+      if (spec.custom !== false && spec.allowCustom !== false){
+        var c = el("button", "md-ask-opt md-ask-custom", (opts && opts.askCustomLabel) || "Свой ответ…");
+        c.type = "button";
+        box.appendChild(c);
+      }
+      card.appendChild(box);
+      return card;
+    } catch (e) {
+      try { return codeBlock(src, "ask", opts); } catch (e2) {
+        var bx = el("div", "md-pre"), pre = el("pre");
+        pre.appendChild(el("code", "", src)); bx.appendChild(pre);
+        return bx;
+      }
+    }
+  }
+
   /* ---------- таблицы ---------- */
   function cells(line){
     var s = line.trim().replace(/^\|/, "").replace(/\|$/, ""), out = [], cur = "", code = false;
@@ -354,7 +393,7 @@
         flush();
         var pad = m[1].length, mark = m[2], lang = m[3].trim().split(/\s+/)[0], code = []; i++;
         while (i < lines.length && !(lines[i].trim().indexOf(mark) === 0 && /^[`~]+$/.test(lines[i].trim()))){ code.push(dedent(lines[i], pad)); i++; }
-        i++; parent.appendChild(lang && String(lang).toLowerCase() === "chart" ? chartBlock(code.join("\n"), opts) : codeBlock(code.join("\n"), lang, opts)); continue;
+        i++; var lg = lang ? String(lang).toLowerCase() : ""; parent.appendChild(lg === "chart" ? chartBlock(code.join("\n"), opts) : lg === "ask" ? askBlock(code.join("\n"), opts) : codeBlock(code.join("\n"), lang, opts)); continue;
       }
       if (/^\s*(\$\$|\\\[)/.test(line)){
         flush();
@@ -421,6 +460,7 @@
     var root = render(text);
     root.querySelectorAll(".md-pre").forEach(function(n){ n.remove(); });
     root.querySelectorAll(".md-chart").forEach(function(n){ n.remove(); });
+    root.querySelectorAll(".md-ask").forEach(function(n){ n.remove(); });
     root.querySelectorAll("p,li,h3,h4,h5,h6,tr,td,th").forEach(function(n){ n.appendChild(document.createTextNode(/^T[DH]$/.test(n.tagName) ? ", " : "\n")); });
     return root.textContent.replace(/\n{2,}/g, "\n").trim();
   }

@@ -652,6 +652,22 @@ test("sync preserves activity and message flags through a round trip", async () 
   assert.equal(message.attach[0].name, "a.txt");
 });
 
+test("build 151: ask fence renders tappable options plus custom, bad JSON falls back", () => {
+  const md = markdownDocument();
+  const root = md.render("```ask\n{\"question\":\"Какой формат?\",\"options\":[\"Кратко\",\"Подробно\"]}\n```", {});
+  const nodes = flatten(root);
+  assert.ok(nodes.some((n) => n.className === "md-ask"));
+  assert.ok(nodes.some((n) => n.className === "md-ask-q" && n.textContent === "Какой формат?"));
+  const opts = nodes.filter((n) => (n.className || "").split(" ").includes("md-ask-opt"));
+  assert.equal(opts.length, 3);
+  assert.ok(opts.some((n) => n.textContent === "Кратко"));
+  assert.ok(opts.some((n) => (n.className || "").includes("md-ask-custom")));
+  const bad = md.render("```ask\n{nope}\n```", {});
+  assert.ok(flatten(bad).some((n) => n.className === "md-pre"));
+  assert.ok(read("index.html").includes("decorateAskHistory"));
+  assert.ok(read("functions/api/chat.js").includes("```ask"));
+});
+
 test("build 150: chart fence renders native SVG chart, bad JSON falls back to code", () => {
   const md = markdownDocument();
   const bar = md.render("```chart\n{\"type\":\"bar\",\"title\":\"Продажи\",\"labels\":[\"Янв\",\"Фев\"],\"series\":[{\"name\":\"S\",\"data\":[3,7]}]}\n```", {});
