@@ -652,6 +652,21 @@ test("sync preserves activity and message flags through a round trip", async () 
   assert.equal(message.attach[0].name, "a.txt");
 });
 
+test("build 152: workspace paths, zip store and UI wiring", async () => {
+  const files = await import("../server/files.js");
+  assert.equal(files.normalizePath("a//b/./c.txt"), "a/b/c.txt");
+  assert.equal(files.normalizePath("../docs/x.md"), "docs/x.md");
+  assert.equal(files.crc32(new TextEncoder().encode("123456789")), 0xCBF43926);
+  const zip = files.zipStore([{ name: "docs/a.txt", content: "hello" }]);
+  assert.equal(zip[0], 0x50); assert.equal(zip[1], 0x4B);
+  assert.equal(zip[zip.length - 22], 0x50); assert.equal(zip[zip.length - 20], 0x05);
+  const idx = read("index.html");
+  for (const needle of ["wsBack", "openWorkspace", "wsDownload", "v1.9.44 Beta", 'id="wsBtn"']) assert.ok(idx.includes(needle), needle);
+  assert.ok(!idx.includes('aria-label="Файлы чата"'));
+  assert.ok(read("functions/api/file.js").includes('"zip"'));
+  assert.ok(read("server/tools.js").includes("listWorkspaceRows"));
+});
+
 test("build 151: ask fence renders tappable options plus custom, bad JSON falls back", () => {
   const md = markdownDocument();
   const root = md.render("```ask\n{\"question\":\"Какой формат?\",\"options\":[\"Кратко\",\"Подробно\"]}\n```", {});

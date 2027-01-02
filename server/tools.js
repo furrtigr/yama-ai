@@ -7,7 +7,7 @@ import { UA } from "./providers.js";
 
 import { EXTRA, runExtra } from "./tools-extra.js";
 import { CODE_SKILLS, CODE_SKILLS_BY_NAME, runCodeSkill } from "./code-skills.js";
-import { upsertFile, findFileRow, listFileRows, saveFileContent, deleteFileRow, fileMeta } from "./files.js";
+import { upsertFile, findFileRow, listFileRows, listWorkspaceRows, saveFileContent, deleteFileRow, fileMeta, displayPath } from "./files.js";
 export const TOOL_NAMES = ["web_search", "open_url", "read_webpage", "url_analyzer", "site_search", "video_search", "fact_checker", "source_finder", "website_metadata", "link_extractor", "page_screenshot", "website_monitor", "domain_lookup", "web_translate", "web_compare", "browser_navigate", "weather", "fx_rates", "crypto_price", "news_feed", "deep_search", "image_search", "reverse_image", "calc", "translate", "run_code", "create_file", "read_file", "edit_file", "list_files", "delete_file"];
 TOOL_NAMES.push(...Object.keys(EXTRA), ...CODE_SKILLS.map(function (s) { return s.name; }));
 export function isToolName(n) { return TOOL_NAMES.indexOf(n) >= 0; }
@@ -583,25 +583,25 @@ async function exCreateFile(env, args, ctx) {
   const content = String(args.content || "").slice(0, 20000);
   if (!content.trim()) throw new Error("пустое содержимое файла");
   const scope = { namespaceId: (ctx && ctx.namespaceId) || "", chatId: (ctx && ctx.chatId) || "" };
-  const out = await upsertFile(env, scope, args.name, content);
+  const out = await upsertFile(env, scope, args.path || args.name, content);
   const file = fileMeta(out.row);
   return {
-    context: (out.created ? "Создан файл «" : "Обновлён файл «") + file.name + "» (версия " + file.version + ", " + file.size + " байт). Файл запомнен в этом чате: позже его можно прочитать (read_file) и поправить (edit_file) без повторной загрузки. Карточка уже показана пользователю — в тексте просто упомяни имя файла, ссылку не пиши.",
+    context: (out.created ? "Создан файл workspace «" : "Обновлён файл workspace «") + file.path + "» (версия " + file.version + ", " + file.size + " байт). Файл лежит в workspace и доступен в следующих чатах; его можно прочитать (read_file) и поправить (edit_file). Карточка уже показана пользователю — в тексте просто упомяни путь файла, ссылку не пиши.",
     file: file,
   };
 }
 async function exReadFile(env, args, ctx) {
   const scope = { namespaceId: (ctx && ctx.namespaceId) || "", chatId: (ctx && ctx.chatId) || "" };
-  const row = await findFileRow(env, scope, { id: args.id || null, name: args.name });
-  if (!row) throw new Error("файл не найден: " + (args.name || args.id || ""));
+  const row = await findFileRow(env, scope, { id: args.id || null, path: args.path || null, name: args.name });
+  if (!row) throw new Error("файл не найден: " + (args.path || args.name || args.id || ""));
   const meta = fileMeta(row);
   const text = String(row.content || "");
   return { context: "Содержимое файла «" + meta.name + "» (версия " + meta.version + "):\n" + text.slice(0, 12000) + (text.length > 12000 ? "\n…(длинный файл — содержимое обрезано)" : ""), file: meta };
 }
 async function exEditFile(env, args, ctx) {
   const scope = { namespaceId: (ctx && ctx.namespaceId) || "", chatId: (ctx && ctx.chatId) || "" };
-  const row = await findFileRow(env, scope, { id: args.id || null, name: args.name });
-  if (!row) throw new Error("файл не найден: " + (args.name || args.id || ""));
+  const row = await findFileRow(env, scope, { id: args.id || null, path: args.path || null, name: args.name });
+  if (!row) throw new Error("файл не найден: " + (args.path || args.name || args.id || ""));
   let content = String(row.content || ""), note = "";
   if (args.content != null) { content = String(args.content).slice(0, 60000); note = "полностью перезаписан"; }
   else {
@@ -617,16 +617,17 @@ async function exEditFile(env, args, ctx) {
   return { context: "Файл «" + meta.name + "» обновлён (версия " + meta.version + "): " + note + ". Актуальная карточка файла — под ответом.", file: meta };
 }
 async function exListFiles(env, args, ctx) {
-  const scope = { namespaceId: (ctx && ctx.namespaceId) || "", chatId: (ctx && ctx.chatId) || "" };
-  const files = await listFileRows(env, scope);
-  return { context: files.length ? "Файлы этого чата:\n" + files.map(function (f) { return "- " + f.name + " (" + f.size + " байт, версия " + f.version + ")"; }).join("\n") : "В этом чате файлов пока нет.", files: files };
+  const ns = (ctx && ctx.namespaceId) || "";
+  const rows = await listWorkspaceRows(env, ns);
+  const files = rows.map(fileMeta);
+  return { context: files.length ? "Файлы workspace (читай read_file по пути):\n" + files.map(function (f) { return "- " + f.path + " (" + f.size + " байт, версия " + f.version + ")"; }).join("\n") : "Workspace пуст.", files: files };
 }
 async function exDeleteFile(env, args, ctx) {
   const scope = { namespaceId: (ctx && ctx.namespaceId) || "", chatId: (ctx && ctx.chatId) || "" };
-  const row = await findFileRow(env, scope, { id: args.id || null, name: args.name });
-  if (!row) throw new Error("файл не найден: " + (args.name || args.id || ""));
+  const row = await findFileRow(env, scope, { id: args.id || null, path: args.path || null, name: args.name });
+  if (!row) throw new Error("файл не найден: " + (args.path || args.name || args.id || ""));
   await deleteFileRow(env, row.id);
-  return { context: "Файл «" + row.name + "» удалён из памяти чата." };
+  return { context: "Файл «" + displayPath(row) + "» удалён из workspace." };
 }
 
 /* ---------- скиллы build 113 ---------- */

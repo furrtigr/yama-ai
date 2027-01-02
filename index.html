@@ -272,6 +272,20 @@
     .files-row .file-card-name{flex:1;font-size:13.5px;font-weight:600;word-break:break-all}
     .files-row-meta{font-size:11.5px;color:var(--muted);white-space:nowrap}
     .files-row-open{color:var(--accent);font-weight:700;font-size:13px;white-space:nowrap}
+    .ws-modal{max-width:560px;max-height:88vh;display:flex;flex-direction:column}
+    #fileModalBack{z-index:120}
+    #wsBack{z-index:110}
+    .ws-head-btns{display:flex;gap:6px;align-items:center}
+    .ws-head-btns .top-icon[disabled]{opacity:.4;pointer-events:none}
+    .ws-usage{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--muted);margin:0 0 10px}
+    .ws-tree{overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:80px}
+    .ws-row{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;padding:8px 6px;border:0;border-radius:10px;background:none;color:var(--text);font:inherit;font-size:14.5px;text-align:left;cursor:pointer}
+    .ws-row:active{background:rgba(var(--wh),.07)}
+    .ws-caret{width:16px;flex:0 0 auto;color:var(--muted);text-align:center}
+    .ws-ico{flex:0 0 auto;width:24px;height:24px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:9.5px;font-weight:700;font-style:normal}
+    .ws-ico-folder{background:rgba(var(--wh),.08);color:var(--muted)}
+    .ws-name{flex:1;min-width:0;word-break:break-all}
+    .ws-row-meta{flex:0 0 auto;font-size:11.5px;color:var(--muted);white-space:nowrap}
     .run-gallery{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
     .run-gallery a{display:block;width:64px;height:64px;border-radius:10px;overflow:hidden;background:rgba(var(--wh),.06);flex:none}
     .run-gallery img{width:100%;height:100%;object-fit:cover;display:block}
@@ -2014,7 +2028,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
       </button>
     </div>
-    <button class="top-icon" id="filesBtn" type="button" aria-label="Файлы чата" title="Файлы чата">
+    <button class="top-icon" id="wsBtn" type="button" aria-label="Workspace" title="Workspace">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
     </button>
     <button class="top-icon" id="newChatBtn" type="button" aria-label="Новый чат" title="Новый чат">
@@ -2716,6 +2730,25 @@
       <button class="modal-btn danger" id="fileModalDel" type="button" hidden>Удалить</button>
       <button class="modal-btn ghost" id="fileModalClose" type="button">Закрыть</button>
     </div>
+  </div>
+</div>
+
+<!-- рабочее пространство: дерево файлов пространства синхронизации -->
+<div class="modal-back" id="wsBack" hidden>
+  <div class="modal ws-modal" role="dialog" aria-modal="true" aria-labelledby="wsTitle">
+    <div class="modal-head">
+      <h3 id="wsTitle" data-i18n="ws.title">Workspace</h3>
+      <div class="ws-head-btns">
+        <button class="top-icon" id="wsDownload" type="button" aria-label="Скачать workspace (.zip)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 4 5-4"/><path d="M4 21h16"/></svg>
+        </button>
+        <button class="modal-x" id="wsX" type="button" aria-label="Закрыть">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="ws-usage"><span id="wsSize">…</span><span id="wsCount"></span></div>
+    <div class="ws-tree" id="wsTree"></div>
   </div>
 </div>
 
@@ -6642,6 +6675,10 @@
       "act.download": "Скачать файл",
       "act.view": "Просмотр",
       "act.askCustom": "Свой ответ…",
+      "ws.title": "Workspace",
+      "ws.hidden": "Скрытые файлы",
+      "ws.empty": "Workspace пуст. Попросите Агента создать файл — он появится здесь и останется между чатами.",
+      "ws.filesWord": "файлов",
       "act.open": "Открыть",
       "act.editFile": "Править",
       "act.save": "Сохранить",
@@ -6937,6 +6974,10 @@
       "act.download": "Download file",
       "act.view": "View",
       "act.askCustom": "Custom reply…",
+      "ws.title": "Workspace",
+      "ws.hidden": "Hidden files",
+      "ws.empty": "Workspace is empty. Ask the Agent to create a file — it will appear here and persist across chats.",
+      "ws.filesWord": "files",
       "act.open": "Open",
       "act.editFile": "Edit",
       "act.save": "Save",
@@ -7500,9 +7541,13 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.9.43 Beta";
+  var YAMA_VERSION = "v1.9.44 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.9.44 Beta", date: "02.01.2027",
+    ru: {"new": ["Workspace: кнопка-папка в шапке открывает дерево файлов пространства — папки по путям (docs/plan.md), иконки типов файлов, скрытые файлы, счётчик объёма; весь workspace скачивается одним ZIP. Агент работает с файлами только когда задача именно про файлы, а созданное сохраняется между чатами"], "changed": ["Кнопка «Файлы чата» убрана: файлы теперь живут в общем Workspace пространства синхронизации, а не в отдельном чате"], "fix": []},
+    en: {"new": ["Workspace: the folder button in the header opens your space file tree — folders by path (docs/plan.md), file-type icons, hidden files, usage counter; the whole workspace downloads as one ZIP. The Agent touches files only when the task is about files, and creations persist across chats"], "changed": ["The Chat files button is gone: files now live in the shared sync-space Workspace instead of a single chat"], "fix": []}
+  }, {
     version: "v1.9.43 Beta", date: "02.01.2027",
     ru: {"new": ["Уточняющие вопросы кнопками: если Агент не понял задачу или впереди развилка (формат, стиль, объём), он задаёт ровно один вопрос карточкой с кнопками-вариантами — нажатие сразу уходит Агенту, есть и кнопка «Свой ответ»"], "changed": [], "fix": []},
     en: {"new": ["Clarifying questions as buttons: when the task is unclear or there is a fork (format, style, scope), the Agent asks exactly one question as a card with option buttons — a tap sends the answer straight to the Agent, plus a Custom reply button"], "changed": [], "fix": []}
@@ -9440,8 +9485,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v151";
-  var YAMA_BUILD_NUM = 151; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v152";
+  var YAMA_BUILD_NUM = 152; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
@@ -9480,7 +9525,7 @@
     function updateBusy(){
       /* посреди действия не перезагружаемся: модалки, шторки, поиск, кроп, голос, печать, работа агента */
       function shown(sel){ var el=document.querySelector(sel); return !!(el && !el.hidden); }
-      if (shown("#modalBack") || shown("#fileModalBack") || shown("#settingsSheet") || shown("#searchScreen") || shown("#cropBack") || shown("#updBack") || shown("#modelSheet")) return true;
+      if (shown("#modalBack") || shown("#fileModalBack") || shown("#wsBack") || shown("#settingsSheet") || shown("#searchScreen") || shown("#cropBack") || shown("#updBack") || shown("#modelSheet")) return true;
       var drawerEl=document.getElementById("drawer");
       if (drawerEl && drawerEl.classList.contains("open")) return true;
       var vw=document.getElementById("voiceWrap");
@@ -9721,38 +9766,7 @@
       renderFileModal();
     }
   }
-  async function openFilesList(){
-    var back = document.getElementById("fileModalBack");
-    if (!back) return;
-    back.hidden = false;
-    fileModalState = { mode: "list", files: [], loading: true, error: "" };
-    renderFileModal();
-    if (!(window.__yamaSyncToken || "").trim()){
-      fileModalState.error = t("act.filesOffline");
-      fileModalState.loading = false;
-      renderFileModal();
-      return;
-    }
-    try {
-      var res = await fetch(fileApiUrl("action=list&chatId=" + encodeURIComponent(currentChatId || "")), { headers: fileSyncHeaders(), cache: "no-store" });
-      var data = await res.json().catch(function(){ return null; });
-      if (!fileModalState || fileModalState.mode !== "list") return;
-      if (!res.ok || !data || !Array.isArray(data.files)){
-        fileModalState.error = t("act.filesError");
-        fileModalState.loading = false;
-        renderFileModal();
-        return;
-      }
-      fileModalState.files = data.files;
-      fileModalState.loading = false;
-      renderFileModal();
-    } catch (e) {
-      if (!fileModalState || fileModalState.mode !== "list") return;
-      fileModalState.error = t("act.filesError");
-      fileModalState.loading = false;
-      renderFileModal();
-    }
-  }
+  function openFilesList(){ openWorkspace(); }
   async function saveFileFromModal(){
     var st = fileModalState; if (!st || st.mode !== "view") return;
     var ta = document.getElementById("fileEditText");
@@ -9802,8 +9816,8 @@
     document.getElementById("fileModalRefresh").addEventListener("click", function(){ openFilesList(); });
     back.addEventListener("click", function(e){ if (e.target === back) closeFileModal(); });
     document.addEventListener("keydown", function(e){ if (e.key === "Escape" && !back.hidden) closeFileModal(); });
-    var fb = document.getElementById("filesBtn");
-    if (fb) fb.addEventListener("click", function(){ openFilesList(); });
+    var fb = document.getElementById("wsBtn");
+    if (fb) fb.addEventListener("click", function(){ openWorkspace(); });
 
     /* уточняющие вопросы кнопками: клик по варианту уходит Агенту как сообщение,
        «Свой ответ» — фокус в поле ввода; своё сообщение гасит карточки */
@@ -9833,6 +9847,147 @@
       else form.dispatchEvent(new Event("submit", { cancelable: true }));
     });
   })();
+
+  /* ---------- Workspace: дерево файлов пространства (build 152) ---------- */
+  var wsExpanded = {}, wsHiddenOpen = false;
+  var wsState = { files: [], loading: false, error: "" };
+  function wsIconFor(name){
+    var ext = (String(name || "").split(".").pop() || "").toLowerCase();
+    var map = { md: ["M↓", "#b07d4f"], markdown: ["M↓", "#b07d4f"], html: ["5", "#e0653a"], htm: ["5", "#e0653a"],
+      js: ["JS", "#b79a12"], ts: ["TS", "#4a7dd4"], py: ["PY", "#c9a227"], json: ["{}", "#7d9b76"], css: ["#", "#5b8def"],
+      csv: ["CSV", "#7d9b76"], txt: ["TXT", "#8a8a8a"], sh: ["$_", "#8a8a8a"], xml: ["<>", "#8a8a8a"], log: ["LOG", "#8a8a8a"] };
+    if (map[ext]) return map[ext];
+    if (/^(png|jpg|jpeg|gif|webp|svg)$/.test(ext)) return ["IMG", "#9b7ede"];
+    return ["•", "#8a8a8a"];
+  }
+  function wsFmtSize(b){
+    b = Number(b) || 0;
+    if (b < 1024) return b + " B";
+    if (b < 1048576) return (b / 1024).toFixed(1) + " KB";
+    return (b / 1048576).toFixed(1) + " MB";
+  }
+  function wsIsHiddenPath(p){ return String(p || "").split("/").some(function(s){ return s.charAt(0) === "."; }); }
+  function wsBuildTree(files){
+    var root = { folders: {}, files: [] };
+    files.forEach(function(f){
+      var parts = String(f.path || f.name || "file.txt").split("/");
+      var node = root;
+      for (var i = 0; i < parts.length - 1; i++){
+        var seg = parts[i];
+        if (!node.folders[seg]) node.folders[seg] = { folders: {}, files: [] };
+        node = node.folders[seg];
+      }
+      node.files.push(f);
+    });
+    return root;
+  }
+  function wsFolderRow(label, depth, open, onClick){
+    var row = document.createElement("button"); row.type = "button"; row.className = "ws-row";
+    row.style.paddingLeft = (6 + depth * 18) + "px";
+    var caret = document.createElement("span"); caret.className = "ws-caret"; caret.textContent = open ? "▾" : "▸";
+    var ico = document.createElement("span"); ico.className = "ws-ico ws-ico-folder";
+    ico.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+    var nm = document.createElement("span"); nm.className = "ws-name"; nm.textContent = label;
+    row.appendChild(caret); row.appendChild(ico); row.appendChild(nm);
+    row.addEventListener("click", onClick);
+    return row;
+  }
+  function wsFileRow(f, depth){
+    var row = document.createElement("button"); row.type = "button"; row.className = "ws-row";
+    row.style.paddingLeft = (6 + depth * 18 + 24) + "px";
+    var ic = wsIconFor(f.name || f.path);
+    var badge = document.createElement("span"); badge.className = "ws-ico"; badge.textContent = ic[0]; badge.style.background = ic[1];
+    var nm = document.createElement("span"); nm.className = "ws-name"; nm.textContent = (f.path && f.path.indexOf("/") >= 0) ? f.name : (f.name || "file.txt");
+    var meta = document.createElement("span"); meta.className = "ws-row-meta";
+    meta.textContent = wsFmtSize(f.size) + (f.version ? " · v" + f.version : "");
+    row.appendChild(badge); row.appendChild(nm); row.appendChild(meta);
+    row.addEventListener("click", function(){ openFileViewer(f); });
+    return row;
+  }
+  function renderWsNode(parent, node, depth, prefix){
+    Object.keys(node.folders).sort().forEach(function(name){
+      var key = prefix ? prefix + "/" + name : name;
+      var open = !!wsExpanded[key];
+      parent.appendChild(wsFolderRow(name, depth, open, function(){
+        wsExpanded[key] = !wsExpanded[key]; renderWorkspace();
+      }));
+      if (open) renderWsNode(parent, node.folders[name], depth + 1, key);
+    });
+    node.files.slice().sort(function(a, b){ return String(a.name || "").localeCompare(String(b.name || "")); }).forEach(function(f){
+      parent.appendChild(wsFileRow(f, depth));
+    });
+  }
+  function renderWorkspace(){
+    var tree = document.getElementById("wsTree");
+    var sizeEl = document.getElementById("wsSize"), countEl = document.getElementById("wsCount");
+    if (!tree) return;
+    tree.innerHTML = "";
+    var files = wsState.files || [];
+    var total = 0; files.forEach(function(f){ total += Number(f.size) || 0; });
+    if (sizeEl) sizeEl.textContent = wsFmtSize(total) + " / 64 MB";
+    if (countEl) countEl.textContent = files.length + " / 500 " + t("ws.filesWord");
+    var dl = document.getElementById("wsDownload");
+    if (dl) dl.disabled = !files.length;
+    if (wsState.loading){ var lm = document.createElement("div"); lm.className = "files-meta"; lm.textContent = "…"; tree.appendChild(lm); return; }
+    if (wsState.error){ var em = document.createElement("div"); em.className = "files-meta"; em.textContent = wsState.error; tree.appendChild(em); return; }
+    if (!files.length){ var em2 = document.createElement("p"); em2.className = "files-meta"; em2.textContent = t("ws.empty"); tree.appendChild(em2); return; }
+    var visible = [], hidden = [];
+    files.forEach(function(f){ (wsIsHiddenPath(f.path || f.name) ? hidden : visible).push(f); });
+    renderWsNode(tree, wsBuildTree(visible), 0, "");
+    if (hidden.length){
+      tree.appendChild(wsFolderRow(t("ws.hidden"), 0, wsHiddenOpen, function(){
+        wsHiddenOpen = !wsHiddenOpen; renderWorkspace();
+      }));
+      if (wsHiddenOpen) renderWsNode(tree, wsBuildTree(hidden), 1, "");
+    }
+  }
+  async function loadWorkspace(){
+    if (!(window.__yamaSyncToken || "").trim()){
+      wsState.loading = false; wsState.error = t("act.filesOffline"); renderWorkspace(); return;
+    }
+    try {
+      var res = await fetch(fileApiUrl("action=list"), { headers: fileSyncHeaders(), cache: "no-store" });
+      var data = await res.json().catch(function(){ return null; });
+      if (!res.ok || !data || !Array.isArray(data.files)) throw new Error("bad");
+      wsState.files = data.files;
+    } catch (e) { wsState.error = t("act.filesError"); }
+    wsState.loading = false;
+    renderWorkspace();
+  }
+  function openWorkspace(){
+    var back = document.getElementById("wsBack");
+    if (!back) return;
+    back.hidden = false;
+    wsState.loading = true; wsState.error = "";
+    renderWorkspace();
+    loadWorkspace();
+  }
+  function closeWorkspace(){
+    var back = document.getElementById("wsBack");
+    if (back) back.hidden = true;
+  }
+  (function wireWorkspace(){
+    var back = document.getElementById("wsBack");
+    if (!back) return;
+    document.getElementById("wsX").addEventListener("click", closeWorkspace);
+    back.addEventListener("click", function(e){ if (e.target === back) closeWorkspace(); });
+    document.addEventListener("keydown", function(e){ if (e.key === "Escape" && !back.hidden) closeWorkspace(); });
+    var dl = document.getElementById("wsDownload");
+    if (dl) dl.addEventListener("click", async function(){
+      dl.disabled = true;
+      try {
+        var res = await fetch(fileApiUrl("action=zip"), { headers: fileSyncHeaders(), cache: "no-store" });
+        if (!res.ok) throw new Error("zip");
+        var blob = await res.blob();
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a"); a.href = url; a.download = "yama-workspace.zip";
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function(){ URL.revokeObjectURL(url); }, 3000);
+      } catch (e) { showSys(t("act.filesError")); }
+      dl.disabled = false;
+    });
+  })();
+
   function retireAskCards(){
     var box = document.getElementById("messages");
     if (!box) return;

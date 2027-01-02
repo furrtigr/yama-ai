@@ -5,7 +5,7 @@
 // POST {action:"update"|"delete", id, content?} — правка или удаление (свой namespace)
 import { json, preflight } from "../../server/http.js";
 import { namespaceFromToken, validChatId } from "../../server/memory.js";
-import { filesSchema, listFileRows, saveFileContent, deleteFileRow, fileMeta } from "../../server/files.js";
+import { filesSchema, listFileRows, listWorkspaceRows, saveFileContent, deleteFileRow, fileMeta, displayPath, zipStore, WS_MAX_FILES, WS_MAX_BYTES } from "../../server/files.js";
 
 async function nsId(context) {
   try {
@@ -28,9 +28,33 @@ export async function onRequestGet(context) {
     if (action === "list") {
       const ns = await nsId(context);
       if (!ns) return json({ error: "no namespace" }, 403);
-      const chatId = String(url.searchParams.get("chatId") || "");
-      const files = await listFileRows(env, { namespaceId: ns, chatId: chatId && validChatId(chatId) ? chatId : "" });
-      return json({ files: files });
+      const rows = await listWorkspaceRows(env, ns);
+      const files = rows.map(fileMeta);
+      let totalBytes = 0;
+      files.forEach(function (f) { totalBytes += Number(f.size) || 0; });
+      return json({ files: files, totalBytes: totalBytes, limits: { maxFiles: WS_MAX_FILES, maxBytes: WS_MAX_BYTES } });
+    }
+    if (action === "zip") {
+      const ns = await nsId(context);
+      if (!ns) return json({ error: "no namespace" }, 403);
+      const rows = await listWorkspaceRows(env, ns);
+      const seen = new Map();
+      let total = 0;
+      rows.forEach(function (r) {
+        const p = displayPath(r);
+        if (!seen.has(p)) { seen.set(p, r); total += new TextEncoder().encode(String(r.content || "")).length; }
+      });
+      if (total > WS_MAX_BYTES) return json({ error: "too large" }, 413);
+      const entries = Array.from(seen.entries()).map(function (kv) { return { name: kv[0], content: String(kv[1].content || "") }; });
+      const blob = zipStore(entries);
+      return new Response(blob, {
+        headers: {
+          "Content-Type": "application/zip",
+          "Content-Disposition": "attachment; filename=\"yama-workspace.zip\"",
+          "Cache-Control": "no-store",
+          "Access-Control-Allow-Origin": "*",
+        },
+      });
     }
     if (action === "get") {
       if (!/^[a-f0-9-]{8,64}$/i.test(id)) return json({ error: "bad id" }, 400);

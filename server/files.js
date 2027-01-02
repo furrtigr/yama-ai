@@ -1,5 +1,5 @@
-// Файлы-артефакты Агента в D1 (yama_files): создание, чтение, правки, списки.
-// Привязка к чату (namespace + chat_id): Агент помнит файлы между сообщениями.
+// Workspace Агента в D1 (yama_files): файлы по путям в пространстве синхронизации.
+// Агент работает с workspace по задаче; файлы переживают закрытие чата.
 
 export const FILE_MIME = {
   txt: "text/plain;charset=utf-8", md: "text/markdown;charset=utf-8", csv: "text/csv;charset=utf-8",
@@ -18,6 +18,27 @@ export function cleanFileName(name) {
   return n || "file.txt";
 }
 
+
+export const WS_MAX_FILES = 500;
+export const WS_MAX_BYTES = 64 * 1024 * 1024;
+
+// Нормализация пути workspace: "docs//a/./b.txt" -> "docs/a/b.txt", ".." выкидываем.
+export function normalizePath(p, fallback) {
+  const raw = String(p == null ? "" : p).replace(/\\/g, "/");
+  let parts = raw.split("/").map(function (s) { return s.trim(); })
+    .filter(function (s) { return s && s !== "." && s !== ".."; })
+    .map(function (s) { return s.replace(/[:*?"<>|]/g, "_").slice(0, 80); })
+    .filter(Boolean);
+  if (!parts.length) return cleanFileName(fallback || "file.txt");
+  if (parts.length > 5) parts = parts.slice(0, 4).concat([parts[parts.length - 1]]);
+  parts[parts.length - 1] = cleanFileName(parts[parts.length - 1]);
+  return parts.join("/");
+}
+
+export function displayPath(r) {
+  return (r && r.path) || (r && r.name) || "file.txt";
+}
+
 function uuidFile() {
   return (typeof crypto !== "undefined" && crypto.randomUUID)
     ? crypto.randomUUID()
@@ -26,9 +47,9 @@ function uuidFile() {
 
 export async function filesSchema(env) {
   if (!env || !env.DB) return false;
-  await env.DB.prepare("CREATE TABLE IF NOT EXISTS yama_files (id TEXT PRIMARY KEY, name TEXT NOT NULL, mime TEXT NOT NULL, content TEXT NOT NULL, ts INTEGER NOT NULL, namespace_id TEXT DEFAULT '', chat_id TEXT DEFAULT '', version INTEGER DEFAULT 1, updated_at INTEGER DEFAULT 0)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS yama_files (id TEXT PRIMARY KEY, name TEXT NOT NULL, mime TEXT NOT NULL, content TEXT NOT NULL, ts INTEGER NOT NULL, namespace_id TEXT DEFAULT '', chat_id TEXT DEFAULT '', version INTEGER DEFAULT 1, updated_at INTEGER DEFAULT 0, path TEXT DEFAULT '')").run();
   // таблица уже могла существовать в старом виде — досоздаём колонки по одной
-  const adds = [["namespace_id", "TEXT DEFAULT ''"], ["chat_id", "TEXT DEFAULT ''"], ["version", "INTEGER DEFAULT 1"], ["updated_at", "INTEGER DEFAULT 0"]];
+  const adds = [["namespace_id", "TEXT DEFAULT ''"], ["chat_id", "TEXT DEFAULT ''"], ["version", "INTEGER DEFAULT 1"], ["updated_at", "INTEGER DEFAULT 0"], ["path", "TEXT DEFAULT ''"]];
   for (const [col, def] of adds) {
     try { await env.DB.prepare("ALTER TABLE yama_files ADD COLUMN " + col + " " + def).run(); } catch (e) { /* колонка уже есть */ }
   }
@@ -44,6 +65,7 @@ export function fileMeta(r) {
     version: r.version || 1,
     updated: r.updated_at || r.ts || 0,
     chatId: r.chat_id || "",
+    path: displayPath(r),
   };
 }
 
@@ -52,7 +74,7 @@ async function byName(env, name) {
   return (res && res.results) || [];
 }
 
-// Поиск файла: сначала точный чат, потом то же пространство (namespace), потом старые строки без привязки.
+// Поиск файла: точный путь в workspace, потом имя в том же пространстве.
 export async function findFileRow(env, scope, ref) {
   if (!env || !env.DB) return null;
   await filesSchema(env);
@@ -61,13 +83,33 @@ export async function findFileRow(env, scope, ref) {
     const r = await env.DB.prepare("SELECT * FROM yama_files WHERE id = ?").bind(String(ref.id)).first();
     return r || null;
   }
-  const rows = await byName(env, cleanFileName(ref && ref.name));
-  if (!rows.length) return null;
   const ns = scope.namespaceId || "", ch = scope.chatId || "";
-  return rows.find(function (r) { return (r.namespace_id || "") === ns && (r.chat_id || "") === ch; })
-    || (ns ? rows.find(function (r) { return (r.namespace_id || "") === ns; }) : null)
-    || rows.find(function (r) { return !(r.namespace_id || ""); })
+  const wanted = normalizePath(ref && (ref.path || ref.name), ref && ref.name);
+  const byP = await byPath(env, ns, wanted);
+  if (byP.length) return byP[0];
+  const base = wanted.split("/").pop();
+  const byN = await byName(env, base);
+  if (!byN.length) return null;
+  return byN.find(function (r) { return (r.namespace_id || "") === ns && ((r.chat_id || "") === ch || !(r.path || "")); })
+    || (ns ? byN.find(function (r) { return (r.namespace_id || "") === ns; }) : null)
+    || byN.find(function (r) { return !(r.namespace_id || ""); })
     || null;
+}
+
+async function byPath(env, ns, path) {
+  const res = await env.DB.prepare("SELECT * FROM yama_files WHERE (path = ? OR name = ?) ORDER BY updated_at DESC, ts DESC").bind(path, path).all();
+  const rows = (res && res.results) || [];
+  return ns ? rows.filter(function (r) { return (r.namespace_id || "") === ns || !(r.namespace_id || ""); }) : rows;
+}
+
+// Все файлы workspace пространства (без привязки к чату) + легаси без namespace.
+export async function listWorkspaceRows(env, namespaceId) {
+  if (!env || !env.DB) return [];
+  await filesSchema(env);
+  let res;
+  if (namespaceId) res = await env.DB.prepare("SELECT * FROM yama_files WHERE namespace_id = ? OR namespace_id = '' ORDER BY updated_at DESC, ts DESC").bind(namespaceId).all();
+  else res = await env.DB.prepare("SELECT * FROM yama_files ORDER BY updated_at DESC, ts DESC LIMIT 500").all();
+  return (res && res.results) || [];
 }
 
 export async function listFileRows(env, scope) {
@@ -83,26 +125,35 @@ export async function listFileRows(env, scope) {
   return ((res && res.results) || []).map(fileMeta);
 }
 
-// Создать файл или обновить одноимённый в том же чате (версия растёт).
-export async function upsertFile(env, scope, name, content) {
+// Создать файл по пути workspace или обновить существующий (версия растёт).
+export async function upsertFile(env, scope, nameOrPath, content) {
   if (!await filesSchema(env)) throw new Error("хранилище файлов недоступно");
-  name = cleanFileName(name);
+  const path = normalizePath(nameOrPath, nameOrPath);
+  const base = path.split("/").pop();
   content = String(content || "");
-  const mime = fileMime(name);
+  const mime = fileMime(base);
   const now = Date.now();
   const ns = (scope && scope.namespaceId) || "", ch = (scope && scope.chatId) || "";
   let existing = null;
-  if (ns || ch) {
-    const rows = await byName(env, name);
-    existing = rows.find(function (r) { return (r.namespace_id || "") === ns && (r.chat_id || "") === ch; }) || null;
+  const byP = await byPath(env, ns, path);
+  if (byP.length) existing = byP[0];
+  if (!existing && (ns || ch)) {
+    const rows = await byName(env, base);
+    existing = rows.find(function (r) { return (r.namespace_id || "") === ns && (r.chat_id || "") === ch && !(r.path || ""); })
+      || rows.find(function (r) { return (r.namespace_id || "") === ns && !(r.path || ""); })
+      || null;
   }
   if (existing) {
-    await env.DB.prepare("UPDATE yama_files SET content = ?, mime = ?, version = version + 1, updated_at = ? WHERE id = ?").bind(content, mime, now, existing.id).run();
+    await env.DB.prepare("UPDATE yama_files SET content = ?, mime = ?, path = ?, version = version + 1, updated_at = ? WHERE id = ?").bind(content, mime, path, now, existing.id).run();
     const r = await env.DB.prepare("SELECT * FROM yama_files WHERE id = ?").bind(existing.id).first();
     return { row: r, created: false };
   }
+  if (ns) {
+    const cnt = await env.DB.prepare("SELECT COUNT(*) AS c FROM yama_files WHERE namespace_id = ?").bind(ns).first();
+    if (cnt && Number(cnt.c) >= WS_MAX_FILES) throw new Error("workspace переполнен (лимит " + WS_MAX_FILES + " файлов)");
+  }
   const id = uuidFile();
-  await env.DB.prepare("INSERT INTO yama_files (id, name, mime, content, ts, namespace_id, chat_id, version, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)").bind(id, name, mime, content, now, ns, ch, now).run();
+  await env.DB.prepare("INSERT INTO yama_files (id, name, mime, content, ts, namespace_id, chat_id, version, updated_at, path) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)").bind(id, base, mime, content, now, ns, ch, now, path).run();
   const r = await env.DB.prepare("SELECT * FROM yama_files WHERE id = ?").bind(id).first();
   return { row: r, created: true };
 }
@@ -119,4 +170,73 @@ export async function saveFileContent(env, id, content) {
 export async function deleteFileRow(env, id) {
   if (!await filesSchema(env)) throw new Error("хранилище файлов недоступно");
   await env.DB.prepare("DELETE FROM yama_files WHERE id = ?").bind(id).run();
+}
+
+/* ---------- ZIP (store, без сжатия) для скачивания всего workspace ---------- */
+const CRC_TABLE = (function () {
+  const t = new Int32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c;
+  }
+  return t;
+})();
+
+export function crc32(bytes) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+// entries = [{name, content}] — content строкой (UTF-8) или Uint8Array.
+export function zipStore(entries) {
+  const enc = new TextEncoder();
+  const chunks = [], central = [];
+  let offset = 0;
+  const dosDate = ((2024 - 1980) << 9) | (1 << 5) | 1, dosTime = 0;
+  for (const e of entries) {
+    const nameB = enc.encode(e.name);
+    const data = typeof e.content === "string" ? enc.encode(e.content) : e.content;
+    const crc = crc32(data);
+    const lh = new Uint8Array(30), lv = new DataView(lh.buffer);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(6, 0x0800, true); // UTF-8 имя
+    lv.setUint16(8, 0, true);
+    lv.setUint16(10, dosTime, true);
+    lv.setUint16(12, dosDate, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, data.length, true);
+    lv.setUint32(22, data.length, true);
+    lv.setUint16(26, nameB.length, true);
+    lv.setUint16(28, 0, true);
+    chunks.push(lh, nameB, data);
+    const ch = new Uint8Array(46), cv = new DataView(ch.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint16(12, dosTime, true);
+    cv.setUint16(14, dosDate, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, data.length, true);
+    cv.setUint32(24, data.length, true);
+    cv.setUint16(28, nameB.length, true);
+    cv.setUint32(42, offset, true);
+    central.push(ch, nameB);
+    offset += 30 + nameB.length + data.length;
+  }
+  const cenSize = central.reduce(function (a, b) { return a + b.length; }, 0);
+  const eh = new Uint8Array(22), ev = new DataView(eh.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(8, entries.length, true);
+  ev.setUint16(10, entries.length, true);
+  ev.setUint32(12, cenSize, true);
+  ev.setUint32(16, offset, true);
+  const out = new Uint8Array(offset + cenSize + 22);
+  let p = 0;
+  for (const c of chunks.concat(central, [eh])) { out.set(c, p); p += c.length; }
+  return out;
 }
