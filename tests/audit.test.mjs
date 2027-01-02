@@ -652,6 +652,17 @@ test("sync preserves activity and message flags through a round trip", async () 
   assert.equal(message.attach[0].name, "a.txt");
 });
 
+test("build 155: per-chat workspace, typed file viewer and answer timing meta", async () => {
+  const act = await import("../server/activity.js");
+  const clipped = act.clipRun({ rows: [{ kind: "tool", label: "x" }], durMs: 1234, ts: 999 });
+  assert.equal(clipped.durMs, 1234);
+  assert.equal(clipped.ts, 999);
+  assert.ok(read("server/files.js").includes("(namespace_id = ? AND chat_id = ?)") || read("server/files.js").includes("namespace_id = ? AND chat_id = ?"));
+  const idx = read("index.html");
+  for (const needle of ["msgMeta", "relTimeText", "files-code-no", "action=list&chatId=", "v1.9.47 Beta"]) assert.ok(idx.includes(needle), needle);
+  assert.ok(read("functions/api/file.js").includes("chatId"));
+});
+
 test("build 154: deterministic workspace autosave for document-like replies", async () => {
   const files = await import("../server/files.js");
   const p1 = files.workspacePathFor("Составь план подготовки к собеседованию", "# План подготовки\nтекст");

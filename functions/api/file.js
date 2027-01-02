@@ -28,7 +28,7 @@ export async function onRequestGet(context) {
     if (action === "list") {
       const ns = await nsId(context);
       if (!ns) return json({ error: "no namespace" }, 403);
-      const rows = await listWorkspaceRows(env, ns);
+      const rows = await listWorkspaceRows(env, ns, String(url.searchParams.get("chatId") || ""));
       const files = rows.map(fileMeta);
       let totalBytes = 0;
       files.forEach(function (f) { totalBytes += Number(f.size) || 0; });
@@ -37,7 +37,7 @@ export async function onRequestGet(context) {
     if (action === "zip") {
       const ns = await nsId(context);
       if (!ns) return json({ error: "no namespace" }, 403);
-      const rows = await listWorkspaceRows(env, ns);
+      const rows = await listWorkspaceRows(env, ns, String(url.searchParams.get("chatId") || ""));
       const seen = new Map();
       let total = 0;
       rows.forEach(function (r) {

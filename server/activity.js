@@ -34,6 +34,8 @@ export function clipRun(run) {
     stages: (Array.isArray(run.stages) ? run.stages : []).slice(0, 8).map(function (x) { return text(x, 32); }),
     rows: rows,
   };
+  if (run.durMs) out.durMs = number(run.durMs);
+  if (run.ts) out.ts = number(run.ts);
   if (Array.isArray(run.plan) && run.plan.length) out.plan = run.plan.slice(0, 8).map(function (x) {
     return { label: text(x && x.label, 80), state: x && x.state === "done" ? "done" : (x && x.state === "active" ? "active" : "pending") };
   });

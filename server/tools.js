@@ -618,7 +618,7 @@ async function exEditFile(env, args, ctx) {
 }
 async function exListFiles(env, args, ctx) {
   const ns = (ctx && ctx.namespaceId) || "";
-  const rows = await listWorkspaceRows(env, ns);
+  const rows = await listWorkspaceRows(env, ns, (ctx && ctx.chatId) || "");
   const files = rows.map(fileMeta);
   return { context: files.length ? "Файлы workspace (читай read_file по пути):\n" + files.map(function (f) { return "- " + f.path + " (" + f.size + " байт, версия " + f.version + ")"; }).join("\n") : "Workspace пуст.", files: files };
 }

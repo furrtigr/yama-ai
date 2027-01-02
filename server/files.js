@@ -85,29 +85,39 @@ export async function findFileRow(env, scope, ref) {
   }
   const ns = scope.namespaceId || "", ch = scope.chatId || "";
   const wanted = normalizePath(ref && (ref.path || ref.name), ref && ref.name);
-  const byP = await byPath(env, ns, wanted);
+  const byP = await byPath(env, ns, ch, wanted);
   if (byP.length) return byP[0];
   const base = wanted.split("/").pop();
   const byN = await byName(env, base);
   if (!byN.length) return null;
-  return byN.find(function (r) { return (r.namespace_id || "") === ns && ((r.chat_id || "") === ch || !(r.path || "")); })
-    || (ns ? byN.find(function (r) { return (r.namespace_id || "") === ns; }) : null)
+  if (ch) {
+    return byN.find(function (r) { return (r.namespace_id || "") === ns && (r.chat_id || "") === ch; })
+      || byN.find(function (r) { return !(r.namespace_id || "") && !(r.chat_id || ""); })
+      || null;
+  }
+  return (ns ? byN.find(function (r) { return (r.namespace_id || "") === ns; }) : null)
     || byN.find(function (r) { return !(r.namespace_id || ""); })
     || null;
 }
 
-async function byPath(env, ns, path) {
+async function byPath(env, ns, ch, path) {
   const res = await env.DB.prepare("SELECT * FROM yama_files WHERE (path = ? OR name = ?) ORDER BY updated_at DESC, ts DESC").bind(path, path).all();
   const rows = (res && res.results) || [];
+  if (ch) {
+    const mine = rows.filter(function (r) { return (r.namespace_id || "") === ns && (r.chat_id || "") === ch; });
+    if (mine.length) return mine;
+    return rows.filter(function (r) { return !(r.namespace_id || "") && !(r.chat_id || ""); });
+  }
   return ns ? rows.filter(function (r) { return (r.namespace_id || "") === ns || !(r.namespace_id || ""); }) : rows;
 }
 
 // Все файлы workspace пространства (без привязки к чату) + легаси без namespace.
-export async function listWorkspaceRows(env, namespaceId) {
+export async function listWorkspaceRows(env, namespaceId, chatId) {
   if (!env || !env.DB) return [];
   await filesSchema(env);
   let res;
-  if (namespaceId) res = await env.DB.prepare("SELECT * FROM yama_files WHERE namespace_id = ? OR namespace_id = '' ORDER BY updated_at DESC, ts DESC").bind(namespaceId).all();
+  if (namespaceId && chatId) res = await env.DB.prepare("SELECT * FROM yama_files WHERE (namespace_id = ? AND chat_id = ?) OR (namespace_id = '' AND chat_id = '') ORDER BY updated_at DESC, ts DESC").bind(namespaceId, chatId).all();
+  else if (namespaceId) res = await env.DB.prepare("SELECT * FROM yama_files WHERE namespace_id = ? OR namespace_id = '' ORDER BY updated_at DESC, ts DESC").bind(namespaceId).all();
   else res = await env.DB.prepare("SELECT * FROM yama_files ORDER BY updated_at DESC, ts DESC LIMIT 500").all();
   return (res && res.results) || [];
 }
@@ -135,13 +145,17 @@ export async function upsertFile(env, scope, nameOrPath, content) {
   const now = Date.now();
   const ns = (scope && scope.namespaceId) || "", ch = (scope && scope.chatId) || "";
   let existing = null;
-  const byP = await byPath(env, ns, path);
+  const byP = await byPath(env, ns, ch, path);
   if (byP.length) existing = byP[0];
   if (!existing && (ns || ch)) {
     const rows = await byName(env, base);
-    existing = rows.find(function (r) { return (r.namespace_id || "") === ns && (r.chat_id || "") === ch && !(r.path || ""); })
-      || rows.find(function (r) { return (r.namespace_id || "") === ns && !(r.path || ""); })
-      || null;
+    if (ch) {
+      existing = rows.find(function (r) { return (r.namespace_id || "") === ns && (r.chat_id || "") === ch && !(r.path || ""); })
+        || rows.find(function (r) { return !(r.namespace_id || "") && !(r.chat_id || "") && !(r.path || ""); })
+        || null;
+    } else {
+      existing = rows.find(function (r) { return (r.namespace_id || "") === ns && !(r.path || ""); }) || null;
+    }
   }
   if (existing) {
     await env.DB.prepare("UPDATE yama_files SET content = ?, mime = ?, path = ?, version = version + 1, updated_at = ? WHERE id = ?").bind(content, mime, path, now, existing.id).run();
@@ -149,8 +163,10 @@ export async function upsertFile(env, scope, nameOrPath, content) {
     return { row: r, created: false };
   }
   if (ns) {
-    const cnt = await env.DB.prepare("SELECT COUNT(*) AS c FROM yama_files WHERE namespace_id = ?").bind(ns).first();
-    if (cnt && Number(cnt.c) >= WS_MAX_FILES) throw new Error("workspace переполнен (лимит " + WS_MAX_FILES + " файлов)");
+    const cnt = ch
+      ? await env.DB.prepare("SELECT COUNT(*) AS c FROM yama_files WHERE namespace_id = ? AND chat_id = ?").bind(ns, ch).first()
+      : await env.DB.prepare("SELECT COUNT(*) AS c FROM yama_files WHERE namespace_id = ?").bind(ns).first();
+    if (cnt && Number(cnt.c) >= WS_MAX_FILES) throw new Error("workspace переполнен (лимит " + WS_MAX_FILES + " файлов на чат)");
   }
   const id = uuidFile();
   await env.DB.prepare("INSERT INTO yama_files (id, name, mime, content, ts, namespace_id, chat_id, version, updated_at, path) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)").bind(id, base, mime, content, now, ns, ch, now, path).run();

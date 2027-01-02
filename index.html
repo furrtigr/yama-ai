@@ -286,6 +286,10 @@
     .ws-ico-folder{background:rgba(var(--wh),.08);color:var(--muted)}
     .ws-name{flex:1;min-width:0;word-break:break-all}
     .ws-row-meta{flex:0 0 auto;font-size:11.5px;color:var(--muted);white-space:nowrap}
+    .files-img{max-width:100%;height:auto;border-radius:12px;display:block;margin:0 auto}
+    .files-code{font-family:ui-monospace,Menlo,Consolas,monospace}
+    .files-code-line{display:flex}
+    .files-code-no{flex:0 0 auto;width:2.8em;text-align:right;margin-right:12px;color:var(--muted);user-select:none}
     .run-gallery{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
     .run-gallery a{display:block;width:64px;height:64px;border-radius:10px;overflow:hidden;background:rgba(var(--wh),.06);flex:none}
     .run-gallery img{width:100%;height:100%;object-fit:cover;display:block}
@@ -965,6 +969,8 @@
     .msg-actions button{width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:10px;background:none;color:var(--muted);cursor:pointer}
     .msg-actions button[aria-pressed="true"]{background:rgba(var(--wh),.09);color:var(--text)}
     .msg-actions svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .msg-check{align-self:center;color:#3fb950;font-size:15px;font-weight:700;margin-right:2px}
+    .msg-meta{margin-left:auto;align-self:center;font-size:12px;color:var(--muted);white-space:nowrap;padding-right:2px}
 
     /* сайдбар: новый чат, поиск, чаты по дням, разделы внизу */
     .drawer{display:flex;flex-direction:column}
@@ -3276,6 +3282,27 @@
   };
   function yamaFileUrl(id){ var pp = "/api/file?id=" + encodeURIComponent(id); return (window.YamaApi && YamaApi.url) ? YamaApi.url(pp) : pp; }
   var RUN_CHECK = '<svg class="run-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+  function relTimeText(ts){
+    var s = Math.max(0, Math.floor((Date.now() - (Number(ts) || 0)) / 1000));
+    if (s < 45) return t("time.justNow");
+    var m = Math.floor(s / 60);
+    if (m < 60) return t("time.minAgo").replace("{n}", String(m));
+    var h = Math.floor(m / 60);
+    if (h < 24) return t("time.hourAgo").replace("{n}", String(h));
+    if (h < 48) return t("time.yesterday");
+    return t("time.daysAgo").replace("{n}", String(Math.floor(h / 24)));
+  }
+  function msgMeta(run){
+    if (!run) return null;
+    var dur = Number(run.durMs) || 0;
+    if (!dur && Array.isArray(run.rows)) run.rows.forEach(function(r){ dur += Number(r.durMs) || 0; });
+    var parts = [];
+    if (dur > 0) parts.push(fmtRunDur(dur));
+    if (run.ts) parts.push(relTimeText(run.ts));
+    if (!parts.length) return null;
+    var sp = document.createElement("span"); sp.className = "msg-meta"; sp.textContent = parts.join(" | ");
+    return sp;
+  }
   function fmtRunDur(ms){
     var sec = Math.max(1, Math.round((Number(ms) || 0) / 1000));
     if (lang === "en"){
@@ -3310,16 +3337,18 @@
       if (Array.isArray(r.items)) o.items = r.items.slice(0, 8).map(function(x){ return String(x).slice(0, 120); });
       if (Array.isArray(r.detail)) o.detail = r.detail.slice(0, 4).map(function(x){ return String(x).slice(0, 400); });
       if (r.item && r.item.url) o.item = { title: String(r.item.title || "").slice(0, 160), url: String(r.item.url).slice(0, 500) };
-      if (r.file && r.file.id) o.file = { id: String(r.file.id).slice(0, 64), name: String(r.file.name || "file.txt").slice(0, 120), size: Number(r.file.size) || 0 };
+      if (r.file && r.file.id) o.file = { id: String(r.file.id).slice(0, 64), name: String(r.file.name || "file.txt").slice(0, 120), size: Number(r.file.size) || 0, path: String(r.file.path || "").slice(0, 200) };
       if (Array.isArray(r.images)) o.images = r.images.slice(0, 8).map(function(x){ return { title: String(x && x.title || "").slice(0, 120), url: String(x && x.url || "").slice(0, 500), image: String(x && x.image || "").slice(0, 700), thumb: String(x && x.thumb || "").slice(0, 700) }; }).filter(function(x){ return x.image || x.thumb; });
       if (Array.isArray(r.sources)) o.sources = r.sources.slice(0, 9).map(function(x){ return { title: String(x && x.title || "").slice(0, 160), url: String(x && x.url || "").slice(0, 500) }; });
       return o;
     });
     var out = { thoughtMs: Number(run.thoughtMs || 0), reasoning: String(run.reasoning || "").slice(0, 6000), stages: (Array.isArray(run.stages) ? run.stages : []).slice(0, 8).map(function(x){ return String(x).slice(0, 32); }), rows: rows };
+    if (run.durMs) out.durMs = Number(run.durMs) || 0;
+    if (run.ts) out.ts = Number(run.ts) || 0;
     if (Array.isArray(run.plan) && run.plan.length) out.plan = run.plan.slice(0, 8).map(function(x){ return { label: String(x && x.label || "").slice(0, 80), state: (x && x.state === "done") ? "done" : ((x && x.state === "active") ? "active" : "pending") }; });
     /* одни лишь служебные этапы (stages) живой блок не держат: без рассуждений,
        строк действий или плана показывать «Подумал» нечестно */
-    if (!out.rows.length && !out.reasoning && !out.plan) return null;
+    if (!out.rows.length && !out.reasoning && !out.plan && !out.durMs) return null;
     return out;
   }
   function buildRunRowStatic(r, stepNum){
@@ -3457,7 +3486,16 @@
       codeLabel: t("md.code"), copyLabel: t("md.copy"), copiedLabel: t("md.copied"), downloadLabel: t("md.download"), askCustomLabel: t("act.askCustom")
     }));
     else d.appendChild(document.createTextNode(text));
-    if (role === "agent") d.appendChild(msgActions(text));
+    if (role === "agent"){
+      var actsEl = msgActions(text);
+      var metaEl = msgMeta(runData);
+      if (metaEl){
+        var chk = document.createElement("span"); chk.className = "msg-check"; chk.textContent = "✓";
+        actsEl.insertBefore(chk, actsEl.firstChild);
+        actsEl.appendChild(metaEl);
+      }
+      d.appendChild(actsEl);
+    }
     if (role === "user"){
       var ubar = document.createElement("div");
       ubar.className = "msg-actions user-actions";
@@ -5919,6 +5957,7 @@
         var partialTag = modelChoice.kind === "auto" ? "Yama" : (modelChoiceLabel(modelChoice) || "Yama");
         var partialFull = partialText + "\n\n…";
         var stopRun = currentRunLog(); dropRunBlock();
+        stopRun = stopRun || {}; if (runT0 && !stopRun.durMs) stopRun.durMs = Date.now() - runT0; if (!stopRun.ts) stopRun.ts = Date.now();
         addMsg("agent", partialFull, partialTag, null, false, stopRun);
         appendStored("agent", partialFull, null, false, partialTag, stopRun);
       } else {
@@ -5987,6 +6026,7 @@
       appendStored("agent", "", imgAtt, false, agentTag);
     } else {
       var finalRun = currentRunLog(); dropRunBlock();
+      finalRun = finalRun || {}; if (runT0 && !finalRun.durMs) finalRun.durMs = Date.now() - runT0; if (!finalRun.ts) finalRun.ts = Date.now();
       addMsg("agent", answer, agentTag, null, false, finalRun);
       appendStored("agent", answer, null, false, agentTag, finalRun);
       if (failed){
@@ -6675,6 +6715,11 @@
       "act.download": "Скачать файл",
       "act.view": "Просмотр",
       "act.askCustom": "Свой ответ…",
+      "time.justNow": "только что",
+      "time.minAgo": "{n} мин назад",
+      "time.hourAgo": "{n} ч назад",
+      "time.yesterday": "вчера",
+      "time.daysAgo": "{n} дн. назад",
       "ws.title": "Workspace",
       "ws.hidden": "Скрытые файлы",
       "ws.empty": "Workspace пуст. Попросите Агента создать файл — он появится здесь и останется между чатами.",
@@ -6974,6 +7019,11 @@
       "act.download": "Download file",
       "act.view": "View",
       "act.askCustom": "Custom reply…",
+      "time.justNow": "just now",
+      "time.minAgo": "{n} min ago",
+      "time.hourAgo": "{n} h ago",
+      "time.yesterday": "yesterday",
+      "time.daysAgo": "{n} d ago",
       "ws.title": "Workspace",
       "ws.hidden": "Hidden files",
       "ws.empty": "Workspace is empty. Ask the Agent to create a file — it will appear here and persist across chats.",
@@ -7541,9 +7591,13 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.9.46 Beta";
+  var YAMA_VERSION = "v1.9.47 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.9.47 Beta", date: "02.01.2027",
+    ru: {"new": ["Workspace теперь строго на один чат: файлы видны только внутри своего чата", "Просмотр файлов по типам: картинки — во весь экран со скачиванием оригинала, код — только просмотр с номерами строк (без правок), md — отрисованный документ; править можно текст и md"], "changed": ["Под каждым ответом Агента — зелёная галочка, общее время работы и когда был запрос («3 мин 2 сек | 2 мин назад»)"], "fix": []},
+    en: {"new": ["Workspace is now strictly per-chat: files are visible only inside their own chat", "File viewing by type: images full-screen with original download, code view-only with line numbers, md rendered as a document; text and md stay editable"], "changed": ["Every Agent reply now ends with a green check, total work time and request age (3m 2s | 2 min ago)"], "fix": []}
+  }, {
     version: "v1.9.46 Beta", date: "02.01.2027",
     ru: {"new": [], "changed": ["Надёжное автосохранение в workspace: если ответ — документ, план или код, а Агент не оформил его файлом шагом, сервер сам сохраняет готовый ответ файлом в нужную папку (plans/docs/code) и показывает карточку с путём — результат больше не теряется в чате"], "fix": []},
     en: {"new": [], "changed": ["Reliable workspace autosave: if the reply is a document, plan or code and the Agent did not file it via a tool step, the server saves the finished reply as a file in the right folder (plans/docs/code) with a path card — deliverables no longer get lost in the chat"], "fix": []}
@@ -9493,8 +9547,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v154";
-  var YAMA_BUILD_NUM = 154; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v155";
+  var YAMA_BUILD_NUM = 155; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
@@ -9740,9 +9794,30 @@
       body.appendChild(ta);
       bSave.hidden = false;
     } else {
-      var pre = document.createElement("pre"); pre.className = "files-view"; pre.textContent = st.content || "";
-      body.appendChild(pre);
-      bEdit.hidden = false;
+      var fext = (String((st.meta && st.meta.name) || "").split(".").pop() || "").toLowerCase();
+      var isImg = /^(png|jpe?g|gif|webp|avif|svg)$/.test(fext);
+      var isCode = /^(js|mjs|ts|tsx|jsx|py|json|css|scss|sh|bash|html|htm|xml|java|go|rs|c|cpp|h|cc|php|rb|swift|kt|sql|yaml|yml|toml|ini)$/.test(fext);
+      var isMd = /^(md|markdown)$/.test(fext);
+      if (isImg){
+        var im = document.createElement("img"); im.className = "files-img"; im.src = yamaFileUrl(st.meta.id); im.alt = st.meta.name || "";
+        body.appendChild(im);
+      } else if (isMd && window.YamaMarkdown){
+        body.appendChild(window.YamaMarkdown.render(st.content || "", { codeLabel: t("md.code"), copyLabel: t("md.copy"), copiedLabel: t("md.copied"), downloadLabel: t("md.download") }));
+        bEdit.hidden = false;
+      } else if (isCode){
+        var pre2 = document.createElement("pre"); pre2.className = "files-view files-code";
+        String(st.content || "").split("\n").forEach(function(ln, li){
+          var row2 = document.createElement("div"); row2.className = "files-code-line";
+          var no = document.createElement("span"); no.className = "files-code-no"; no.textContent = String(li + 1);
+          var tx = document.createElement("span"); tx.textContent = ln || " ";
+          row2.appendChild(no); row2.appendChild(tx); pre2.appendChild(row2);
+        });
+        body.appendChild(pre2);
+      } else {
+        var pre = document.createElement("pre"); pre.className = "files-view"; pre.textContent = st.content || "";
+        body.appendChild(pre);
+        bEdit.hidden = false;
+      }
     }
     bDl.hidden = false;
     bDl.href = yamaFileUrl(st.meta.id);
@@ -9954,7 +10029,7 @@
       wsState.loading = false; wsState.error = t("act.filesOffline"); renderWorkspace(); return;
     }
     try {
-      var res = await fetch(fileApiUrl("action=list"), { headers: fileSyncHeaders(), cache: "no-store" });
+      var res = await fetch(fileApiUrl("action=list&chatId=" + encodeURIComponent(currentChatId || "")), { headers: fileSyncHeaders(), cache: "no-store" });
       var data = await res.json().catch(function(){ return null; });
       if (!res.ok || !data || !Array.isArray(data.files)) throw new Error("bad");
       wsState.files = data.files;
@@ -9984,7 +10059,7 @@
     if (dl) dl.addEventListener("click", async function(){
       dl.disabled = true;
       try {
-        var res = await fetch(fileApiUrl("action=zip"), { headers: fileSyncHeaders(), cache: "no-store" });
+        var res = await fetch(fileApiUrl("action=zip&chatId=" + encodeURIComponent(currentChatId || "")), { headers: fileSyncHeaders(), cache: "no-store" });
         if (!res.ok) throw new Error("zip");
         var blob = await res.blob();
         var url = URL.createObjectURL(blob);
