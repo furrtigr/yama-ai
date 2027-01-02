@@ -7,6 +7,12 @@
   <meta name="description" content="Yama Ai — агент, который сам понимает задачу, планирует, выполняет и проверяет результат.">
   <meta name="theme-color" content="#212121">
   <link rel="manifest" href="manifest.webmanifest">
+  <!-- заранеее подключение к API: TLS и соединение готовы к первому запросу
+       (на зеркале — оба адреса API, основной и запасной workers.dev) -->
+  <link rel="preconnect" href="https://yama-ai.pages.dev" crossorigin>
+  <link rel="preconnect" href="https://yama-api.yamatayga.workers.dev" crossorigin>
+  <link rel="dns-prefetch" href="https://yama-ai.pages.dev">
+  <link rel="dns-prefetch" href="https://yama-api.yamatayga.workers.dev">
   <link rel="icon" type="image/png" href="assets/icon-192.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <meta name="mobile-web-app-capable" content="yes">
@@ -1692,6 +1698,10 @@
     .upd-title{margin:0;font-family:Georgia,"Times New Roman",Times,serif;font-weight:400;font-size:26px;line-height:1.1;letter-spacing:.2px}
     .upd-sub{margin:6px 0 16px;font-size:14px;color:var(--muted)}
     .upd-sec{margin:0 0 16px}
+    .upd-verhead{font-size:12px;font-weight:700;letter-spacing:.4px;color:var(--muted);margin:20px 0 8px;text-transform:uppercase}
+    .upd-verhead:first-child{margin-top:0}
+    .upd-actions{display:flex;gap:10px;margin-top:6px}
+    .upd-actions .modal-btn{flex:1;margin-top:12px}
     .upd-tag{
       display:inline-flex;align-items:center;height:28px;padding:0 12px;box-sizing:border-box;border-radius:9px;border:1px solid;
       font-size:12px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;
@@ -1970,7 +1980,7 @@
     button:active{scale:.96}
     @media (prefers-reduced-motion:reduce){details::details-content,button{transition:none}}
 </style>
-<link rel="stylesheet" href="css/markdown.css?v=134">
+<link rel="stylesheet" href="css/markdown.css?v=135">
 </head>
 <body>
 <div class="app" id="app">
@@ -2673,6 +2683,10 @@
     <h2 class="upd-title" id="updTitle" data-i18n="upd.title">Новое обновление!</h2>
     <p class="upd-sub" data-i18n="upd.sub">Что нового?</p>
     <div id="updBody"></div>
+    <div class="upd-actions">
+      <button class="modal-btn" id="updNowInDialog" type="button" hidden data-i18n="upd.now">Обновить сейчас</button>
+      <button class="modal-btn ghost" id="updOk" type="button" data-i18n="upd.ok">Понятно</button>
+    </div>
   </div>
 </div>
 
@@ -2727,8 +2741,8 @@
   <button type="button" id="undoBtn" data-i18n="undo.btn">Отменить</button>
 </div>
 
-<script src="js/api.js?v=134"></script>
-<script src="js/markdown.js?v=134"></script>
+<script src="js/api.js?v=135"></script>
+<script src="js/markdown.js?v=135"></script>
 <script>
 (function(){
   "use strict";
@@ -6382,7 +6396,7 @@
       "modal.delete.title": "Удалить этот чат?", "modal.delete.sub": "Чат будет навсегда удалён из архива. Вернуть его будет нельзя.", "modal.delete.btn": "Да, удалить", "modal.delete.cancel": "Нет, отмена",
       "side.empty": "Здесь появятся твои чаты.",
       "ss.clear": "Очистить архив", "modal.clear.title": "Очистить архив?", "modal.clear.sub": "Все чаты из архива ({n}) удалятся навсегда. Вернуть их будет нельзя.", "modal.clear.btn": "Очистить",
-      "upd.title": "Новое обновление!", "upd.sub": "Что нового?",
+      "upd.title": "Новое обновление!", "upd.sub": "Что нового?", "upd.now": "Обновить сейчас", "upd.ok": "Понятно",
       "modal.cancel": "Отмена",
       "menu.rename": "Переименовать",
       "menu.export": "Скачать чат",
@@ -6645,7 +6659,7 @@
       "modal.delete.title": "Delete this chat?", "modal.delete.sub": "The chat will be permanently deleted from the archive. It can't be restored.", "modal.delete.btn": "Yes, delete", "modal.delete.cancel": "No, cancel",
       "side.empty": "Your chats will show up here.",
       "ss.clear": "Clear archive", "modal.clear.title": "Clear the archive?", "modal.clear.sub": "All chats in the archive ({n}) will be deleted for good. They can't be restored.", "modal.clear.btn": "Clear",
-      "upd.title": "New update!", "upd.sub": "What's new?",
+      "upd.title": "New update!", "upd.sub": "What's new?", "upd.now": "Update now", "upd.ok": "Got it",
       "modal.cancel": "Cancel",
       "menu.rename": "Rename",
       "menu.export": "Export chat",
@@ -7309,9 +7323,13 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.9.26 Beta";
+  var YAMA_VERSION = "v1.9.27 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.9.27 Beta", date: "02.01.2027",
+    ru: {"new": [], "changed": ["Соединение с сервером устанавливается заранее: на старте приложение прогревает подключение к API, чтобы первый запрос не ждал рукопожатия", "Диалог «Что нового» при пропуске нескольких версий показывает все промежуточные изменения, а если уже вышла сборка новее установленной — предлагает обновиться прямо из диалога"], "fix": [], "removed": ["Убраны неиспользуемые файлы картинок и служебный мусор репозитория"]},
+    en: {"new": [], "changed": ["The server connection is established up front: the app warms the API connection at startup so the first request does not wait for the handshake", "The “What's new” dialog, when several versions were skipped, now shows all intermediate changes, and if a newer build is already out it offers to update right from the dialog"], "fix": [], "removed": ["Removed unused image files and repository clutter"]}
+  }, {
     version: "v1.9.26 Beta", date: "02.01.2027",
     ru: {"new": [], "changed": ["Обновление больше не залипает на старой версии: если привычная перезагрузка вернула прежнюю оболочку из кэша, приложение само сносит старые кэши и обновляется жёстко; если свой адрес недоступен из сети, а другой уже на новой сборке — переходит на доступный адрес"], "fix": ["Подпись версии в шторке не откатывается на более старую при рассинхроне адресов"], "removed": []},
     en: {"new": [], "changed": ["Updates no longer stick on the old version: if a plain reload brought back the previous shell from cache, the app now clears stale caches and updates hard; if its own address is unreachable while the other one already has the new build, it moves to the reachable address"], "fix": ["The version label in the drawer no longer rolls back to an older version when the two addresses are out of sync"], "removed": []}
@@ -7816,28 +7834,53 @@
   var UPD_TAGS = [["new", "NEW"], ["changed", "CHANGED"], ["fix", "BUG FIX"], ["removed", "REMOVED"]];
   var updBack = $("#updBack"), updOpen = false;
   function markUpdateSeen(){ try { localStorage.setItem("yama-seen-version", YAMA_VERSION); } catch(e){} }
-  function renderUpdate(){
-    var u = YAMA_UPDATES[0], d = lang === "en" ? u.en : u.ru;
+  function renderUpdate(entries){
+    var list = (entries && entries.length) ? entries : [YAMA_UPDATES[0]];
     $("#updVer").textContent = YAMA_VERSION;
     var body = $("#updBody"); body.innerHTML = "";
-    UPD_TAGS.forEach(function(tg){
-      var items = d[tg[0]] || [];
-      if (!items.length) return;
-      var sec = document.createElement("section");
-      sec.className = "upd-sec " + tg[0];
-      var tag = document.createElement("span");
-      tag.className = "upd-tag " + tg[0]; tag.textContent = tg[1];
-      var ul = document.createElement("ul"); ul.className = "upd-list";
-      items.forEach(function(text){ var li = document.createElement("li"); li.textContent = text; ul.appendChild(li); });
-      sec.appendChild(tag); sec.appendChild(ul);
-      body.appendChild(sec);
+    list.forEach(function(u){
+      var d = lang === "en" ? u.en : u.ru;
+      if (list.length > 1){
+        var vh = document.createElement("div");
+        vh.className = "upd-verhead"; vh.textContent = u.version;
+        body.appendChild(vh);
+      }
+      UPD_TAGS.forEach(function(tg){
+        var items = d[tg[0]] || [];
+        if (!items.length) return;
+        var sec = document.createElement("section");
+        sec.className = "upd-sec " + tg[0];
+        var tag = document.createElement("span");
+        tag.className = "upd-tag " + tg[0]; tag.textContent = tg[1];
+        var ul = document.createElement("ul"); ul.className = "upd-list";
+        items.forEach(function(text){ var li = document.createElement("li"); li.textContent = text; ul.appendChild(li); });
+        sec.appendChild(tag); sec.appendChild(ul);
+        body.appendChild(sec);
+      });
     });
+    /* кнопка «Обновить сейчас» — только когда сервер уже отдаёт сборку новее оболочки
+       (зелёный маркер готовности у версии в шторке выставляет проверка обновлений) */
+    var nowBtn = $("#updNowInDialog"), dv = $("#drawerVer");
+    if (nowBtn) nowBtn.hidden = !(dv && dv.classList.contains("ready"));
   }
-  function openUpdate(){
-    renderUpdate();
+  function showUpdateDialog(entries){
+    renderUpdate(entries);
     updOpen = true;
     updBack.hidden = false;
     requestAnimationFrame(function(){ requestAnimationFrame(function(){ updBack.classList.add("show"); }); });
+  }
+  function openUpdate(){
+    showUpdateDialog([YAMA_UPDATES[0]]);
+  }
+  function openUpdateAuto(){
+    /* прыжок через несколько версий разом (был на 1.9.21 — стал последним):
+       показываем все записи новее виденной, а не только крайнюю */
+    var seen = null;
+    try { seen = localStorage.getItem("yama-seen-version"); } catch(e){}
+    var idx = -1;
+    for (var i = 0; i < YAMA_UPDATES.length; i++) if (YAMA_UPDATES[i].version === seen){ idx = i; break; }
+    var list = idx > 0 ? YAMA_UPDATES.slice(0, idx) : [YAMA_UPDATES[0]];
+    showUpdateDialog(list);
   }
   function closeUpdate(){
     if (!updOpen) return;
@@ -7852,9 +7895,16 @@
     if (seen === YAMA_VERSION) return;
     /* совсем новый пользователь без чатов — новости ему не нужны */
     if (seen === null && !chats.length){ markUpdateSeen(); return; }
-    setTimeout(openUpdate, 700);
+    setTimeout(openUpdateAuto, 700);
   }
   $("#updClose").addEventListener("click", closeUpdate);
+  var updOkBtn = $("#updOk");
+  if (updOkBtn) updOkBtn.addEventListener("click", closeUpdate);
+  var updNowInDialogBtn = $("#updNowInDialog");
+  if (updNowInDialogBtn) updNowInDialogBtn.addEventListener("click", function(){
+    if (window.__yamaHardUpdate) window.__yamaHardUpdate();
+    else { var b = $("#updNow"); if (b) b.click(); }
+  });
   $("#drawerVer").addEventListener("click", openUpdate);
   document.addEventListener("keydown", function(e){ if (e.key === "Escape" && updOpen) closeUpdate(); });
   $("#drawerVer").textContent = YAMA_VERSION;
@@ -9143,8 +9193,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v134";
-  var YAMA_BUILD_NUM = 134; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v135";
+  var YAMA_BUILD_NUM = 135; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
@@ -9235,6 +9285,7 @@
         else window.location.reload();
       });
     }
+    window.__yamaHardUpdate = function(){ hardUpdate(); };
     function maybeAutoUpdate(target){
       if (!target) return;
       markUpdateReady(); /* зелёная точка и «Обновить» остаются как ручной вариант */

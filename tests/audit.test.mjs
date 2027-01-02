@@ -452,6 +452,36 @@ test("stuck-shell rescue: hard update nukes SW+caches and alt-origin rescue when
   assert.match(sw, /c\.put\("\.\/index\.html", fresh\.clone\(\)\)/);
 });
 
+test("upfront connection: preconnect hints, /health warm ping on both addresses", async () => {
+  const html = read("index.html");
+  assert.match(html, /rel="preconnect" href="https:\/\/yama-ai\.pages\.dev"/);
+  assert.match(html, /rel="preconnect" href="https:\/\/yama-api\.yamatayga\.workers\.dev"/);
+  assert.match(html, /rel="dns-prefetch" href="https:\/\/yama-api\.yamatayga\.workers\.dev"/);
+  const api = read("js/api.js");
+  assert.match(api, /function warm\(\)/);
+  assert.match(api, /\/health/);
+  const health = await import("../functions/health.js");
+  const res = health.onRequestGet();
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { ok: true, service: "yama-pages" });
+});
+
+test("update dialog shows skipped versions stack and offers update-now when a newer build exists", async () => {
+  const html = read("index.html");
+  assert.match(html, /function openUpdateAuto\(\)/);
+  assert.match(html, /YAMA_UPDATES\.slice\(0, idx\)/);
+  assert.match(html, /id="updNowInDialog"/);
+  assert.match(html, /window\.__yamaHardUpdate = function\(\)/);
+});
+
+test("repository cleanup: unused assets and wrangler cache are gone", async () => {
+  assert.equal(fs.existsSync(path.join(root, "assets/max-mark.png")), false);
+  assert.equal(fs.existsSync(path.join(root, "assets/max-mark.svg")), false);
+  assert.equal(fs.existsSync(path.join(root, ".wrangler/cache/pages.json")), false);
+  const sw = read("sw.js");
+  assert.doesNotMatch(sw, /max-mark/);
+});
+
 test("sync preserves activity and message flags through a round trip", async () => {
   const db = syncDb();
   const run = {

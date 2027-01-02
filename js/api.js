@@ -38,6 +38,15 @@
         });
     })();
   }
+  /* прогрев соединения на старте: лёгкий /health к выбранному адресу —
+     TLS и соединение готовы к первому содержательному запросу (чат/лимиты) */
+  function warm() {
+    try {
+      var b = own ? "" : (offpages ? (chosen || PRIMARY) : PRIMARY);
+      fetch(b + "/health", { method: "GET", cache: "no-store", keepalive: true }).catch(function () {});
+    } catch (e) {}
+  }
+  warm();
   window.YamaApi = {
     url: function (path) {
       if (own) return path;
@@ -45,6 +54,7 @@
       return PRIMARY + path;
     },
     base: function () { return own ? "" : (offpages ? (chosen || PRIMARY) : PRIMARY); },
+    warm: warm,
     isOwn: own,
   };
 })();
