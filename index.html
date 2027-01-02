@@ -1210,6 +1210,12 @@
     .seg button.active{background:var(--seg-on);color:var(--text);font-weight:600}
     #genderSeg button{flex:1 1 0;min-width:0;padding-left:6px;padding-right:6px;white-space:nowrap;overflow:hidden;text-overflow:clip}
     .sheet-hint{margin:10px 2px 0;font-size:12px;line-height:1.5;color:var(--muted-2)}
+    .mem-facts{display:flex;flex-direction:column;gap:6px;margin:10px 0 2px}
+    .mem-fact{display:flex;gap:8px;align-items:flex-start;background:var(--panel-2);border-radius:12px;padding:8px 10px;font-size:14px;line-height:1.45}
+    .mem-fact span{flex:1}
+    .mem-fact button{flex:0 0 auto;border:0;background:none;color:var(--muted);font-size:16px;line-height:1.2;cursor:pointer;padding:0 2px}
+    .mem-fact button:active{color:var(--text)}
+    .mem-empty,.mem-msg{font-size:13px;color:var(--muted-2);padding:2px 2px 4px}
     .profile-name{
       display:block;width:100%;box-sizing:border-box;margin:0 0 3px;padding:0 0 2px;
       background:none;border:0;border-bottom:1px solid transparent;outline:none;
@@ -1980,7 +1986,7 @@
     button:active{scale:.96}
     @media (prefers-reduced-motion:reduce){details::details-content,button{transition:none}}
 </style>
-<link rel="stylesheet" href="css/markdown.css?v=136">
+<link rel="stylesheet" href="css/markdown.css?v=137">
 </head>
 <body>
 <div class="app" id="app">
@@ -2513,6 +2519,13 @@
   <button type="button" class="drawer-ver" id="syncPullBtn" data-i18n="sync.pull">Получить сейчас</button>
 </div>
 <p class="sheet-hint" id="syncStatus" role="status" style="display:none"></p>
+<div class="sheet-sec" data-i18n="mem.title">Память агента</div>
+<p class="sheet-hint" data-i18n="mem.hint">Что Агент о тебе запомнил — можно посмотреть и удалить. Или напиши в чат: «Запомни: …», а «Забудь всё» очистит память.</p>
+<div id="memFacts" class="mem-facts" role="status"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
+  <button type="button" class="drawer-ver" id="memShowBtn" data-i18n="mem.show">Показать, что я помню</button>
+  <button type="button" class="drawer-ver" id="memClearBtn" data-i18n="mem.forgetAll">Забыть всё</button>
+</div>
 <button class="ghost-btn" id="resetGeneral" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6"/><path d="M4.6 14a8 8 0 1 0 2.2-7.6L4 10"/></svg><span data-i18n="btn.default">По умолчанию</span></button>
 </div>
       <div class="sheet-panel" id="tab-usage" role="tabpanel">
@@ -2741,8 +2754,8 @@
   <button type="button" id="undoBtn" data-i18n="undo.btn">Отменить</button>
 </div>
 
-<script src="js/api.js?v=136"></script>
-<script src="js/markdown.js?v=136"></script>
+<script src="js/api.js?v=137"></script>
+<script src="js/markdown.js?v=137"></script>
 <script>
 (function(){
   "use strict";
@@ -3367,7 +3380,7 @@
       }
     });
     if (role === "agent" && text) d.appendChild(YamaMarkdown.render(text, {
-      codeLabel: t("md.code"), copyLabel: t("md.copy"), copiedLabel: t("md.copied")
+      codeLabel: t("md.code"), copyLabel: t("md.copy"), copiedLabel: t("md.copied"), downloadLabel: t("md.download")
     }));
     else d.appendChild(document.createTextNode(text));
     if (role === "agent") d.appendChild(msgActions(text));
@@ -3639,6 +3652,54 @@
     if (bPull) bPull.addEventListener("click", function(){ syncPullNow(); });
   }
   try { syncInitUI(); } catch(e){}
+
+  /* ---------- Панель памяти: пользователь видит, что Агент запомнил, и может удалить ---------- */
+  function memApi(path, opts){
+    opts = opts || {};
+    var h = { "X-Yama-Sync": (window.__yamaSyncToken || "") };
+    if (opts.headers) Object.assign(h, opts.headers);
+    opts.headers = h;
+    return fetch(YamaApi.url(path), opts).then(function(r){ return r.json().catch(function(){ return {}; }); });
+  }
+  function memMsg(text){
+    var box = document.getElementById("memFacts"); if (!box) return;
+    box.innerHTML = "";
+    var d = document.createElement("div"); d.className = "mem-msg"; d.textContent = text; box.appendChild(d);
+  }
+  function memRenderFacts(facts){
+    var box = document.getElementById("memFacts"); if (!box) return;
+    box.innerHTML = "";
+    if (!facts || !facts.length){ memMsg(t("mem.empty")); return; }
+    facts.forEach(function(f){
+      var row = document.createElement("div"); row.className = "mem-fact";
+      var tx = document.createElement("span"); tx.textContent = f.text; row.appendChild(tx);
+      var del = document.createElement("button"); del.type = "button"; del.textContent = "✕";
+      del.setAttribute("aria-label", t("mem.forgetOne"));
+      del.addEventListener("click", function(){
+        memApi("/api/memory", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chatId: currentChatId || "", action: "delete", ids: [f.id] }) })
+          .then(function(){ loadMemFacts(); }, function(){ loadMemFacts(); });
+      });
+      row.appendChild(del); box.appendChild(row);
+    });
+  }
+  function loadMemFacts(){
+    memMsg(t("mem.loading"));
+    return memApi("/api/memory?chatId=" + encodeURIComponent(currentChatId || "")).then(function(d){
+      if (!d || !Array.isArray(d.facts)){ memMsg(t("mem.error")); return; }
+      memRenderFacts(d.facts);
+    }, function(){ memMsg(t("mem.error")); });
+  }
+  (function initMemPanel(){
+    var showBtn = document.getElementById("memShowBtn"), clearBtn = document.getElementById("memClearBtn");
+    if (showBtn) showBtn.addEventListener("click", function(){ loadMemFacts(); });
+    if (clearBtn) clearBtn.addEventListener("click", function(){
+      if (!window.confirm(t("mem.confirmClear"))) return;
+      memApi("/api/memory", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chatId: currentChatId || "", action: "clear" }) })
+        .then(function(){ loadMemFacts(); }, function(){ loadMemFacts(); });
+    });
+  })();
 
   function newChatId(){
     try {
@@ -6399,6 +6460,15 @@
       "sync.title": "Память и синхронизация",
       "sync.hint": "История чатов хранится на сервере целиком и не зависит от выбранной модели. Код синхронизации открывает те же чаты и настройки на другом телефоне: введи тот же код там.",
       "sync.codeph": "Код синхронизации",
+      "mem.title": "Память агента",
+      "mem.hint": "Что Агент о тебе запомнил — можно посмотреть и удалить. Или напиши в чат: «Запомни: …», а «Забудь всё» очистит память.",
+      "mem.show": "Показать, что я помню",
+      "mem.forgetAll": "Забыть всё",
+      "mem.forgetOne": "Забыть этот факт",
+      "mem.empty": "Пока ничего не запомнено. Напиши в чат: «Запомни: …».",
+      "mem.loading": "Загружаю память…",
+      "mem.error": "Не получилось загрузить память. Проверь интернет.",
+      "mem.confirmClear": "Забыть все факты и сводку этого чата?",
       "sync.create": "Создать код", "sync.import": "Войти по коду", "sync.copy": "Копировать код",
       "sync.push": "Отправить сейчас", "sync.pull": "Получить сейчас",
       "sync.ok": "Готово, синхронизировано", "sync.fail": "Не удалось синхронизировать, попробуй ещё раз",
@@ -6453,7 +6523,7 @@
       "group.older": "Раньше",
       "tag.you": "Ты",
       "chat.untitled": "Новый чат",
-      "md.code": "код", "md.copy": "Копировать", "md.copied": "Скопировано",
+      "md.code": "код", "md.copy": "Копировать", "md.copied": "Скопировано", "md.download": "Скачать",
       "chat.fallback": "Чат",
       "msg.stopped": "Остановлено по запросу.",
       "msg.fail": "Не удалось отправить",
@@ -6665,6 +6735,15 @@
       "sync.title": "Memory and sync",
       "sync.hint": "Chat history is stored on the server in full and does not depend on the selected model. The sync code opens the same chats and settings on another phone: enter the same code there.",
       "sync.codeph": "Sync code",
+      "mem.title": "Agent memory",
+      "mem.hint": "What the Agent remembers about you — view and delete it here. Or write in chat: “Remember: …”, and “Forget everything” clears the memory.",
+      "mem.show": "Show what you remember",
+      "mem.forgetAll": "Forget everything",
+      "mem.forgetOne": "Forget this fact",
+      "mem.empty": "Nothing remembered yet. Write in chat: “Remember: …”.",
+      "mem.loading": "Loading memory…",
+      "mem.error": "Could not load memory. Check your connection.",
+      "mem.confirmClear": "Forget all facts and this chat's summary?",
       "sync.create": "Create code", "sync.import": "Sign in by code", "sync.copy": "Copy code",
       "sync.push": "Send now", "sync.pull": "Get now",
       "sync.ok": "Done, synced", "sync.fail": "Sync failed, try again",
@@ -6719,7 +6798,7 @@
       "group.older": "Earlier",
       "tag.you": "You",
       "chat.untitled": "New chat",
-      "md.code": "code", "md.copy": "Copy", "md.copied": "Copied",
+      "md.code": "code", "md.copy": "Copy", "md.copied": "Copied", "md.download": "Download",
       "chat.fallback": "Chat",
       "msg.stopped": "Stopped by request.",
       "msg.fail": "Couldn't send",
@@ -7358,9 +7437,13 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.9.28 Beta";
+  var YAMA_VERSION = "v1.9.29 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.9.29 Beta", date: "02.01.2027",
+    ru: {"new": ["Панель «Память агента» в настройках: видно, что Агент о тебе запомнил, каждый факт можно удалить отдельно или забыть всё одним нажатием", "Команды прямо в чате: «Запомни: …» сохраняет факт сразу и надёжно, «Забудь всё» очищает память"], "changed": ["Настоящие рассуждения модели, когда она их отдаёт, показываются текстом в ленте активности под подписью «Подумал»", "Блоки кода в ответах теперь можно скачивать файлом"], "fix": ["Факты из переписки извлекаются вдвое чаще — Агент лучше держит детали разговора"], "removed": []},
+    en: {"new": ["“Agent memory” panel in settings: see what the Agent remembers about you, delete any fact individually or forget everything with one tap", "Commands right in chat: “Remember: …” stores a fact immediately and reliably, “Forget everything” clears the memory"], "changed": ["The model’s real reasoning, when it provides any, is shown as text in the activity feed under “Thought for…”", "Code blocks in answers can now be downloaded as files"], "fix": ["Facts are now extracted from the conversation twice as often — the Agent keeps the details of the conversation better"], "removed": []}
+  }, {
     version: "v1.9.28 Beta", date: "02.01.2027",
     ru: {"new": [], "changed": [], "fix": ["При отправке сообщения больше не мелькает белое окно с шагами агента — вместо него сразу появляется строка работы в ленте активности", "Лента активности больше не показывает служебные этапы конвейера («understood» и т.п.) одними и теми же строками и не приписывает модели «Подумал», если она ничего не показала: во время работы — «Работаю», после — «Выполнено» только при настоящих действиях (поиск, инструменты); настоящие рассуждения модели по-прежнему видны текстом", "Модель больше не здоровается заново в середине диалога и не отвечает шаблонными закрытиями на короткие реплики — она видит контекст и продолжает разговор"], "removed": []},
     en: {"new": [], "changed": [], "fix": ["Sending a message no longer flashes the white agent-steps card — a transparent working row appears in the activity feed instead", "The activity feed no longer shows the same hardcoded pipeline stages (“understood”, etc.) and no longer credits the model with “Thought for…” when it showed nothing: “Working” while running, “Done” only for real actions (search, tools); the model’s real reasoning still streams as text", "The model no longer re-greets mid-conversation or answers short replies with template closers — it uses the context and continues the conversation"], "removed": []}
@@ -9232,8 +9315,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v136";
-  var YAMA_BUILD_NUM = 136; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v137";
+  var YAMA_BUILD_NUM = 137; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;

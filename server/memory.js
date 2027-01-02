@@ -249,6 +249,47 @@ export async function addFacts(env, namespaceId, chatId, facts) {
   return added;
 }
 
+/* ---------- явные команды памяти («запомни: …» / «забудь всё») ---------- */
+// Чистая функция (без D1) — покрыта юнит-тестами. Срабатывает только если
+// сообщение НАЧИНАЕТСЯ с команды, чтобы не ловить просьбы в середине текста.
+export function parseMemoryCommand(text) {
+  const t = String(text || "").trim();
+  if (!t) return null;
+  const m = t.match(/^(?:запомни(?:\s|,|:)+|remember(?:\s+that)?[:\s]+)([\s\S]{8,400})$/i);
+  if (m) return { type: "remember", text: m[1].trim().slice(0, 300) };
+  if (/^(?:забудь\s+всё|забудь\s+все|очисти(?:те)?\s+память|забудь\s+обо\s+мне|forget\s+everything|clear\s+(?:your\s+)?memory)/i.test(t)) {
+    return { type: "forgetAll" };
+  }
+  return null;
+}
+
+// Факты с id — для панели памяти в UI (пользователь видит, что сохранено, и может удалить).
+export async function listFactsFull(env, namespaceId, chatId, limit) {
+  if (!env.DB) return [];
+  const rows = (await env.DB.prepare(
+    "SELECT id, text, chat_id, updated_at FROM yama_facts WHERE (namespace_id = ? AND chat_id IS NULL) OR chat_id = ? ORDER BY updated_at DESC LIMIT ?"
+  ).bind(namespaceId || "", chatId || "", limit || 100).all()).results || [];
+  return rows.map(function (r) { return { id: r.id, text: r.text, chatId: r.chat_id || null, updatedAt: r.updated_at || 0 }; });
+}
+
+// Удаление фактов строго внутри области: глобальные факты namespace + факты чата.
+// ids === null — очистить всё в области. Без области (ни ns, ни чата) ничего не трогаем.
+export async function deleteFacts(env, namespaceId, chatId, ids) {
+  if (!env.DB) return 0;
+  if (!namespaceId && !chatId) return 0;
+  await ensureSchema(env);
+  const binds = [namespaceId || "", chatId || ""];
+  let sql = "DELETE FROM yama_facts WHERE ((namespace_id = ? AND chat_id IS NULL) OR chat_id = ?)";
+  if (Array.isArray(ids)) {
+    const clean = ids.filter(function (x) { return typeof x === "string" && /^[\w-]{4,64}$/.test(x); }).slice(0, 200);
+    if (!clean.length) return 0;
+    sql += " AND id IN (" + clean.map(function () { return "?"; }).join(",") + ")";
+    for (const id of clean) binds.push(id);
+  }
+  const r = await env.DB.prepare(sql).bind.apply(null, binds).run();
+  return (r && r.meta && r.meta.changes) || 0;
+}
+
 /* ---------- сборка контекста на запрос ---------- */
 // Возвращает { count, recent: [{role,content}], addition } — addition встраивается в system.
 export async function assembleContext(env, chatId, namespaceId, latestText) {
@@ -296,7 +337,7 @@ async function postProcess(env, info, askCheap) {
   // Факты — не каждый обмен, а раз в несколько реплик и только по свежим сообщениям.
   try {
     const total = await countMessages(env, info.chatId);
-    if (total >= 4 && total % 4 === 0 && String(info.userText || "").length >= 10) {
+    if (total >= 2 && total % 2 === 0 && String(info.userText || "").length >= 8) {
       const rows = await listMessages(env, info.chatId, Math.max(0, (await maxSeq(env, info.chatId)) - 7), 20);
       const transcript = rows.map(function (r) { return (r.role === "assistant" ? "Ассистент: " : "Пользователь: ") + String(r.content || "").slice(0, 1000); }).join("\n");
       const out = await askCheap(FACT_SYSTEM, transcript);

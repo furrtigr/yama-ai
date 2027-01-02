@@ -105,6 +105,9 @@
   }
 
   /* ---------- блок кода ---------- */
+  var CODE_EXTS = { js: "js", javascript: "js", ts: "ts", typescript: "ts", python: "py", py: "py",
+    java: "java", c: "c", cpp: "cpp", "c++": "cpp", html: "html", css: "css", json: "json",
+    sql: "sql", bash: "sh", sh: "sh", go: "go", rs: "rs", php: "php", ruby: "rb", swift: "swift", kt: "kt", md: "md", xml: "xml" };
   function codeBlock(code, lang, opts){
     var box = el("div", "md-pre"), head = el("div", "md-pre-head");
     head.appendChild(el("span", "", lang || opts.codeLabel || "код"));
@@ -118,7 +121,22 @@
         setTimeout(function(){ btn.textContent = opts.copyLabel || "Копировать"; }, 1500);
       }, function(){});
     });
-    head.appendChild(btn); box.appendChild(head);
+    head.appendChild(btn);
+    var dl = el("button", "", opts.downloadLabel || "Скачать");
+    dl.type = "button";
+    dl.addEventListener("click", function(ev){
+      ev.stopPropagation();
+      var ext = CODE_EXTS[String(lang || "").toLowerCase()] || "txt";
+      try {
+        var blob = new Blob([code], { type: "text/plain;charset=utf-8" });
+        var url = URL.createObjectURL(blob);
+        var a = el("a"); a.href = url; a.download = "yama-code." + ext;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+      } catch(e){}
+    });
+    head.appendChild(dl);
+    box.appendChild(head);
     var pre = el("pre"); pre.tabIndex = 0; pre.appendChild(el("code", "", code)); box.appendChild(pre);
     return box;
   }

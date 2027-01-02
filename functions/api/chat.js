@@ -14,6 +14,7 @@ import { createActivityRecorder } from "../../server/activity.js";
 import {
   validChatId, namespaceFromToken, ensureChatRow, countMessages, seedMessages,
   assembleContext, persistExchange, schedulePostProcessing,
+  parseMemoryCommand, addFacts, deleteFacts,
 } from "../../server/memory.js";
 
 export const onRequestOptions = preflight;
@@ -100,7 +101,7 @@ async function prepareChat(context, req, emit) {
   // Клиент шлёт historyFull только до первого успешного ответа (флаг на устройстве),
   // дальше контекст собирает сервер: summary + факты + релевантное + последние 10.
   const chatId = typeof req.chatId === "string" && validChatId(req.chatId) ? req.chatId : "";
-  let memoryAddition = "", assembled = null, memoryKnown = false, seeded = 0, persistInfo = null;
+  let memoryAddition = "", assembled = null, memoryKnown = false, seeded = 0, persistInfo = null, memNote = "";
   if (env.DB && chatId) {
     try {
       const ns = await namespaceFromToken(env, context.request.headers.get("X-Yama-Sync") || "");
@@ -110,8 +111,27 @@ async function prepareChat(context, req, emit) {
         if ((await countMessages(env, chatId)) === 0 && Array.isArray(req.historyFull) && req.historyFull.length) {
           seeded = await seedMessages(env, chatId, cleanHistoryFull(req.historyFull));
         }
+        /* Явные команды памяти в чате: «Запомни: …» сохраняет факт сразу и
+           в этом же ходе (надёжнее фонового извлечения), «Забудь всё» чистит
+           факты и сводку. Факт кладём в namespace, если он есть, иначе в чат —
+           анонимные «глобальные» факты нельзя: они текли бы между чужими людьми. */
+        const memCmd = parseMemoryCommand(latest.content);
+        if (memCmd && memCmd.type === "remember") {
+          try {
+            if (ns) await addFacts(env, ns.namespaceId, null, [memCmd.text]);
+            else await addFacts(env, null, chatId, [memCmd.text]);
+            memNote = "[Пользователь только что попросил это запомнить, и факт уже сохранён: «" + memCmd.text + "». Кратко подтверди, что запомнил.]";
+          } catch (e) { /* подтверждение ниже не критично */ }
+        } else if (memCmd && memCmd.type === "forgetAll") {
+          try {
+            await deleteFacts(env, ns ? ns.namespaceId : null, chatId, null);
+            await env.DB.prepare("UPDATE yama_chats SET summary = NULL, summary_seq = 0 WHERE id = ?").bind(chatId).run();
+            memNote = "[Пользователь попросил забыть всё: сохранённые факты и сводка чата удалены. Кратко подтверди, что память очищена, и не используй прошлые факты.]";
+          } catch (e) { /* молчим */ }
+        }
         const asm = await assembleContext(env, chatId, ns ? ns.namespaceId : ((ensured.chat && ensured.chat.namespace_id) || null), latest.content);
         if (asm.count > 0) { assembled = asm.recent; memoryAddition = asm.addition || ""; memoryKnown = true; }
+        if (memNote) memoryAddition = (memoryAddition ? memoryAddition + "\n\n" + memNote : memNote);
         persistInfo = { chatId: chatId, namespaceId: ns ? ns.namespaceId : null };
       }
     } catch (e) { assembled = null; persistInfo = null; }

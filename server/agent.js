@@ -53,7 +53,11 @@ function forDirect(task) {
 async function viaVault(env, waitUntil, task, ref, timeout) {
   const d = await vaultChat(task, ref, timeout);
   if (d && d.provider && !d.cached) await recordUsage(env, d.provider, { status: 200 }, waitUntil);
-  return d ? { reply: d.reply, provider: d.provider, model: d.model } : null;
+  if (!d) return null;
+  /* Если шлюз вернул рассуждения модели — пробрасываем их наверх: клиент покажет
+     настоящий текст думания в ленте активности, а не выдуманный таймер */
+  const reasoning = String(d.reasoning || d.reasoning_content || d.thinking || (d.message && (d.message.reasoning_content || d.message.reasoning)) || "").slice(0, 6000);
+  return { reply: d.reply, provider: d.provider, model: d.model, reasoning: reasoning || null };
 }
 
 export async function runModel(env, waitUntil, tried, ref, task) {
@@ -115,6 +119,7 @@ export async function runModelStream(env, waitUntil, tried, ref, task, emit) {
   if (!r) { tried.push("vault:" + prov); return null; }
   if (r.provider !== prov || r.model !== model) { tried.push(ref + ":unavailable"); return null; }
   // Шлюз стрима не умеет — отдаём его ответ одним куском.
+  if (r.reasoning) emit({ type: "reasoning", text: r.reasoning });
   if (emit({ type: "meta", provider: r.provider, model: r.model, effort: null }) !== false) emit({ type: "delta", text: r.reply });
   return r;
 }
@@ -130,8 +135,9 @@ export async function runAgentStream(env, waitUntil, tried, tier, task, emit) {
     const strong = prov === "google" && (tier === 3);
     const r = await viaVault(env, waitUntil, task, strong ? "google:" + MODELS.google : prov + ":" + MODELS[prov]);
     if (r) {
+      if (r.reasoning) emit({ type: "reasoning", text: r.reasoning });
       if (emit({ type: "meta", provider: r.provider, model: r.model, effort: task.effort || null }) !== false) emit({ type: "delta", text: r.reply });
-      return { reply: r.reply, provider: r.provider, model: r.model, partial: false };
+      return { reply: r.reply, provider: r.provider, model: r.model, partial: false, reasoning: r.reasoning || null };
     }
     tried.push("vault:" + prov);
   }

@@ -74,6 +74,7 @@ export async function vaultChat(task, modelRef, timeout) {
     temperature: task.temperature,
     messages: fenced(task.messages, task.context),
   };
+  if (task.effort) body.effort = task.effort;
   if (modelRef) body.modelRef = modelRef;
   const r = await post("/api/chat", body, timeout || 90000);
   return r.data && r.data.reply ? r.data : null;

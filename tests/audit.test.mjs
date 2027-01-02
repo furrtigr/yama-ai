@@ -9,7 +9,7 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 import { CORS, preflight } from "../server/http.js";
-import { ensureChatRow, listFacts, addFacts } from "../server/memory.js";
+import { ensureChatRow, listFacts, addFacts, parseMemoryCommand, listFactsFull, deleteFacts } from "../server/memory.js";
 import { getProviderStatus, usageRatio, arenaAutoCap, arenaAutoCapped, ARENA_AUTO_CAP_DEFAULT } from "../server/usage.js";
 import { agentOrder } from "../server/agent.js";
 import { askDirect } from "../server/providers.js";
@@ -209,7 +209,7 @@ test("service worker deletes old Yama caches but keeps the current and other app
       clients: { claim: async () => {} },
     },
     caches: {
-      keys: async () => ["yama-pwa-v131", "yama-pwa-v132", "yama-pwa-v133", "another-app-cache"],
+      keys: async () => ["yama-pwa-v135", "yama-pwa-v136", "another-app-cache"],
       delete: async (key) => { deleted.push(key); return true; },
       open: async () => ({}),
     },
@@ -221,8 +221,8 @@ test("service worker deletes old Yama caches but keeps the current and other app
   let pending;
   listeners.activate({ waitUntil: (promise) => { pending = promise; } });
   await pending;
-  assert.ok(deleted.includes("yama-pwa-v131"));
-  assert.ok(!deleted.includes("yama-pwa-v134"));
+  assert.ok(deleted.includes("yama-pwa-v136"));
+  assert.ok(!deleted.includes("yama-pwa-v137"));
   assert.ok(!deleted.includes("another-app-cache"));
 });
 
@@ -505,6 +505,60 @@ test("server: continuation rule prevents re-greeting template replies", async ()
   assert.match(chat, /continuationRule/);
   assert.match(chat, /Не здоровайся заново/);
   assert.match(chat, /effectiveMessages\.length > 1/);
+});
+
+test("memory commands: remember/forgetAll parsed, mid-text mentions ignored", async () => {
+  assert.deepEqual(parseMemoryCommand("Запомни: кошку зовут Марс"), { type: "remember", text: "кошку зовут Марс" });
+  assert.deepEqual(parseMemoryCommand("запомни, что я живу в Гомеле"), { type: "remember", text: "что я живу в Гомеле" });
+  assert.deepEqual(parseMemoryCommand("Remember: my cat is Mars"), { type: "remember", text: "my cat is Mars" });
+  assert.equal(parseMemoryCommand("Забудь всё").type, "forgetAll");
+  assert.equal(parseMemoryCommand("Очисти память, пожалуйста").type, "forgetAll");
+  assert.equal(parseMemoryCommand("Я просил тебя запомнить это вчера"), null);
+  assert.equal(parseMemoryCommand("Привет, как дела?"), null);
+  assert.equal(parseMemoryCommand("Запомни:"), null);
+});
+
+test("memory panel backend: scoped listing and guarded deletion", async () => {
+  const rows = [{ id: "fact-1", text: "Факт один", chat_id: null, updated_at: 5 }, { id: "fact-2", text: "Факт два", chat_id: "c1", updated_at: 9 }];
+  const env = {
+    DB: {
+      prepare() {
+        return {
+          bind() {
+            return {
+              all: async () => ({ results: rows }),
+              run: async () => ({ meta: { changes: 1 } }),
+            };
+          },
+        };
+      },
+    },
+  };
+  const facts = await listFactsFull(env, "ns1", "c1", 10);
+  assert.equal(facts.length, 2);
+  assert.deepEqual(facts[1], { id: "fact-2", text: "Факт два", chatId: "c1", updatedAt: 9 });
+  assert.equal(await deleteFacts({}, null, null, null), 0);
+  assert.equal(await deleteFacts(env, "ns1", "c1", ["fact-1"]), 1);
+  assert.equal(await deleteFacts(env, "ns1", "c1", ["bad id!"]), 0);
+  const worker = read("worker/index.js");
+  assert.match(worker, /"GET \/api\/memory": memoryGet/);
+  assert.match(worker, /"POST \/api\/memory": memoryPost/);
+  const html = read("index.html");
+  assert.match(html, /id="memShowBtn"/);
+  assert.match(html, /id="memClearBtn"/);
+  assert.match(html, /loadMemFacts/);
+});
+
+test("agent plumbing: vault reasoning passthrough and code download button", async () => {
+  const agent = read("server/agent.js");
+  assert.match(agent, /d\.reasoning_content/);
+  assert.match(agent, /emit\(\{ type: "reasoning", text: r\.reasoning \}\)/);
+  const vault = read("server/vault.js");
+  assert.match(vault, /body\.effort = task\.effort/);
+  const md = read("js/markdown.js");
+  assert.match(md, /CODE_EXTS/);
+  assert.match(md, /opts\.downloadLabel/);
+  assert.match(md, /a\.download = "yama-code\." \+ ext/);
 });
 
 test("sync preserves activity and message flags through a round trip", async () => {
