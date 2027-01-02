@@ -1986,7 +1986,7 @@
     button:active{scale:.96}
     @media (prefers-reduced-motion:reduce){details::details-content,button{transition:none}}
 </style>
-<link rel="stylesheet" href="css/markdown.css?v=146">
+<link rel="stylesheet" href="css/markdown.css?v=147">
 </head>
 <body>
 <div class="app" id="app">
@@ -2545,7 +2545,7 @@
         <div class="sheet-sec">Добавить свой ключ · Add your key</div>
         <p class="sheet-hint">Ключ попадёт в общий пул: им будут пользоваться все, а общий лимит вырастет. Убрать можно, введя тот же ключ. Your key is shared with all users.</p>
         <div style="display:flex;flex-direction:column;gap:8px;padding:0 0 12px">
-          <select id="ownProv" style="font:inherit;color:inherit;background:transparent;border:1px solid rgba(128,128,128,.35);border-radius:12px;padding:10px"><option value="groq">Groq</option><option value="google">Google AI Studio</option><option value="openrouter">OpenRouter</option><option value="github">GitHub Models</option><option value="sambanova">SambaNova</option><option value="arena">Arena</option><option value="xkiro">XKiro</option></select>
+          <select id="ownProv" style="font:inherit;color:inherit;background:transparent;border:1px solid rgba(128,128,128,.35);border-radius:12px;padding:10px"><option value="groq">Groq</option><option value="google">Google AI Studio</option><option value="openrouter">OpenRouter</option><option value="github">GitHub Models</option><option value="sambanova">SambaNova</option><option value="arena">Arena</option><option value="xkiro">XKiro</option><option value="zenmux">ZenMux</option><option value="dahl">Dahl</option><option value="zai">Z.ai</option></select>
           <input id="ownKey" type="password" autocomplete="off" placeholder="API key" style="font:inherit;color:inherit;background:transparent;border:1px solid rgba(128,128,128,.35);border-radius:12px;padding:10px">
           <button type="button" class="drawer-ver" id="ownAdd">Добавить · Add</button>
           <button type="button" class="drawer-ver" id="ownDel">Убрать · Remove</button>
@@ -2752,8 +2752,8 @@
   <button type="button" id="undoBtn" data-i18n="undo.btn">Отменить</button>
 </div>
 
-<script src="js/api.js?v=146"></script>
-<script src="js/markdown.js?v=146"></script>
+<script src="js/api.js?v=147"></script>
+<script src="js/markdown.js?v=147"></script>
 <script>
 (function(){
   "use strict";
@@ -3906,6 +3906,11 @@
       { name: "qwen3.8-max:free (XKiro)", ref: "xkiro:qwen/qwen3.8-max:free", prov: "xkiro", ico: "qwen", caps: ["vision", "files", "web"] },
       { name: "qwen3.8-omni-flash:free (XKiro)", ref: "xkiro:qwen/qwen3.8-omni-flash:free", prov: "xkiro", ico: "qwen", caps: ["vision", "files", "web"] },
       { name: "qwen3-coder-plus:free (XKiro)", ref: "xkiro:qwen/qwen3-coder-plus:free", prov: "xkiro", ico: "qwen", caps: ["files", "web"] },
+      { name: "glm-4.6v-flash-free (ZenMux)", ref: "zenmux:z-ai/glm-4.6v-flash-free", prov: "zenmux", ico: "zhipu", caps: ["vision", "files", "web"] },
+      { name: "glm-4.7-flash-free (ZenMux)", ref: "zenmux:z-ai/glm-4.7-flash-free", prov: "zenmux", ico: "zhipu", caps: ["files", "web"] },
+      { name: "glm-4.6v-flash (Z.ai free)", ref: "zai:glm-4.6v-flash", prov: "zai", ico: "zhipu", caps: ["vision", "files", "web"] },
+      { name: "glm-4.7-flash (Z.ai free)", ref: "zai:glm-4.7-flash", prov: "zai", ico: "zhipu", caps: ["files", "web"] },
+      { name: "MiniMax-M2.7 (Dahl)", ref: "dahl:MiniMaxAI/MiniMax-M2.7", prov: "dahl", ico: "minimax", caps: ["files", "web"] }
     ],
     code: [
       { name: "claude-sonnet-5-6", ref: "arena:claude-sonnet-5-6", prov: "anthropic", ico: "anthropic", caps: ["vision", "files", "web"] },
@@ -3941,7 +3946,7 @@
       return !YAMA_BARE_SLUGS[bare] && !YAMA_BARE_SLUGS[refBare];
     });
   });
-  var YAMA_PROV_LETTER = { google: "G", groq: "G", openrouter: "R", pollinations: "P", bfl: "B", microsoft: "M", tongyi: "TY", openmoss: "Mo", max: "M", zhipu: "Z", thinkingmachines: "Th", tencent: "Tc", arena: "A", minimax: "M", anthropic: "A", meta: "M", mistralai: "M", deepseek: "D", nvidia: "N", qwen: "Q", kimi: "K", openai: "O", xai: "X", respan: "Rs", prime: "Pi", particle: "Pa", recursive: "Rc", liquid: "L", scaledown: "Sd", cfai: "C", xkiro: "XK" };
+  var YAMA_PROV_LETTER = { google: "G", groq: "G", openrouter: "R", pollinations: "P", bfl: "B", microsoft: "M", tongyi: "TY", openmoss: "Mo", max: "M", zhipu: "Z", thinkingmachines: "Th", tencent: "Tc", arena: "A", minimax: "M", anthropic: "A", meta: "M", mistralai: "M", deepseek: "D", nvidia: "N", qwen: "Q", kimi: "K", openai: "O", xai: "X", respan: "Rs", prime: "Pi", particle: "Pa", recursive: "Rc", liquid: "L", scaledown: "Sd", cfai: "C", xkiro: "XK", zenmux: "ZM", dahl: "D", zai: "Z" };
   var YAMA_CAP_ICO = {
     files: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/></svg>',
     vision: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
@@ -4103,7 +4108,7 @@
     if (!key || key.length < 3) key = normalizeModelDupKey(cleanModelName(m && m.name));
     return key;
   }
-  var MODEL_ROUTE_NAMES = { arena: "Arena", google: "Google", groq: "Groq", openrouter: "OpenRouter", pollinations: "Pollinations", cfai: "Workers AI", xkiro: "XKiro" };
+  var MODEL_ROUTE_NAMES = { arena: "Arena", google: "Google", groq: "Groq", openrouter: "OpenRouter", pollinations: "Pollinations", cfai: "Workers AI", xkiro: "XKiro", zenmux: "ZenMux", dahl: "Dahl", zai: "Z.ai" };
   function modelRouteName(m){
     var route = modelRouteProvider(m);
     return MODEL_ROUTE_NAMES[route] || route || "";
@@ -4128,7 +4133,7 @@
     if (m.ref === g.firstRef) return t("model.mainVersion");
     return t("model.reserveVia").replace("{provider}", modelRouteName(m));
   }
-  var MODEL_COMPANY_NAMES = { anthropic: "Anthropic", openai: "OpenAI", google: "Google", meta: "Meta", kimi: "Kimi", moonshot: "Moonshot", qwen: "Qwen", zhipu: "Zhipu · GLM", minimax: "MiniMax", deepseek: "DeepSeek", mistralai: "Mistral", mistral: "Mistral", nvidia: "NVIDIA", xai: "xAI", tencent: "Tencent", thinkingmachines: "Thinking Machines", groq: "Groq", pollinations: "Pollinations", openrouter: "OpenRouter", cfai: "Cloudflare Workers AI", xkiro: "XKiro", cloudflare: "Cloudflare", bfl: "Black Forest Labs", microsoft: "Microsoft", tongyi: "Tongyi", openmoss: "OpenMoss", respan: "Respan", prime: "Prime Intellect", particle: "Particle AI", recursive: "Recursive", liquid: "Liquid AI", scaledown: "ScaleDown" };
+  var MODEL_COMPANY_NAMES = { anthropic: "Anthropic", openai: "OpenAI", google: "Google", meta: "Meta", kimi: "Kimi", moonshot: "Moonshot", qwen: "Qwen", zhipu: "Zhipu · GLM", minimax: "MiniMax", deepseek: "DeepSeek", mistralai: "Mistral", mistral: "Mistral", nvidia: "NVIDIA", xai: "xAI", tencent: "Tencent", thinkingmachines: "Thinking Machines", groq: "Groq", pollinations: "Pollinations", openrouter: "OpenRouter", cfai: "Cloudflare Workers AI", xkiro: "XKiro", zenmux: "ZenMux", dahl: "Dahl Inference", zai: "Z.ai · GLM", cloudflare: "Cloudflare", bfl: "Black Forest Labs", microsoft: "Microsoft", tongyi: "Tongyi", openmoss: "OpenMoss", respan: "Respan", prime: "Prime Intellect", particle: "Particle AI", recursive: "Recursive", liquid: "Liquid AI", scaledown: "ScaleDown" };
   var modelCompanyOpen = null;
   var companyAnimToken = 0;
   var companyAnimTarget = null;
@@ -4620,7 +4625,7 @@
   function saveCachedLimits(data) {
     try { localStorage.setItem(LIMITS_CACHE_KEY, JSON.stringify({ at: Date.now(), data: data })); } catch (e) {}
   }
-  var LIMIT_PROVIDERS = ["groq", "google", "openrouter", "pollinations", "sambanova", "github", "ovh", "cfai", "xkiro"];
+  var LIMIT_PROVIDERS = ["groq", "google", "openrouter", "pollinations", "sambanova", "github", "ovh", "cfai", "xkiro", "zenmux", "dahl", "zai"];
 
   function escapeLimitHtml(value) {
     return String(value == null ? "" : value).replace(/[&<>"']/g, function (c) {
@@ -7399,9 +7404,13 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.9.38 Beta";
+  var YAMA_VERSION = "v1.9.39 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.9.39 Beta", date: "02.01.2027",
+    ru: {"new": ["Три новых бесплатных провайдера ключами владельца (проверено вживую): ZenMux — GLM-4.6V-Flash-Free с зрением и GLM-4.7-Flash-Free; Z.ai — GLM-4.6V-Flash с зрением (3 ключа) и GLM-4.7-Flash; Dahl Inference — MiniMax-M2.7 (100 млн бесплатных токенов на ключ). Все в пикере, цепочке Агента и «Лимитах»"], "changed": [], "fix": []},
+    en: {"new": ["Three new free providers with owner keys (verified live): ZenMux — GLM-4.6V-Flash-Free with vision and GLM-4.7-Flash-Free; Z.ai — GLM-4.6V-Flash with vision (3 keys) and GLM-4.7-Flash; Dahl Inference — MiniMax-M2.7 (100M free tokens per key). All in the picker, the Agent chain and Limits"], "changed": [], "fix": []}
+  }, {
     version: "v1.9.38 Beta", date: "02.01.2027",
     ru: {"new": [], "changed": ["Пул ключей XKiro расширен до 5 ключей владельца — общий лимит провайдера вырос"], "fix": ["Провайдер Mistral отключён и полностью убран: бесплатный режим Mistral не включает доступ к API (на всех ключах — 402 «subscription required»), для API нужны карта и prepaid-кредиты"]},
     en: {"new": [], "changed": ["XKiro key pool expanded to 5 owner keys — the provider's overall limit grew"], "fix": ["Mistral provider disabled and fully removed: Mistral's free mode includes no API access (402 subscription-required on every key); the API needs a card and prepaid credits"]}
@@ -9319,8 +9328,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v146";
-  var YAMA_BUILD_NUM = 146; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v147";
+  var YAMA_BUILD_NUM = 147; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;

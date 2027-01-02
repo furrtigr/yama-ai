@@ -83,6 +83,30 @@ export const PROVIDER_DEFAULTS = {
     dayMode: "rolling",
     source: "public",
     note: "Free plan: 45 free models, no card needed (Grok 4.7, Qwen3.8 Max/Omni Flash, Qwen3 Coder Plus verified live); daily allowance on the plan, exact limits not published"
+  },
+  zenmux: {
+    name: "ZenMux",
+    rpm: 20,
+    rpd: null,
+    dayMode: "rolling",
+    source: "public",
+    note: "Free models verified live: z-ai/glm-4.6v-flash-free (vision) and z-ai/glm-4.7-flash-free (rate-limited); aggregator limits not published"
+  },
+  dahl: {
+    name: "Dahl Inference",
+    rpm: 20,
+    rpd: null,
+    dayMode: "rolling",
+    source: "public",
+    note: "100M tokens free per key (one-time grant; keys need allocated balance); MiniMax-M2.7 verified live, DeepSeek/GLM models concurrency-limited on free accounts"
+  },
+  zai: {
+    name: "Z.ai (GLM)",
+    rpm: 20,
+    rpd: null,
+    dayMode: "rolling",
+    source: "public",
+    note: "GLM Flash models free on the platform (community concurrency); GLM-4.6V-Flash verified live on all 3 owner keys, GLM-4.7-Flash currently overloaded"
   }
 };
 
@@ -130,7 +154,7 @@ function pool(env, name) {
 const POOL_ENV = {
   groq: "GROQ_API_KEYS", google: "GOOGLE_API_KEYS", openrouter: "OPENROUTER_API_KEYS",
   pollinations: "POLLINATIONS_API_KEYS", arena: "ARENA_API_KEYS", github: "GITHUB_MODELS_KEYS",
-  sambanova: "SAMBANOVA_API_KEYS", xkiro: "XKIRO_API_KEYS"
+  sambanova: "SAMBANOVA_API_KEYS", xkiro: "XKIRO_API_KEYS", zenmux: "ZENMUX_API_KEYS", dahl: "DAHL_API_KEYS", zai: "ZAI_API_KEYS"
 };
 
 function keyFor(env, provider) {

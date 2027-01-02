@@ -18,16 +18,16 @@ const MODELS = {
   groq: "openai/gpt-oss-120b", google: "gemini-2.5-flash", openrouter: "openrouter/free",
   pollinations: "openai", cfai: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", arena: "arena-auto",
   github: "openai/gpt-4.1-mini",
-  sambanova: "gpt-oss-120b", ovh: "gpt-oss-120b", xkiro: "x-ai/grok-4.7",
+  sambanova: "gpt-oss-120b", ovh: "gpt-oss-120b", xkiro: "x-ai/grok-4.7", zenmux: "z-ai/glm-4.6v-flash-free", dahl: "MiniMaxAI/MiniMax-M2.7", zai: "glm-4.6v-flash",
 };
 
 export async function agentOrder(env, tier, task, counts) {
   let order;
-  if (task.hasImages) order = ["google", "openrouter", "xkiro"];
+  if (task.hasImages) order = ["google", "openrouter", "xkiro", "zenmux", "zai"];
   /* Pollinations убран из маршрутов: провайдер стал платным (баланс/квесты),
      а его балансные ошибки протекали пользователю как «ответы» */
-  else if (tier === 3) order = ["google", "groq", "openrouter", "xkiro", "arena", "github", "sambanova", "cfai", "ovh"];
-  else order = ["groq", "google", "cfai", "openrouter", "xkiro", "sambanova", "github", "arena", "ovh"];
+  else if (tier === 3) order = ["google", "groq", "openrouter", "xkiro", "zenmux", "zai", "arena", "github", "sambanova", "cfai", "dahl", "ovh"];
+  else order = ["groq", "google", "cfai", "openrouter", "xkiro", "zenmux", "zai", "sambanova", "github", "arena", "dahl", "ovh"];
   // Кап авто-Aren'ы исчерпан — провайдер полностью вне автоматической цепочки (не просто в конец).
   // Явный выбор модели Arena пользователем идёт через runModel/runModelStream и кап не затрагивает.
   if (order.indexOf("arena") >= 0 && await arenaAutoCapped(env)) {
@@ -66,7 +66,7 @@ export async function runModel(env, waitUntil, tried, ref, task) {
   const i = ref.indexOf(":");
   const prov = ref.slice(0, i), model = ref.slice(i + 1);
   if (i <= 0 || !model || (prov !== "cfai" && !KEY_ENV[prov])) return null;
-  const visionOk = prov === "google" || prov === "openrouter" || prov === "xkiro" || (prov === "arena" && /^(claude|gemini|gpt|muse|kimi|glm|qwen|minimax|mistral)/.test(model));
+  const visionOk = prov === "google" || prov === "openrouter" || prov === "xkiro" || prov === "zenmux" || prov === "zai" || (prov === "arena" && /^(claude|gemini|gpt|muse|kimi|glm|qwen|minimax|mistral)/.test(model));
   if (task.hasImages && !visionOk) { tried.push(prov + ":no-vision"); return null; }
   const own = await askDirect(env, waitUntil, tried, prov, model, forDirect(task));
   if (own || prov === "cfai") return own;
@@ -113,7 +113,7 @@ export async function runModelStream(env, waitUntil, tried, ref, task, emit) {
   const i = ref.indexOf(":");
   const prov = ref.slice(0, i), model = ref.slice(i + 1);
   if (i <= 0 || !model || (prov !== "cfai" && !KEY_ENV[prov])) return null;
-  const visionOk = prov === "google" || prov === "openrouter" || prov === "xkiro" || (prov === "arena" && /^(claude|gemini|gpt|muse|kimi|glm|qwen|minimax|mistral)/.test(model));
+  const visionOk = prov === "google" || prov === "openrouter" || prov === "xkiro" || prov === "zenmux" || prov === "zai" || (prov === "arena" && /^(claude|gemini|gpt|muse|kimi|glm|qwen|minimax|mistral)/.test(model));
   if (task.hasImages && !visionOk) { tried.push(prov + ":no-vision"); return null; }
   const own = await askDirectStream(env, waitUntil, tried, prov, model, forDirect(task), streamDeltaMaker(emit, prov, model, null));
   if (own || prov === "cfai") return own;

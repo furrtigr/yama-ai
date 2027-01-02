@@ -3,7 +3,7 @@
 import { recordUsage } from "./usage.js";
 
 export const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
-export const KEY_ENV = { groq: "GROQ_API_KEYS", google: "GOOGLE_API_KEYS", openrouter: "OPENROUTER_API_KEYS", pollinations: "POLLINATIONS_API_KEYS", arena: "ARENA_API_KEYS", github: "GITHUB_MODELS_KEYS", sambanova: "SAMBANOVA_API_KEYS", xkiro: "XKIRO_API_KEYS" };
+export const KEY_ENV = { groq: "GROQ_API_KEYS", google: "GOOGLE_API_KEYS", openrouter: "OPENROUTER_API_KEYS", pollinations: "POLLINATIONS_API_KEYS", arena: "ARENA_API_KEYS", github: "GITHUB_MODELS_KEYS", sambanova: "SAMBANOVA_API_KEYS", xkiro: "XKIRO_API_KEYS", zenmux: "ZENMUX_API_KEYS", dahl: "DAHL_API_KEYS", zai: "ZAI_API_KEYS" };
 
 // Ответ-ошибка вместо генерации (Pollinations стал платным: «your balance» и т.п.).
 // Такой текст НЕ является ответом модели — провайдер помечаем неудачей и идём дальше,
@@ -542,6 +542,9 @@ const OA_URL = {
   sambanova: "https://api.sambanova.ai/v1/chat/completions",
   ovh: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
   xkiro: "https://api.xkiro.com/v1/chat/completions",
+  zenmux: "https://zenmux.ai/api/v1/chat/completions",
+  dahl: "https://inference.dahl.global/v1/chat/completions",
+  zai: "https://api.z.ai/api/paas/v4/chat/completions",
 };
 
 // Одна модель одного провайдера, все собственные ключи по очереди.
@@ -555,7 +558,7 @@ export async function askDirect(env, waitUntil, tried, prov, model, task) {
     if (prov === "google") r = await geminiChat(key, model, task.system, task.messages, task.temperature, task.effort);
     else if (prov === "cfai") r = await cfaiChat(env, model, task.system, task.messages, task.temperature);
     else if (prov === "arena") r = await arenaChat(key, model, await arenaEndpointFor(key, model), task.system, task.messages, task.temperature, task.hasImages);
-    else r = await oaChat(OA_URL[prov], key, model, task.system, task.messages, task.temperature, task.hasImages && (prov === "openrouter" || prov === "xkiro"),
+    else r = await oaChat(OA_URL[prov], key, model, task.system, task.messages, task.temperature, task.hasImages && (prov === "openrouter" || prov === "xkiro" || prov === "zenmux" || prov === "zai"),
       prov === "openrouter" ? { "HTTP-Referer": "https://yama-ai.pages.dev", "X-Title": "Yama AI" } : null, task.effort);
     r = guardReply(r);
     r.model = model;
@@ -574,7 +577,7 @@ export async function askDirectStream(env, waitUntil, tried, prov, model, task, 
     if (prov === "google") r = await geminiChatStream(key, model, task.system, task.messages, task.temperature, task.effort, onDelta);
     else if (prov === "cfai") r = await cfaiChatStream(env, model, task.system, task.messages, task.temperature, onDelta);
     else if (prov === "arena") r = await arenaChatStream(key, model, await arenaEndpointFor(key, model), task.system, task.messages, task.temperature, task.hasImages, onDelta);
-    else r = await oaChatStream(OA_URL[prov], key, model, task.system, task.messages, task.temperature, task.hasImages && (prov === "openrouter" || prov === "xkiro"),
+    else r = await oaChatStream(OA_URL[prov], key, model, task.system, task.messages, task.temperature, task.hasImages && (prov === "openrouter" || prov === "xkiro" || prov === "zenmux" || prov === "zai"),
       prov === "openrouter" ? { "HTTP-Referer": "https://yama-ai.pages.dev", "X-Title": "Yama AI" } : null, task.effort, onDelta);
     r = guardReply(r);
     r.model = model;
