@@ -1986,7 +1986,7 @@
     button:active{scale:.96}
     @media (prefers-reduced-motion:reduce){details::details-content,button{transition:none}}
 </style>
-<link rel="stylesheet" href="css/markdown.css?v=139">
+<link rel="stylesheet" href="css/markdown.css?v=140">
 </head>
 <body>
 <div class="app" id="app">
@@ -2165,7 +2165,7 @@
 
         <div class="control">
           <div class="control-row"><label for="rFreedom" data-i18n="s.freedom">Свобода общения</label><output id="oFreedom"></output></div>
-          <input type="range" id="rFreedom" min="0" max="100" value="65">
+          <input type="range" id="rFreedom" min="0" max="100" value="75">
           <small data-i18n="s.freedom.h">Насколько свободно Яма держится в болтовне и неформальных темах.</small>
         </div>
 
@@ -2754,8 +2754,8 @@
   <button type="button" id="undoBtn" data-i18n="undo.btn">Отменить</button>
 </div>
 
-<script src="js/api.js?v=139"></script>
-<script src="js/markdown.js?v=139"></script>
+<script src="js/api.js?v=140"></script>
+<script src="js/markdown.js?v=140"></script>
 <script>
 (function(){
   "use strict";
@@ -5089,7 +5089,7 @@
     ];
     /* настройки персонализации из «Настроить Yama» действуют только на Агента (режим «Авто») */
     if (isAgent){
-      var rf = rangeVal("rFreedom", 65);
+      var rf = rangeVal("rFreedom", 75);
       var tone = (typeof toneOf === "function") ? toneOf() : "default";
       var toneTxt = {
         default: "Тон — нейтрально-дружелюбный.",
@@ -5102,7 +5102,9 @@
       }[tone] || "";
       var freeTxt = rf < 34
         ? "Отвечай строго по делу, без лишних отступлений."
-        : (rf >= 67 ? "Общайся свободно и естественно, как живой собеседник." : "Держи баланс между строгостью и свободой.");
+        : (rf >= 67
+          ? "Общайся свободно, прямо и естественно, как живой собеседник: без морализаторства, нравоучений, извинений по умолчанию и непрошеных предупреждений. Называй вещи своими словами, без эвфемизмов и смягчений; если пользователь говорит прямо — отвечай так же прямо, на том же уровне откровенности. Взрослые и деликатные темы обсуждай спокойно и по существу, без ханжества, стыда и лекций о морали. Решения пользователя — его дело: помогай, а не воспитывай; не читай нотаций и не добавляй дисклеймеров там, где их не просили."
+          : "Держи баланс между строгостью и свободой: по делу, достаточно свободно, без морализаторства, нравоучений и эвфемизмов там, где можно сказать прямо.");
       parts.push(toneTxt, freeTxt);
       var warm = triVal("warm"), excite = triVal("excite");
       if (warm === 0) parts.push("Держись сдержанно и прохладно, без лишнего тепла.");
@@ -7394,9 +7396,13 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.9.31 Beta";
+  var YAMA_VERSION = "v1.9.32 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.9.32 Beta", date: "02.01.2027",
+    ru: {"new": [], "changed": ["Свобода общения усилена: Агент говорит прямо, без морализаторства, нравоучений и эвфемизмов, называет вещи своими словами и не читает лекций; деликатные темы обсуждает спокойно и по существу (настройка «Свобода общения» в Настроить Yama, по умолчанию — свободный уровень)"], "fix": [], "removed": []},
+    en: {"new": [], "changed": ["Freedom of communication strengthened: the Agent speaks directly, without moralizing, lectures or euphemisms, calls things by their plain names and does not lecture; delicate topics are discussed calmly and substantively (“Freedom of communication” setting, free level by default)"], "fix": [], "removed": []}
+  }, {
     version: "v1.9.31 Beta", date: "02.01.2027",
     ru: {"new": [], "changed": ["Удалены платные модели Pollinations из выбора моделей: провайдер стал брать деньги за запросы"], "fix": ["Сообщения Агента после перезахода в чат больше не выглядят отправленными пользователем: исправлена синхронизация ролей, старые чаты чинятся автоматически", "Ошибочные ответы провайдеров («ваш баланс», «payment required») больше не показываются как ответы — запрос уходит следующему провайдеру"], "removed": ["50 моделей Pollinations в пикере моделей"]},
     en: {"new": [], "changed": ["Paid Pollinations models removed from the model picker: the provider started charging per request"], "fix": ["Agent messages no longer look user-sent after re-entering a chat: role sync is fixed and old chats repair automatically", "Provider error replies (“your balance”, “payment required”) are no longer shown as answers — the request moves to the next provider"], "removed": ["50 Pollinations models in the model picker"]}
@@ -9280,8 +9286,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v139";
-  var YAMA_BUILD_NUM = 139; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v140";
+  var YAMA_BUILD_NUM = 140; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;

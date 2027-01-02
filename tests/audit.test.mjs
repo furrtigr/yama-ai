@@ -209,7 +209,7 @@ test("service worker deletes old Yama caches but keeps the current and other app
       clients: { claim: async () => {} },
     },
     caches: {
-      keys: async () => ["yama-pwa-v137", "yama-pwa-v138", "another-app-cache"],
+      keys: async () => ["yama-pwa-v138", "yama-pwa-v139", "another-app-cache"],
       delete: async (key) => { deleted.push(key); return true; },
       open: async () => ({}),
     },
@@ -221,8 +221,8 @@ test("service worker deletes old Yama caches but keeps the current and other app
   let pending;
   listeners.activate({ waitUntil: (promise) => { pending = promise; } });
   await pending;
-  assert.ok(deleted.includes("yama-pwa-v138"));
-  assert.ok(!deleted.includes("yama-pwa-v139"));
+  assert.ok(deleted.includes("yama-pwa-v139"));
+  assert.ok(!deleted.includes("yama-pwa-v140"));
   assert.ok(!deleted.includes("another-app-cache"));
 });
 
@@ -586,6 +586,16 @@ test("sync roles: server assistant maps to client agent, corrupted pairs repaire
   assert.match(html, /if \(role !== "user"\) role = "agent";/);
   const sync = read("functions/api/sync.js");
   assert.match(sync, /m\.role === "assistant" \|\| m\.role === "agent"\) \? "assistant" : "user"/);
+});
+
+test("freedom tone: no moralizing/euphemisms instructions on client and server, freer default", async () => {
+  const html = read("index.html");
+  assert.match(html, /без морализаторства, нравоучений/);
+  assert.match(html, /без эвфемизмов и смягчений/);
+  assert.match(html, /rangeVal\("rFreedom", 75\)/);
+  const chat = read("functions/api/chat.js");
+  assert.match(chat, /Тон: прямой и свободный\. Без морализаторства/);
+  assert.match(chat, /не заменяй прямые слова вежливыми синонимами/);
 });
 
 test("sync preserves activity and message flags through a round trip", async () => {
