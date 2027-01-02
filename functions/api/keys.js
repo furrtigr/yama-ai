@@ -2,7 +2,7 @@
 // (AES-GCM, секрет KEY_SECRET). Наружу ключи никогда не отдаются.
 import { json, preflight } from "../../server/http.js";
 
-const NAMES = { groq: "GROQ_API_KEYS", google: "GOOGLE_API_KEYS", openrouter: "OPENROUTER_API_KEYS", arena: "ARENA_API_KEYS", github: "GITHUB_MODELS_KEYS", mistral: "MISTRAL_API_KEYS" , sambanova: "SAMBANOVA_API_KEYS" };
+const NAMES = { groq: "GROQ_API_KEYS", google: "GOOGLE_API_KEYS", openrouter: "OPENROUTER_API_KEYS", arena: "ARENA_API_KEYS", github: "GITHUB_MODELS_KEYS", mistral: "MISTRAL_API_KEYS" , sambanova: "SAMBANOVA_API_KEYS", xkiro: "XKIRO_API_KEYS" };
 const CHECK = {
   groq: "https://api.groq.com/openai/v1/models",
   google: "https://generativelanguage.googleapis.com/v1beta/models",
@@ -11,6 +11,7 @@ const CHECK = {
   github: "https://models.github.ai/v1/models",
   mistral: "https://api.mistral.ai/v1/models",
   sambanova: "https://api.sambanova.ai/v1/models",
+  xkiro: "https://api.xkiro.com/v1/models",
 };
 const enc = new TextEncoder();
 const b64 = (u) => btoa(String.fromCharCode(...u));

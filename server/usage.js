@@ -83,6 +83,14 @@ export const PROVIDER_DEFAULTS = {
     dayMode: "rolling",
     source: "public",
     note: "Keyless emergency pool: 2 requests/min per IP per model, hosted in Europe; no day cap published"
+  },
+  xkiro: {
+    name: "XKiro",
+    rpm: 20,
+    rpd: null,
+    dayMode: "rolling",
+    source: "public",
+    note: "Free plan: 45 free models, no card needed (Grok 4.7, Qwen3.8 Max/Omni Flash, Qwen3 Coder Plus verified live); daily allowance on the plan, exact limits not published"
   }
 };
 
@@ -130,7 +138,7 @@ function pool(env, name) {
 const POOL_ENV = {
   groq: "GROQ_API_KEYS", google: "GOOGLE_API_KEYS", openrouter: "OPENROUTER_API_KEYS",
   pollinations: "POLLINATIONS_API_KEYS", arena: "ARENA_API_KEYS", github: "GITHUB_MODELS_KEYS",
-  mistral: "MISTRAL_API_KEYS", sambanova: "SAMBANOVA_API_KEYS"
+  mistral: "MISTRAL_API_KEYS", sambanova: "SAMBANOVA_API_KEYS", xkiro: "XKIRO_API_KEYS"
 };
 
 function keyFor(env, provider) {

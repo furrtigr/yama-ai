@@ -293,9 +293,10 @@ test("bytez provider is fully disabled", async () => {
 });
 
 test("provider availability and Arena account-wide ratio are consistent", async () => {
-  const status = await getProviderStatus({ GITHUB_MODELS_KEYS: "configured", MISTRAL_API_KEYS: "configured" });
+  const status = await getProviderStatus({ GITHUB_MODELS_KEYS: "configured", MISTRAL_API_KEYS: "configured", XKIRO_API_KEYS: "configured" });
   assert.equal(status.providers.github.available, true);
   assert.equal(status.providers.mistral.available, true);
+  assert.equal(status.providers.xkiro.available, true);
   const ratio = await usageRatio({ DB: usageDb(4800) }, "arena", 4);
   assert.equal(ratio, 1);
 });

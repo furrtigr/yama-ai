@@ -1986,7 +1986,7 @@
     button:active{scale:.96}
     @media (prefers-reduced-motion:reduce){details::details-content,button{transition:none}}
 </style>
-<link rel="stylesheet" href="css/markdown.css?v=144">
+<link rel="stylesheet" href="css/markdown.css?v=145">
 </head>
 <body>
 <div class="app" id="app">
@@ -2545,7 +2545,7 @@
         <div class="sheet-sec">Добавить свой ключ · Add your key</div>
         <p class="sheet-hint">Ключ попадёт в общий пул: им будут пользоваться все, а общий лимит вырастет. Убрать можно, введя тот же ключ. Your key is shared with all users.</p>
         <div style="display:flex;flex-direction:column;gap:8px;padding:0 0 12px">
-          <select id="ownProv" style="font:inherit;color:inherit;background:transparent;border:1px solid rgba(128,128,128,.35);border-radius:12px;padding:10px"><option value="groq">Groq</option><option value="google">Google AI Studio</option><option value="openrouter">OpenRouter</option><option value="github">GitHub Models</option><option value="mistral">Mistral</option><option value="sambanova">SambaNova</option><option value="arena">Arena</option></select>
+          <select id="ownProv" style="font:inherit;color:inherit;background:transparent;border:1px solid rgba(128,128,128,.35);border-radius:12px;padding:10px"><option value="groq">Groq</option><option value="google">Google AI Studio</option><option value="openrouter">OpenRouter</option><option value="github">GitHub Models</option><option value="mistral">Mistral</option><option value="sambanova">SambaNova</option><option value="arena">Arena</option><option value="xkiro">XKiro</option></select>
           <input id="ownKey" type="password" autocomplete="off" placeholder="API key" style="font:inherit;color:inherit;background:transparent;border:1px solid rgba(128,128,128,.35);border-radius:12px;padding:10px">
           <button type="button" class="drawer-ver" id="ownAdd">Добавить · Add</button>
           <button type="button" class="drawer-ver" id="ownDel">Убрать · Remove</button>
@@ -2752,8 +2752,8 @@
   <button type="button" id="undoBtn" data-i18n="undo.btn">Отменить</button>
 </div>
 
-<script src="js/api.js?v=144"></script>
-<script src="js/markdown.js?v=144"></script>
+<script src="js/api.js?v=145"></script>
+<script src="js/markdown.js?v=145"></script>
 <script>
 (function(){
   "use strict";
@@ -3902,6 +3902,11 @@
       { name: "Llama 4 Scout (CF)", ref: "cfai:@cf/meta/llama-4-scout-17b-16e-instruct", prov: "cfai", ico: "meta", caps: ["files", "web"] },
       { name: "GPT-OSS 120B (CF)", ref: "cfai:@cf/openai/gpt-oss-120b", prov: "cfai", ico: "openai", caps: ["files", "web"] },
       { name: "allam-2-7b", ref: "groq:allam-2-7b", prov: "groq", ico: "groq", caps: ["files", "web"] },
+      { name: "grok-4.7 (XKiro free)", ref: "xkiro:x-ai/grok-4.7", prov: "xkiro", ico: "xai", caps: ["vision", "files", "web"] },
+      { name: "qwen3.8-max:free (XKiro)", ref: "xkiro:qwen/qwen3.8-max:free", prov: "xkiro", ico: "qwen", caps: ["vision", "files", "web"] },
+      { name: "qwen3.8-omni-flash:free (XKiro)", ref: "xkiro:qwen/qwen3.8-omni-flash:free", prov: "xkiro", ico: "qwen", caps: ["vision", "files", "web"] },
+      { name: "qwen3-coder-plus:free (XKiro)", ref: "xkiro:qwen/qwen3-coder-plus:free", prov: "xkiro", ico: "qwen", caps: ["files", "web"] },
+      { name: "mistral-small-latest", ref: "mistral:mistral-small-latest", prov: "mistral", ico: "mistralai", caps: ["files", "web"] }
     ],
     code: [
       { name: "claude-sonnet-5-6", ref: "arena:claude-sonnet-5-6", prov: "anthropic", ico: "anthropic", caps: ["vision", "files", "web"] },
@@ -3922,6 +3927,8 @@
       { name: "gpt-6-sol", ref: "arena:gpt-6-sol", prov: "openai", ico: "openai", caps: ["vision", "files", "web"] },
       { name: "glm-5.3:free", ref: "openrouter:z-ai/glm-5.3:free", prov: "zhipu", ico: "zhipu", caps: ["files", "web"] },
       { name: "gpt-oss-20b", ref: "groq:openai/gpt-oss-20b", prov: "groq", ico: "openai", caps: ["files", "web"] },
+      { name: "codestral-latest", ref: "mistral:codestral-latest", prov: "mistral", ico: "mistralai", caps: ["files", "web"] },
+      { name: "qwen3-coder-plus:free (XKiro)", ref: "xkiro:qwen/qwen3-coder-plus:free", prov: "xkiro", ico: "qwen", caps: ["files", "web"] }
     ],
     image: [
       { name: "FLUX.1 Schnell (Workers AI)", ref: "cfai:@cf/black-forest-labs/flux-1-schnell", prov: "cfai", ico: "cloudflare", caps: ["image"] }
@@ -3936,7 +3943,7 @@
       return !YAMA_BARE_SLUGS[bare] && !YAMA_BARE_SLUGS[refBare];
     });
   });
-  var YAMA_PROV_LETTER = { google: "G", groq: "G", openrouter: "R", pollinations: "P", bfl: "B", microsoft: "M", tongyi: "TY", openmoss: "Mo", max: "M", zhipu: "Z", thinkingmachines: "Th", tencent: "Tc", arena: "A", minimax: "M", anthropic: "A", meta: "M", mistralai: "M", deepseek: "D", nvidia: "N", qwen: "Q", kimi: "K", openai: "O", xai: "X", respan: "Rs", prime: "Pi", particle: "Pa", recursive: "Rc", liquid: "L", scaledown: "Sd", cfai: "C" };
+  var YAMA_PROV_LETTER = { google: "G", groq: "G", openrouter: "R", pollinations: "P", bfl: "B", microsoft: "M", tongyi: "TY", openmoss: "Mo", max: "M", zhipu: "Z", thinkingmachines: "Th", tencent: "Tc", arena: "A", minimax: "M", anthropic: "A", meta: "M", mistralai: "M", deepseek: "D", nvidia: "N", qwen: "Q", kimi: "K", openai: "O", xai: "X", respan: "Rs", prime: "Pi", particle: "Pa", recursive: "Rc", liquid: "L", scaledown: "Sd", cfai: "C", xkiro: "XK" };
   var YAMA_CAP_ICO = {
     files: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/></svg>',
     vision: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
@@ -4098,7 +4105,7 @@
     if (!key || key.length < 3) key = normalizeModelDupKey(cleanModelName(m && m.name));
     return key;
   }
-  var MODEL_ROUTE_NAMES = { arena: "Arena", google: "Google", groq: "Groq", openrouter: "OpenRouter", pollinations: "Pollinations", cfai: "Workers AI" };
+  var MODEL_ROUTE_NAMES = { arena: "Arena", google: "Google", groq: "Groq", openrouter: "OpenRouter", pollinations: "Pollinations", cfai: "Workers AI", xkiro: "XKiro" };
   function modelRouteName(m){
     var route = modelRouteProvider(m);
     return MODEL_ROUTE_NAMES[route] || route || "";
@@ -4123,7 +4130,7 @@
     if (m.ref === g.firstRef) return t("model.mainVersion");
     return t("model.reserveVia").replace("{provider}", modelRouteName(m));
   }
-  var MODEL_COMPANY_NAMES = { anthropic: "Anthropic", openai: "OpenAI", google: "Google", meta: "Meta", kimi: "Kimi", moonshot: "Moonshot", qwen: "Qwen", zhipu: "Zhipu · GLM", minimax: "MiniMax", deepseek: "DeepSeek", mistralai: "Mistral", mistral: "Mistral", nvidia: "NVIDIA", xai: "xAI", tencent: "Tencent", thinkingmachines: "Thinking Machines", groq: "Groq", pollinations: "Pollinations", openrouter: "OpenRouter", cfai: "Cloudflare Workers AI", cloudflare: "Cloudflare", bfl: "Black Forest Labs", microsoft: "Microsoft", tongyi: "Tongyi", openmoss: "OpenMoss", respan: "Respan", prime: "Prime Intellect", particle: "Particle AI", recursive: "Recursive", liquid: "Liquid AI", scaledown: "ScaleDown" };
+  var MODEL_COMPANY_NAMES = { anthropic: "Anthropic", openai: "OpenAI", google: "Google", meta: "Meta", kimi: "Kimi", moonshot: "Moonshot", qwen: "Qwen", zhipu: "Zhipu · GLM", minimax: "MiniMax", deepseek: "DeepSeek", mistralai: "Mistral", mistral: "Mistral", nvidia: "NVIDIA", xai: "xAI", tencent: "Tencent", thinkingmachines: "Thinking Machines", groq: "Groq", pollinations: "Pollinations", openrouter: "OpenRouter", cfai: "Cloudflare Workers AI", xkiro: "XKiro", cloudflare: "Cloudflare", bfl: "Black Forest Labs", microsoft: "Microsoft", tongyi: "Tongyi", openmoss: "OpenMoss", respan: "Respan", prime: "Prime Intellect", particle: "Particle AI", recursive: "Recursive", liquid: "Liquid AI", scaledown: "ScaleDown" };
   var modelCompanyOpen = null;
   var companyAnimToken = 0;
   var companyAnimTarget = null;
@@ -4615,7 +4622,7 @@
   function saveCachedLimits(data) {
     try { localStorage.setItem(LIMITS_CACHE_KEY, JSON.stringify({ at: Date.now(), data: data })); } catch (e) {}
   }
-  var LIMIT_PROVIDERS = ["groq", "google", "openrouter", "pollinations", "sambanova", "github", "mistral", "ovh", "cfai"];
+  var LIMIT_PROVIDERS = ["groq", "google", "openrouter", "pollinations", "sambanova", "github", "mistral", "ovh", "cfai", "xkiro"];
 
   function escapeLimitHtml(value) {
     return String(value == null ? "" : value).replace(/[&<>"']/g, function (c) {
@@ -7394,9 +7401,13 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.9.36 Beta";
+  var YAMA_VERSION = "v1.9.37 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.9.37 Beta", date: "02.01.2027",
+    ru: {"new": ["Новый бесплатный провайдер XKiro: 45 бесплатных моделей без карты (Grok 4.7, Qwen3.8 Max и Omni Flash, Qwen3 Coder Plus — проверено вживую) — в пикере моделей, в цепочке Агента, во вкладке «Лимиты» и в «Ключах»", "Mistral подключён ключами владельца (пул из 5 ключей): mistral-small-latest в текстовом списке, codestral-latest в кодовом"], "changed": [], "fix": []},
+    en: {"new": ["New free provider XKiro: 45 free models, no card needed (Grok 4.7, Qwen3.8 Max and Omni Flash, Qwen3 Coder Plus — verified live) in the model picker, the Agent chain, the Limits tab and Keys", "Mistral connected with the owner's keys (pool of 5): mistral-small-latest in the text list, codestral-latest in the code list"], "changed": [], "fix": []}
+  }, {
     version: "v1.9.36 Beta", date: "02.01.2027",
     ru: {"new": [], "changed": [], "fix": ["Провайдер Bytez отключён и полностью убран (роутинг, пикер моделей, лимиты, ключи): каталог моделей на их стороне оказался пуст — любой запрос возвращал 404"]},
     en: {"new": [], "changed": [], "fix": ["Bytez provider fully removed (routing, model picker, limits, keys): their model catalog turned out empty — every request returned 404"]}
@@ -9306,8 +9317,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v144";
-  var YAMA_BUILD_NUM = 144; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v145";
+  var YAMA_BUILD_NUM = 145; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
