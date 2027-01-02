@@ -18,7 +18,7 @@ const MODELS = {
   groq: "openai/gpt-oss-120b", google: "gemini-2.5-flash", openrouter: "openrouter/free",
   pollinations: "openai", cfai: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", arena: "arena-auto",
   github: "openai/gpt-4.1-mini",
-  sambanova: "gpt-oss-120b", ovh: "gpt-oss-120b", xkiro: "x-ai/grok-4.7", zenmux: "z-ai/glm-4.6v-flash-free", dahl: "MiniMaxAI/MiniMax-M2.7", zai: "glm-4.6v-flash",
+  sambanova: "gpt-oss-120b", ovh: "gpt-oss-120b", xkiro: "x-ai/grok-4.7", zenmux: "z-ai/glm-4.6v-flash-free", dahl: "MiniMaxAI/MiniMax-M2.7", zai: "glm-4.6v-flash", routeway: "gemma-4-26b-a4b-it-chimerax:free", sharellm: "deepseek-v4-flash",
 };
 
 export async function agentOrder(env, tier, task, counts) {
@@ -26,8 +26,8 @@ export async function agentOrder(env, tier, task, counts) {
   if (task.hasImages) order = ["google", "openrouter", "xkiro", "zenmux", "zai"];
   /* Pollinations убран из маршрутов: провайдер стал платным (баланс/квесты),
      а его балансные ошибки протекали пользователю как «ответы» */
-  else if (tier === 3) order = ["google", "groq", "openrouter", "xkiro", "zenmux", "zai", "arena", "github", "sambanova", "cfai", "dahl", "ovh"];
-  else order = ["groq", "google", "cfai", "openrouter", "xkiro", "zenmux", "zai", "sambanova", "github", "arena", "dahl", "ovh"];
+  else if (tier === 3) order = ["google", "groq", "openrouter", "xkiro", "zenmux", "zai", "routeway", "sharellm", "arena", "github", "sambanova", "cfai", "dahl", "ovh"];
+  else order = ["groq", "google", "cfai", "openrouter", "xkiro", "zenmux", "zai", "routeway", "sharellm", "sambanova", "github", "arena", "dahl", "ovh"];
   // Кап авто-Aren'ы исчерпан — провайдер полностью вне автоматической цепочки (не просто в конец).
   // Явный выбор модели Arena пользователем идёт через runModel/runModelStream и кап не затрагивает.
   if (order.indexOf("arena") >= 0 && await arenaAutoCapped(env)) {

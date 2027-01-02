@@ -107,6 +107,22 @@ export const PROVIDER_DEFAULTS = {
     dayMode: "rolling",
     source: "public",
     note: "GLM Flash models free on the platform (community concurrency); GLM-4.6V-Flash verified live on all 3 owner keys, GLM-4.7-Flash currently overloaded"
+  },
+  routeway: {
+    name: "Routeway",
+    rpm: 20,
+    rpd: null,
+    dayMode: "rolling",
+    source: "public",
+    note: "Only :free models are routed (Gemma 4 26B A4B :free variants verified live on both owner keys); the other 180+ models are paid"
+  },
+  sharellm: {
+    name: "ShareLLM",
+    rpm: 20,
+    rpd: null,
+    dayMode: "rolling",
+    source: "public",
+    note: "Shared-quota marketplace; tokens are route-scoped - deepseek-v4-flash/glm-5.3-flash/kimi-k3 verified on the pool's first key, sensenova-6.8-flash-lite on the rest; pool tries each key"
   }
 };
 
@@ -154,7 +170,7 @@ function pool(env, name) {
 const POOL_ENV = {
   groq: "GROQ_API_KEYS", google: "GOOGLE_API_KEYS", openrouter: "OPENROUTER_API_KEYS",
   pollinations: "POLLINATIONS_API_KEYS", arena: "ARENA_API_KEYS", github: "GITHUB_MODELS_KEYS",
-  sambanova: "SAMBANOVA_API_KEYS", xkiro: "XKIRO_API_KEYS", zenmux: "ZENMUX_API_KEYS", dahl: "DAHL_API_KEYS", zai: "ZAI_API_KEYS"
+  sambanova: "SAMBANOVA_API_KEYS", xkiro: "XKIRO_API_KEYS", zenmux: "ZENMUX_API_KEYS", dahl: "DAHL_API_KEYS", zai: "ZAI_API_KEYS", routeway: "ROUTEWAY_API_KEYS", sharellm: "SHARELLM_API_KEYS"
 };
 
 function keyFor(env, provider) {

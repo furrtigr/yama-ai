@@ -2,7 +2,7 @@
 // (AES-GCM, секрет KEY_SECRET). Наружу ключи никогда не отдаются.
 import { json, preflight } from "../../server/http.js";
 
-const NAMES = { groq: "GROQ_API_KEYS", google: "GOOGLE_API_KEYS", openrouter: "OPENROUTER_API_KEYS", arena: "ARENA_API_KEYS", github: "GITHUB_MODELS_KEYS", sambanova: "SAMBANOVA_API_KEYS", xkiro: "XKIRO_API_KEYS", zenmux: "ZENMUX_API_KEYS", dahl: "DAHL_API_KEYS", zai: "ZAI_API_KEYS" };
+const NAMES = { groq: "GROQ_API_KEYS", google: "GOOGLE_API_KEYS", openrouter: "OPENROUTER_API_KEYS", arena: "ARENA_API_KEYS", github: "GITHUB_MODELS_KEYS", sambanova: "SAMBANOVA_API_KEYS", xkiro: "XKIRO_API_KEYS", zenmux: "ZENMUX_API_KEYS", dahl: "DAHL_API_KEYS", zai: "ZAI_API_KEYS", routeway: "ROUTEWAY_API_KEYS", sharellm: "SHARELLM_API_KEYS" };
 const CHECK = {
   groq: "https://api.groq.com/openai/v1/models",
   google: "https://generativelanguage.googleapis.com/v1beta/models",
@@ -14,6 +14,8 @@ const CHECK = {
   zenmux: "https://zenmux.ai/api/v1/models",
   dahl: "https://inference.dahl.global/v1/models",
   zai: "https://api.z.ai/api/paas/v4/models",
+  routeway: "https://api.routeway.ai/v1/models",
+  sharellm: "https://sharellm.net/v1/models",
 };
 const enc = new TextEncoder();
 const b64 = (u) => btoa(String.fromCharCode(...u));
