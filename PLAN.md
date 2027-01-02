@@ -4,7 +4,7 @@ _Обновлено 02.01.2027. Этот файл описывает тольк�
 
 ## Снапшот
 
-- Текущая версия интерфейса: **v1.9.33 Beta**, сборка **141** (`yama-pwa-v141` в `sw.js`, маркеры `YAMA_BUILD_SW` / `YAMA_BUILD_NUM` в `index.html`, `version.json`; на Cloudflare маркер при деплое штампуется SHA коммита).
+- Текущая версия интерфейса: **v1.9.34 Beta**, сборка **142** (`yama-pwa-v142` в `sw.js`, маркеры `YAMA_BUILD_SW` / `YAMA_BUILD_NUM` в `index.html`, `version.json`; на Cloudflare маркер при деплое штампуется SHA коммита).
 - Запасной адрес API: Worker `yama-api` на `https://yama-api.yamatayga.workers.dev` (`worker/index.js` + `worker/wrangler.toml`, та же база D1 и функции); зеркало на GitHub Pages при недоступности `pages.dev` переключается на него автоматически (`js/api.js`, выбор в `localStorage yamaApiBase`). Оба адреса живут на одном `KEY_SECRET`.
 - Видимая плашка поиска над ответом (`search-box` в `index.html`): «Ищет в интернете…» в ходе работы, после — «Искал в интернете» со списком источников по клику; источники также остаются в ленте активности.
 - Мобильное PWA-приложение «Yama Ai — личный агент». Весь интерфейс — один файл `index.html` плюс PWA-обвязка.

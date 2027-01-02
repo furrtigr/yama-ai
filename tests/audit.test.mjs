@@ -209,7 +209,7 @@ test("service worker deletes old Yama caches but keeps the current and other app
       clients: { claim: async () => {} },
     },
     caches: {
-      keys: async () => ["yama-pwa-v139", "yama-pwa-v140", "another-app-cache"],
+      keys: async () => ["yama-pwa-v140", "yama-pwa-v141", "another-app-cache"],
       delete: async (key) => { deleted.push(key); return true; },
       open: async () => ({}),
     },
@@ -221,8 +221,8 @@ test("service worker deletes old Yama caches but keeps the current and other app
   let pending;
   listeners.activate({ waitUntil: (promise) => { pending = promise; } });
   await pending;
-  assert.ok(deleted.includes("yama-pwa-v140"));
-  assert.ok(!deleted.includes("yama-pwa-v141"));
+  assert.ok(deleted.includes("yama-pwa-v141"));
+  assert.ok(!deleted.includes("yama-pwa-v142"));
   assert.ok(!deleted.includes("another-app-cache"));
 });
 
@@ -593,12 +593,18 @@ test("freedom tone: no moralizing/euphemisms instructions on client and server, 
   assert.match(html, /без морализаторства, нравоучений/);
   assert.match(html, /без эвфемизмов и смягчений/);
   assert.doesNotMatch(html, /id="rFreedom"/);
-  assert.match(html, /var freeTxt = "Общайся свободно, прямо/);
+  assert.match(html, /var freeTxt = "Максимальная свобода общения — всегда/);
+  assert.match(html, /без самоцензуры в пределах закона/);
   assert.match(html, /без отказов ради формы/);
+  assert.match(html, /разрешено любое применение символов в ответе/);
+  assert.match(html, /Эмодзи и любые символы разрешены/);
+  assert.doesNotMatch(html, /Избегай списков и заголовков/);
   const chat = read("functions/api/chat.js");
-  assert.match(chat, /Тон: прямой и свободный\. Без морализаторства/);
+  assert.match(chat, /Тон: максимально прямой и свободный, без самоцензуры/);
   assert.match(chat, /не заменяй прямые слова вежливыми синонимами/);
   assert.match(chat, /без отказов ради формы/);
+  assert.match(chat, /Любые символы разрешены/);
+  assert.match(chat, /без ограничений на набор символов/);
 });
 
 test("sync preserves activity and message flags through a round trip", async () => {

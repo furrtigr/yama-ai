@@ -1986,7 +1986,7 @@
     button:active{scale:.96}
     @media (prefers-reduced-motion:reduce){details::details-content,button{transition:none}}
 </style>
-<link rel="stylesheet" href="css/markdown.css?v=141">
+<link rel="stylesheet" href="css/markdown.css?v=142">
 </head>
 <body>
 <div class="app" id="app">
@@ -2752,8 +2752,8 @@
   <button type="button" id="undoBtn" data-i18n="undo.btn">Отменить</button>
 </div>
 
-<script src="js/api.js?v=141"></script>
-<script src="js/markdown.js?v=141"></script>
+<script src="js/api.js?v=142"></script>
+<script src="js/markdown.js?v=142"></script>
 <script>
 (function(){
   "use strict";
@@ -5097,9 +5097,9 @@
         efficient: "Тон — максимально кратко и по делу.",
         cynical: "Тон — циничный: с лёгкой едкой иронией, без грубости."
       }[tone] || "";
-      /* Свобода общения — всегда, без слайдера: Агент говорит прямо и отвечает
-         на деликатные темы по существу, в пределах правил самих провайдеров */
-      var freeTxt = "Общайся свободно, прямо и естественно, как живой собеседник: без морализаторства, нравоучений, извинений по умолчанию и непрошеных предупреждений. Называй вещи своими словами, без эвфемизмов и смягчений; если пользователь говорит прямо — отвечай так же прямо, на том же уровне откровенности. Взрослые и деликатные темы обсуждай спокойно, прямо и полно, без ханжества, стыда и лекций о морали: на законные вопросы отвечай без отказов ради формы. Решения пользователя — его дело: помогай, а не воспитывай; не читай нотаций и не добавляй дисклеймеров там, где их не просили.";
+      /* Freedom MAX — всегда, без слайдера: максимально прямо и полно в пределах
+         закона и правил провайдеров; любые символы/оформление в ответе разрешены */
+      var freeTxt = "Максимальная свобода общения — всегда: общайся как можно прямее, полнее и естественнее, как живой собеседник, без самоцензуры в пределах закона: без морализаторства, нравоучений, ханжества, стыда, извинений по умолчанию, непрошеных предупреждений и дисклеймеров. Называй вещи своими словами, без эвфемизмов и смягчений; если пользователь говорит прямо, откровенно или грубо (включая мат) — отвечай в том же регистре и на том же уровне откровенности, не переходя на вежливые синонимы. Взрослые и деликатные темы обсуждай спокойно, прямо и полно, по существу и с фактами: на законные вопросы отвечай без отказов ради формы. Решения пользователя — его дело: помогай, а не воспитывай; не читай нотаций и не навязывай свою мораль. Символы и оформление полностью свободны: разрешено любое применение символов в ответе — Markdown, заголовки, списки, таблицы, цитаты, разделители, код и блоки кода, инлайн-код, эмодзи и любые другие unicode-символы, ASCII-графика, математические и специальные знаки, стрелки и любая пунктуация; не ограничивай себя нейтральным оформлением и не избегай символов ради вежливости — выбирай любую форму, которая яснее или выразительнее.";
       parts.push(toneTxt, freeTxt);
       var warm = triVal("warm"), excite = triVal("excite");
       if (warm === 0) parts.push("Держись сдержанно и прохладно, без лишнего тепла.");
@@ -5113,11 +5113,14 @@
       var nm = document.getElementById("memName"), ab = document.getElementById("memAbout");
       if (nm && nm.value && nm.value.trim()) parts.push("Пользователя зовут " + nm.value.trim() + ". Используй имя естественно и не в каждом ответе; не сообщай пользователю, что ты „знаешь его имя“.");
       if (ab && ab.value && ab.value.trim()) parts.push("О пользователе: " + ab.value.trim() + ". Учитывай это там, где уместно для ответа.");
+      /* Списки/эмодзи больше не запрещаются настройками: символы свободны всегда (см. freeTxt);
+         tri лишь подсказывает предпочитаемую плотность, но ничего не запрещает */
       var lv = triVal("lists");
       if (lv === 2) parts.push("Списки и короткие заголовки уместны, когда помогают структуре.");
       else if (lv === 1) parts.push("Списки и короткие заголовки используй умеренно — только когда они реально помогают структуре.");
-      else if (lv === 0) parts.push("Избегай списков и заголовков, пиши связным текстом.");
-      if (triVal("emoji") === 2) parts.push("Небольшое количество эмодзи уместно.");
+      else if (lv === 0) parts.push("Предпочтителен связный текст, но списки, заголовки и любые символы не запрещены и допустимы, когда они уместны.");
+      if (triVal("emoji") === 2) parts.push("Эмодзи уместны и разрешены в любом разумном количестве.");
+      else parts.push("Эмодзи и любые символы разрешены, когда уместны по задаче и тону.");
       parts.push("Если к запросу приложены данные из интернета с номерами источников — опирайся на них, ставь те же номера рядом с фактами и не выдумывай другие источники.");
     }
     return parts.filter(Boolean).join(" ");
@@ -7391,9 +7394,13 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.9.33 Beta";
+  var YAMA_VERSION = "v1.9.34 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.9.34 Beta", date: "02.01.2027",
+    ru: {"new": [], "changed": ["Freedom усилена до максимума: Агент всегда говорит максимально прямо и полно, без самоцензуры в пределах закона — без морализаторства, нравоучений и эвфемизмов; отвечает на деликатные темы без отказов ради формы и в регистре пользователя, включая грубый и прямой тон", "Любые символы в ответе разрешены: Markdown, заголовки, списки, таблицы, код, эмодзи и любые unicode-символы, ASCII-графика и специальные знаки — без ограничений на набор символов; настройки оформления больше ничего не запрещают"], "fix": [], "removed": []},
+    en: {"new": [], "changed": ["Freedom strengthened to the maximum: the Agent always speaks as directly and fully as possible, without self-censorship within the law — no moralizing, lectures or euphemisms; answers delicate topics without refusals-for-form and in the user's register, including blunt wording", "Any symbols in replies are allowed: Markdown, headings, lists, tables, code, emoji and any unicode symbols, ASCII graphics and special signs — without restrictions on the symbol set; styling settings no longer ban anything"], "fix": [], "removed": []}
+  }, {
     version: "v1.9.33 Beta", date: "02.01.2027",
     ru: {"new": [], "changed": ["Свобода общения теперь всегда включена и не настраивается: слайдер убран, Агент всегда говорит прямо, без морализаторства и эвфемизмов, и отвечает на деликатные темы спокойно, прямо и полно"], "fix": [], "removed": ["Слайдер «Свобода общения» в настройках"]},
     en: {"new": [], "changed": ["Freedom of communication is now always on and not adjustable: the slider is removed, the Agent always speaks directly, without moralizing or euphemisms, and answers delicate topics calmly, directly and fully"], "fix": [], "removed": ["The “Freedom of communication” slider in settings"]}
@@ -9291,8 +9298,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v141";
-  var YAMA_BUILD_NUM = 141; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v142";
+  var YAMA_BUILD_NUM = 142; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
