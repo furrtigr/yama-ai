@@ -652,6 +652,16 @@ test("sync preserves activity and message flags through a round trip", async () 
   assert.equal(message.attach[0].name, "a.txt");
 });
 
+test("build 154: deterministic workspace autosave for document-like replies", async () => {
+  const files = await import("../server/files.js");
+  const p1 = files.workspacePathFor("Составь план подготовки к собеседованию", "# План подготовки\nтекст");
+  assert.ok(p1.startsWith("plans/"), p1);
+  const p2 = files.workspacePathFor("Напиши программу на Python для парсинга", "```python\nprint(1)\n```");
+  assert.ok(p2.startsWith("code/") && p2.endsWith(".py"), p2);
+  assert.ok(read("functions/api/chat.js").includes("autoSaveWorkspace"));
+  assert.ok(read("index.html").includes("v1.9.46 Beta"));
+});
+
 test("build 153: agent creates workspace files proactively by task sense", () => {
   assert.ok(read("server/search.js").includes("проактивно, по смыслу задачи"));
   assert.ok(read("functions/api/chat.js").includes("Файлы не предлагай и не выпрашивай"));

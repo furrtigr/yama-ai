@@ -19,7 +19,7 @@ export function clipRun(run) {
     if (Array.isArray(r.items)) out.items = r.items.slice(0, 8).map(function (x) { return text(x, 120); });
     if (Array.isArray(r.detail)) out.detail = r.detail.slice(0, 4).map(function (x) { return text(x, 400); });
     if (r.item && r.item.url) out.item = { title: text(r.item.title, 160), url: text(r.item.url, 500) };
-    if (r.file && r.file.id) out.file = { id: text(r.file.id, 64), name: text(r.file.name || "file.txt", 120), size: number(r.file.size) };
+    if (r.file && r.file.id) out.file = { id: text(r.file.id, 64), name: text(r.file.name || "file.txt", 120), size: number(r.file.size), path: text(r.file.path || "", 200) };
     if (Array.isArray(r.images)) out.images = r.images.slice(0, 8).map(function (x) {
       return { title: text(x && x.title, 120), url: text(x && x.url, 500), image: text(x && x.image, 700), thumb: text(x && x.thumb, 700) };
     }).filter(function (x) { return x.image || x.thumb; });

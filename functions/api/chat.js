@@ -11,6 +11,7 @@ import { planSearch, planTools, freshSteps, research, linkSources } from "../../
 import { runTool, TOOL_FEED } from "../../server/tools.js";
 import { codeGuide, codeSkillsFor } from "../../server/code-skills.js";
 import { createActivityRecorder } from "../../server/activity.js";
+import { maybeAutoSaveWorkspaceFile } from "../../server/files.js";
 import {
   validChatId, namespaceFromToken, ensureChatRow, countMessages, seedMessages,
   assembleContext, persistExchange, schedulePostProcessing,
@@ -51,7 +52,22 @@ function cleanHistoryFull(raw) {
 
 // Сохраняет обмен на сервере (память чата) и ставит фон: эмбеддинги/факты/сводка.
 // Ответ уже получен — это не должно ронять запрос, поэтому молчим при сбоях.
+// Автосохранение результата в workspace: если ответ документоподобный, а шаг
+// инструмента файла в этом ходе не сработал, готовый ответ сам становится файлом.
+async function autoSaveWorkspace(prep, result) {
+  if (!prep || !result || prep.modelRef || !result.reply || !prep.env || !prep.env.DB) return;
+  const rowsNow = (prep.recorder && prep.recorder.run && prep.recorder.run().rows) || [];
+  if (rowsNow.some(function (r) { return r && r.file; })) return;
+  const question = prep.question || (prep.latest && prep.latest.content) || "";
+  const saved = await maybeAutoSaveWorkspaceFile(prep.env, prep.persistInfo || {}, question, result.reply);
+  if (!saved) return;
+  const isRu = /[а-яё]/i.test(question);
+  if (prep.recorder) prep.recorder.record({ type: "activity", id: "autosave-file", kind: "file", status: "done", label: (isRu ? "Сохранил в workspace · " : "Saved to workspace · ") + saved.path, file: saved });
+  result.reply += isRu ? "\n\n_Файл в workspace: `" + saved.path + "`_" : "\n\n_Saved to workspace: `" + saved.path + "`_";
+}
+
 async function persistResult(prep, result) {
+  try { await autoSaveWorkspace(prep, result); } catch (e) { /* автосохранение — не условие ответа */ }
   if (!prep.persistInfo || !prep.env || !prep.env.DB || !result) return;
   try {
     const run = prep.recorder ? prep.recorder.run() : null;

@@ -240,3 +240,42 @@ export function zipStore(entries) {
   for (const c of chunks.concat(central, [eh])) { out.set(c, p); p += c.length; }
   return out;
 }
+
+/* ---------- автосохранение документа-ответа в workspace (build 154) ----------
+   Планировщик может не выбрать create_file — тогда готовый ответ сам становится
+   файлом, если задача/ответ документоподобны. Агент понимает по смыслу, а не по команде. */
+const DOC_MARKERS = /(план|программ|скрипт|конспект|документ|инструкц|чеклист|чек-лист|разбор|шпаргал|реферат|сочинен|сценарий|стать|руководств|отч[её]т|резюме|шаблон|памятк)/i;
+
+export function workspacePathFor(question, reply) {
+  const q = String(question || "");
+  const text = String(reply || "");
+  let folder = "docs", ext = ".md";
+  if (/план/i.test(q)) folder = "plans";
+  else if (/(программ|скрипт|код\b|функци|алгоритм)/i.test(q)) folder = "code";
+  else if (/(конспект|шпаргал)/i.test(q)) folder = "notes";
+  if (folder === "code") {
+    const head = q + "\n" + text.slice(0, 3000);
+    if (/```python|python|питон/i.test(head)) ext = ".py";
+    else if (/```javascript|```js\b|javascript/i.test(head)) ext = ".js";
+    else if (/```bash|```sh\b|bash|shell/i.test(head)) ext = ".sh";
+    else if (/```go\b/i.test(head)) ext = ".go";
+    else if (/```rust|rust/i.test(head)) ext = ".rs";
+  }
+  const hm = text.match(/^#{1,3}\s+(.+)$/m);
+  const headLine = hm ? hm[1] : q;
+  const slug = headLine.replace(/[#>*_`~[\](){}|]/g, " ").replace(/\s+/g, " ").trim()
+    .split(" ").filter(Boolean).slice(0, 5).join("-").slice(0, 48) || "заметка";
+  return folder + "/" + slug + ext;
+}
+
+// Возвращает meta сохранённого файла или null, если ответ — не документ.
+export async function maybeAutoSaveWorkspaceFile(env, scope, question, reply) {
+  const text = String(reply || "");
+  if (!env || !env.DB || text.length < 60) return null;
+  const docish = (DOC_MARKERS.test(String(question || "")) && text.length >= 300)
+    || (text.length >= 1500 && /^#{1,3}\s/m.test(text));
+  if (!docish) return null;
+  const path = workspacePathFor(question, text);
+  const out = await upsertFile(env, scope || {}, path, text.slice(0, 60000));
+  return fileMeta(out.row);
+}

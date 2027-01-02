@@ -7541,9 +7541,13 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.9.45 Beta";
+  var YAMA_VERSION = "v1.9.46 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.9.46 Beta", date: "02.01.2027",
+    ru: {"new": [], "changed": ["Надёжное автосохранение в workspace: если ответ — документ, план или код, а Агент не оформил его файлом шагом, сервер сам сохраняет готовый ответ файлом в нужную папку (plans/docs/code) и показывает карточку с путём — результат больше не теряется в чате"], "fix": []},
+    en: {"new": [], "changed": ["Reliable workspace autosave: if the reply is a document, plan or code and the Agent did not file it via a tool step, the server saves the finished reply as a file in the right folder (plans/docs/code) with a path card — deliverables no longer get lost in the chat"], "fix": []}
+  }, {
     version: "v1.9.45 Beta", date: "02.01.2027",
     ru: {"new": [], "changed": ["Агент сам понимает по смыслу задачи, когда нужен файл в workspace: документ, план или код он сразу оформляет файлом в нужной папке — без команды «создай файл», без вопросов-разрешений и без финальных «могу сохранить, если хотите». Короткие ответы остаются просто текстом в чате"], "fix": []},
     en: {"new": [], "changed": ["The Agent itself decides from the sense of the task when a workspace file is warranted: a document, plan or code goes straight into a file in the right folder — no 'create a file' command, no permission questions, no closing 'I can save this if you want'. Short answers stay as plain chat text"], "fix": []}
@@ -9489,8 +9493,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v153";
-  var YAMA_BUILD_NUM = 153; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v154";
+  var YAMA_BUILD_NUM = 154; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
