@@ -89,6 +89,17 @@ export const PROVIDER_DEFAULTS = {
 export const PROVIDER_IDS = Object.keys(PROVIDER_DEFAULTS);
 const MINUTE_MS = 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
+const MONTH_MS = 31 * DAY_MS;
+
+// Жёсткий кап авто-Aren'ы: не больше N запросов за скользящие 30 дней в автоматическом
+// маршруте Агента. Настраивается переменной ARENA_AUTO_CAP_MONTH (production и preview);
+// пустое/нечисловое значение = дефолт ниже. Явный выбор модели Arena пользователем кап не затрагивает.
+export const ARENA_AUTO_CAP_DEFAULT = 1000;
+
+export function arenaAutoCap(env) {
+  const n = Number(env && env.ARENA_AUTO_CAP_MONTH);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : ARENA_AUTO_CAP_DEFAULT;
+}
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 const schemaPromises = new Map();
 const liveCache = new Map();
@@ -115,23 +126,21 @@ function pool(env, name) {
   return String((env && env[name]) || "").split(",").map(function (s) { return s.trim(); }).filter(Boolean);
 }
 
+// Единый справочник пулов для доступности и расчёта лимитов.
+const POOL_ENV = {
+  groq: "GROQ_API_KEYS", google: "GOOGLE_API_KEYS", openrouter: "OPENROUTER_API_KEYS",
+  pollinations: "POLLINATIONS_API_KEYS", arena: "ARENA_API_KEYS", github: "GITHUB_MODELS_KEYS",
+  mistral: "MISTRAL_API_KEYS", sambanova: "SAMBANOVA_API_KEYS"
+};
+
 function keyFor(env, provider) {
-  const names = {
-    groq: "GROQ_API_KEYS",
-    openrouter: "OPENROUTER_API_KEYS",
-    pollinations: "POLLINATIONS_API_KEYS"
-  };
-  return pool(env, names[provider] || "")[0] || "";
+  return pool(env, POOL_ENV[provider] || "")[0] || "";
 }
 
 function providerPoolConfigured(env, id) {
-  const names = {
-    groq: "GROQ_API_KEYS", google: "GOOGLE_API_KEYS", openrouter: "OPENROUTER_API_KEYS",
-    pollinations: "POLLINATIONS_API_KEYS", arena: "ARENA_API_KEYS", sambanova: "SAMBANOVA_API_KEYS"
-  };
   if (id === "cfai") return !!(env && env.AI && typeof env.AI.run === "function");
   if (id === "ovh") return true;
-  return !!(env && names[id] && pool(env, names[id]).length);
+  return !!(env && POOL_ENV[id] && pool(env, POOL_ENV[id]).length);
 }
 
 function utcDayStart(now) {
@@ -216,8 +225,11 @@ export function recordUsage(env, provider, meta, waitUntil) {
         .bind(provider, now).run();
       if (now - cleanupAt > 60 * 60 * 1000) {
         cleanupAt = now;
-        await env.DB.prepare("DELETE FROM yama_usage_events WHERE ts < ?")
+        // Обычные провайдеры живут в учёте 3 дня; Arena храним 31 день — иначе кап авто-Aren'ы нечем считать.
+        await env.DB.prepare("DELETE FROM yama_usage_events WHERE ts < ? AND provider != 'arena'")
           .bind(now - 3 * DAY_MS).run();
+        await env.DB.prepare("DELETE FROM yama_usage_events WHERE provider = 'arena' AND ts < ?")
+          .bind(now - MONTH_MS).run();
       }
     } catch (e) {
       // A meter must never prevent the model response.
@@ -231,7 +243,7 @@ export function recordUsage(env, provider, meta, waitUntil) {
 }
 
 function emptyUsage(available) {
-  return { usedMinute: 0, usedDay: 0, usedDayRolling: 0, usageAvailable: available };
+  return { usedMinute: 0, usedDay: 0, usedDayRolling: 0, usedMonthRolling: 0, usageAvailable: available };
 }
 
 async function readUsage(env, provider, now) {
@@ -240,17 +252,20 @@ async function readUsage(env, provider, now) {
     const minuteSince = now - MINUTE_MS;
     const daySince = Math.min(dayStartFor(provider, now), now);
     const rollingSince = now - DAY_MS;
-    const earliest = Math.min(minuteSince, daySince, rollingSince);
+    const monthSince = now - MONTH_MS;
+    const earliest = Math.min(minuteSince, daySince, rollingSince, monthSince);
     const row = await env.DB.prepare(`SELECT
       COALESCE(SUM(CASE WHEN ts >= ? THEN 1 ELSE 0 END), 0) AS minute_count,
       COALESCE(SUM(CASE WHEN ts >= ? THEN 1 ELSE 0 END), 0) AS day_count,
-      COALESCE(SUM(CASE WHEN ts >= ? THEN 1 ELSE 0 END), 0) AS rolling_day_count
+      COALESCE(SUM(CASE WHEN ts >= ? THEN 1 ELSE 0 END), 0) AS rolling_day_count,
+      COALESCE(SUM(CASE WHEN ts >= ? THEN 1 ELSE 0 END), 0) AS month_count
       FROM yama_usage_events
-      WHERE provider = ? AND ts >= ?`).bind(minuteSince, daySince, rollingSince, provider, earliest).first();
+      WHERE provider = ? AND ts >= ?`).bind(minuteSince, daySince, rollingSince, monthSince, provider, earliest).first();
     return {
       usedMinute: numberOrNull(row && row.minute_count) || 0,
       usedDay: numberOrNull(row && row.day_count) || 0,
       usedDayRolling: numberOrNull(row && row.rolling_day_count) || 0,
+      usedMonthRolling: numberOrNull(row && row.month_count) || 0,
       usageAvailable: true
     };
   } catch (e) {
@@ -420,9 +435,8 @@ export async function getProviderStatus(env) {
     const override = live[id] || null;
     const apiUsedDay = override && String(env.GROQ_API_KEYS && id === "groq" ? env.GROQ_API_KEYS : id === "openrouter" ? env.OPENROUTER_API_KEYS || "" : "").indexOf(",") < 0 ? numberOrNull(override.usedDay) : null;
     const hasApiDay = apiUsedDay !== null;
-    // Каждый ключ в пуле добавляет свой лимит к общему.
-    const names = { groq: "GROQ_API_KEYS", google: "GOOGLE_API_KEYS", openrouter: "OPENROUTER_API_KEYS", pollinations: "POLLINATIONS_API_KEYS", arena: "ARENA_API_KEYS", sambanova: "SAMBANOVA_API_KEYS" };
-    const keys = names[id] ? Math.max(1, pool(env, names[id]).length) : 1;
+    // Каждый ключ в пуле добавляет свой лимит к общему, кроме пулов с ограничением на уровне аккаунта.
+    const keys = POOL_ENV[id] ? Math.max(1, pool(env, POOL_ENV[id]).length) : 1;
     // Arena: RPM заявлен «на аккаунт», поэтому потолок скорости не умножаем на число ключей.
     providers[id] = Object.assign({}, base, {
       rpm: id === "arena" ? base.rpm : (base.rpm && base.rpm * keys),
@@ -442,6 +456,12 @@ export async function getProviderStatus(env) {
       source: override ? "api" : base.source,
       note: override && override.note ? override.note : base.note
     });
+    if (id === "arena") {
+      const cap = arenaAutoCap(env);
+      providers[id].autoCapMonth = cap;
+      providers[id].autoUsedMonth = usage.usedMonthRolling || 0;
+      providers[id].autoCapReached = providers[id].autoUsedMonth >= cap;
+    }
   }));
   const agentIds = PROVIDER_IDS.filter(function (id) {
     return id !== "arena" && providers[id].available && providers[id].agentEligible;
@@ -456,11 +476,23 @@ export async function getProviderStatus(env) {
   };
 }
 
+// Исчерпан ли кап авто-Aren'ы за скользящие 30 дней (ручной выбор модели не считается здесь ограничением).
+export async function arenaAutoCapped(env) {
+  try {
+    const usage = await readUsage(env || {}, "arena", Date.now());
+    return (usage.usedMonthRolling || 0) >= arenaAutoCap(env);
+  } catch (e) {
+    return false;
+  }
+}
+
 // Доля израсходованного лимита (0…1) с учётом числа ключей; неизвестный лимит = 0.
 export async function usageRatio(env, id, keyCount) {
   const base = PROVIDER_DEFAULTS[id];
   if (!base) return 0;
   const usage = await readUsage(env, id, Date.now());
-  const n = Math.max(1, keyCount || 0);
+  if (id === "arena" && (usage.usedMonthRolling || 0) >= arenaAutoCap(env)) return 1;
+  // Arena ограничен на уровне аккаунта, поэтому число подключений не увеличивает потолок.
+  const n = id === "arena" ? 1 : Math.max(1, keyCount || 0);
   return Math.max(base.rpm ? usage.usedMinute / (base.rpm * n) : 0, base.rpd ? usage.usedDayRolling / (base.rpd * n) : 0);
 }

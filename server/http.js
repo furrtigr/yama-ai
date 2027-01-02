@@ -1,7 +1,7 @@
 export const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Allow-Headers": "Content-Type, X-Yama-Sync",
   "Access-Control-Max-Age": "86400",
   "Cache-Control": "no-store",
 };

@@ -6,6 +6,7 @@ import { json, preflight } from "../../server/http.js";
 import {
   ensureSchema, namespaceFromToken, validChatId, embedMissing,
 } from "../../server/memory.js";
+import { clipRun } from "../../server/activity.js";
 
 export const onRequestOptions = preflight;
 
@@ -33,6 +34,7 @@ function clipChat(c) {
       if (m && m.tag) out.tag = String(m.tag).slice(0, 80);
       if (m && m.fail) out.fail = true;
       if (m && m.err) out.err = true;
+      if (m && m.run){ const run = clipRun(m.run); if (run) out.run = run; }
       return out;
     }),
   };
@@ -62,6 +64,9 @@ export async function onRequestGet(context) {
           const meta = m.meta_json ? JSON.parse(m.meta_json) : null;
           if (meta && meta.attach) out.attach = meta.attach;
           if (meta && meta.tag && meta.tag !== "Yama") out.tag = meta.tag;
+          if (meta && meta.fail) out.fail = true;
+          if (meta && meta.err) out.err = true;
+          if (meta && meta.run){ const run = clipRun(meta.run); if (run) out.run = run; }
         } catch (e) {}
         return out;
       }),
@@ -114,6 +119,7 @@ export async function onRequestPost(context) {
       if (m.tag) meta.tag = m.tag;
       if (m.fail) meta.fail = true;
       if (m.err) meta.err = true;
+      if (m.run){ const run = clipRun(m.run); if (run) meta.run = run; }
       await env.DB.prepare("INSERT INTO yama_messages (id, chat_id, seq, role, content, meta_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
         .bind("m" + c.id + "-" + seq, c.id, seq, m.role, m.text, JSON.stringify(meta), now).run();
     }

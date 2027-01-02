@@ -49,6 +49,13 @@
     "(<br\\s*\\/?>)",                                                /* 14 */
     "\\\\([\\\\`*_{}\\[\\]()#+\\-.!|~>$])"                           /* 15 экранирование */
   ].join("|"), "giu");
+  function image(url, label){
+    var im = el("img", "md-image");
+    im.src = url;
+    im.alt = label || "";
+    im.loading = "lazy";
+    return im;
+  }
   function link(url, label, depth){
     var a = el("a", "md-link");
     a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
@@ -75,7 +82,11 @@
         if (/[\\^_=+*/<>]|^[a-zA-Z]$/.test(m[4])) parent.appendChild(math(m[4]));
         else { parent.appendChild(document.createTextNode("$")); last = re.lastIndex = m.index + 1; }
       }
-      else if (m[6] != null) parent.appendChild(link(m[6], m[5], depth));
+      else if (m[6] != null){
+        /* m[0] включает необязательный !; отдельный capture не нужен. */
+        if (m[0].charAt(0) === "!") parent.appendChild(image(m[6], m[5]));
+        else parent.appendChild(link(m[6], m[5], depth));
+      }
       else if (m[7] != null){
         var url = m[7].replace(/[.,;:!?'*_]+$/, "");
         last = re.lastIndex = m.index + url.length;

@@ -74,11 +74,11 @@ export async function ensureChatRow(env, chatId, namespaceId, title) {
   await ensureSchema(env);
   const row = await getChat(env, chatId);
   if (row) {
-    if (row.namespace_id && namespaceId && row.namespace_id !== namespaceId) return { chat: row, foreign: true };
-    if (!row.namespace_id && namespaceId) {
-      await env.DB.prepare("UPDATE yama_chats SET namespace_id = ? WHERE id = ?").bind(namespaceId, chatId).run();
-      row.namespace_id = namespaceId;
-    }
+    // Не даём использовать или привязывать чужой чат.
+    // Чат без namespace переносится только через явный sync push.
+    const rowNamespace = row.namespace_id || null;
+    const requestedNamespace = namespaceId || null;
+    if (rowNamespace !== requestedNamespace) return { chat: row, foreign: true };
     return { chat: row, foreign: false };
   }
   const now = Date.now();
@@ -217,7 +217,7 @@ export async function retrieveRelevant(env, chatId, query, fromSeq, toSeq, topK)
 export async function listFacts(env, namespaceId, chatId, limit) {
   // Глобальные факты аккаунта + факты этого чата, свежайшие сверху.
   const rows = (await env.DB.prepare(
-    "SELECT text FROM yama_facts WHERE (namespace_id = ? OR chat_id = ?) ORDER BY updated_at DESC LIMIT ?"
+    "SELECT text FROM yama_facts WHERE (namespace_id = ? AND chat_id IS NULL) OR chat_id = ? ORDER BY updated_at DESC LIMIT ?"
   ).bind(namespaceId || "", chatId || "", limit || 40).all()).results || [];
   return rows.map(function (r) { return r.text; });
 }
@@ -229,7 +229,7 @@ export async function addFacts(env, namespaceId, chatId, facts) {
     if (text.length < 8) continue;
     const hash = await sha256hex(text.toLowerCase());
     const exists = await env.DB.prepare(
-      "SELECT id FROM yama_facts WHERE text_hash = ? AND (namespace_id = ? OR chat_id = ?)"
+      "SELECT id FROM yama_facts WHERE text_hash = ? AND ((namespace_id = ? AND chat_id IS NULL) OR chat_id = ?)"
     ).bind(hash, namespaceId || "", chatId || "").first();
     if (exists) continue;
     const id = newId("f");

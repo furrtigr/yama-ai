@@ -1,0 +1,407 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import vm from "node:vm";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { fileURLToPath } from "node:url";
+
+import { CORS, preflight } from "../server/http.js";
+import { ensureChatRow, listFacts, addFacts } from "../server/memory.js";
+import { getProviderStatus, usageRatio, arenaAutoCap, arenaAutoCapped, ARENA_AUTO_CAP_DEFAULT } from "../server/usage.js";
+import { agentOrder } from "../server/agent.js";
+import { askDirect } from "../server/providers.js";
+import { onRequestGet, onRequestPost } from "../functions/api/sync.js";
+import { createActivityRecorder } from "../server/activity.js";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const read = (name) => fs.readFileSync(path.join(root, name), "utf8");
+const hash = (text) => createHash("sha256").update(text).digest("hex");
+
+function memoryDb(row) {
+  return {
+    prepare(sql) {
+      return {
+        run: async () => ({}),
+        bind() {
+          return {
+            first: async () => sql.startsWith("SELECT * FROM yama_chats") ? row : null,
+            all: async () => ({ results: [] }),
+          };
+        },
+      };
+    },
+  };
+}
+
+function factsDb(rows) {
+  const inScope = (row, namespace, chat) =>
+    (row.namespace_id === namespace && row.chat_id === null) || row.chat_id === chat;
+  return {
+    prepare(sql) {
+      return {
+        run: async () => ({}),
+        bind(...args) {
+          return {
+            first: async () => {
+              if (!sql.startsWith("SELECT id FROM yama_facts")) return null;
+              const [textHash, namespace, chat] = args;
+              return rows.find((row) => row.text_hash === textHash && inScope(row, namespace, chat)) || null;
+            },
+            all: async () => {
+              if (!sql.startsWith("SELECT text FROM yama_facts")) return { results: [] };
+              const [namespace, chat] = args;
+              return { results: rows.filter((row) => inScope(row, namespace, chat)).map((row) => ({ text: row.text })) };
+            },
+            run: async () => {
+              if (sql.startsWith("INSERT INTO yama_facts")) {
+                const [id, namespace, chat, text, textHash, createdAt, updatedAt] = args;
+                rows.push({ id, namespace_id: namespace, chat_id: chat, text, text_hash: textHash, created_at: createdAt, updated_at: updatedAt });
+              }
+              return {};
+            },
+          };
+        },
+      };
+    },
+  };
+}
+
+function usageDb(minuteCount, monthCount = 0) {
+  return {
+    prepare() {
+      return {
+        run: async () => ({}),
+        bind() {
+          return { first: async () => ({ minute_count: minuteCount, day_count: 0, rolling_day_count: 0, month_count: monthCount }) };
+        },
+      };
+    },
+  };
+}
+
+class FakeNode {
+  constructor(tag, text = "") {
+    this.tagName = tag;
+    this.children = [];
+    this.textContent = text;
+    this.style = {};
+    this.className = "";
+  }
+  appendChild(node) { this.children.push(node); return node; }
+  set href(value) { this._href = value; }
+  get href() { return this._href; }
+}
+
+function markdownDocument() {
+  const document = {
+    createElement: (tag) => new FakeNode(tag),
+    createTextNode: (text) => new FakeNode("#text", String(text)),
+  };
+  const context = { window: {}, document, navigator: {}, URL, console, setTimeout, clearTimeout };
+  vm.createContext(context);
+  vm.runInContext(read("js/markdown.js"), context);
+  return context.window.YamaMarkdown;
+}
+
+function flatten(node, result = []) {
+  result.push(node);
+  for (const child of node.children || []) flatten(child, result);
+  return result;
+}
+
+function syncDb() {
+  const state = {
+    chat: null,
+    messages: [],
+    tokenNamespace: "nsA",
+  };
+  const db = {
+    state,
+    prepare(sql) {
+      return {
+        run: async () => ({}),
+        bind(...args) {
+          return {
+            first: async () => {
+              if (sql.startsWith("SELECT namespace_id FROM yama_sync_tokens")) return { namespace_id: state.tokenNamespace };
+              if (sql.startsWith("SELECT namespace_id FROM yama_chats")) return state.chat ? { namespace_id: state.chat.namespace_id } : null;
+              if (sql.startsWith("SELECT data_json FROM yama_profiles")) return null;
+              return null;
+            },
+            all: async () => {
+              if (sql.startsWith("SELECT id, title, archived, updated_at FROM yama_chats")) {
+                return { results: state.chat ? [state.chat] : [] };
+              }
+              if (sql.startsWith("SELECT role, content, meta_json FROM yama_messages")) return { results: state.messages };
+              return { results: [] };
+            },
+            run: async () => {
+              if (sql.startsWith("INSERT INTO yama_chats")) {
+                const [id, namespace, title, archived, createdAt, updatedAt] = args;
+                state.chat = { id, namespace_id: namespace, title, archived, created_at: createdAt, updated_at: updatedAt };
+              }
+              if (sql.startsWith("DELETE FROM yama_messages")) state.messages = [];
+              if (sql.startsWith("INSERT INTO yama_messages")) {
+                const [id, chatId, seq, role, content, metaJson, createdAt] = args;
+                state.messages.push({ id, chat_id: chatId, seq, role, content, meta_json: metaJson, created_at: createdAt });
+              }
+              return {};
+            },
+          };
+        },
+      };
+    },
+  };
+  return db;
+}
+
+function syncContext(db, body) {
+  const token = "audit-sync-token-1234567890-abcdef";
+  return {
+    env: { DB: db },
+    request: {
+      headers: { get: (name) => name.toLowerCase() === "x-yama-sync" ? token : null },
+      json: async () => body,
+      url: "https://yama-ai.pages.dev/api/sync/push",
+    },
+  };
+}
+
+test("CORS allows the sync header", async () => {
+  assert.match(CORS["Access-Control-Allow-Headers"], /X-Yama-Sync/i);
+  const response = preflight();
+  assert.equal(response.status, 204);
+  assert.match(response.headers.get("access-control-allow-headers"), /X-Yama-Sync/i);
+  assert.match(response.headers.get("access-control-allow-headers"), /Content-Type/i);
+  assert.equal(response.headers.get("access-control-allow-origin"), "*");
+  assert.match(response.headers.get("access-control-allow-methods"), /POST/);
+});
+
+test("deploy stamp changes only CACHE and the HTML marker", () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), "yama-deploy-test-"));
+  fs.copyFileSync(path.join(root, "sw.js"), path.join(temp, "sw.js"));
+  fs.copyFileSync(path.join(root, "index.html"), path.join(temp, "index.html"));
+  const workflow = read(".github/workflows/deploy.yml");
+  const match = workflow.match(/      - name: Stamp[\s\S]*?run: \|\n([\s\S]*?)\n      - name: Deploy/);
+  assert.ok(match, "stamp step not found");
+  const script = match[1].replaceAll("${{ github.sha }}", "abc123def456789");
+  execFileSync("bash", ["-euo", "pipefail", "-c", script], { cwd: temp, stdio: "pipe" });
+  const sw = fs.readFileSync(path.join(temp, "sw.js"), "utf8");
+  const html = fs.readFileSync(path.join(temp, "index.html"), "utf8");
+  assert.match(sw, /const CACHE_PREFIX = "yama-pwa-";/);
+  assert.match(sw, /const CACHE = "yama-pwa-abc123def456";/);
+  assert.doesNotMatch(sw, /const CACHE_PREFIX = "yama-pwa-abc123def456"/);
+  assert.match(html, /var YAMA_BUILD_SW = "yama-pwa-abc123def456"/);
+  fs.rmSync(temp, { recursive: true, force: true });
+});
+
+test("service worker deletes old Yama caches but keeps the current and other apps", async () => {
+  const listeners = {};
+  const deleted = [];
+  const context = {
+    self: {
+      location: { origin: "https://yama-ai.pages.dev" },
+      addEventListener: (name, fn) => { listeners[name] = fn; },
+      skipWaiting: async () => {},
+      clients: { claim: async () => {} },
+    },
+    caches: {
+      keys: async () => ["yama-pwa-v130", "yama-pwa-v131", "another-app-cache"],
+      delete: async (key) => { deleted.push(key); return true; },
+      open: async () => ({}),
+    },
+    URL, Request, fetch: async () => new Response(""), console,
+  };
+  vm.createContext(context);
+  vm.runInContext(read("sw.js"), context);
+  assert.equal(typeof listeners.activate, "function");
+  let pending;
+  listeners.activate({ waitUntil: (promise) => { pending = promise; } });
+  await pending;
+  assert.ok(deleted.includes("yama-pwa-v130"));
+  assert.ok(!deleted.includes("yama-pwa-v131"));
+  assert.ok(!deleted.includes("another-app-cache"));
+});
+
+test("PWA shell has a mobile viewport, manifest and existing local assets", () => {
+  const html = read("index.html");
+  assert.match(html, /name="viewport"[^>]*width=device-width/i);
+  const manifest = JSON.parse(read("manifest.webmanifest"));
+  assert.ok(manifest.name && manifest.icons.length >= 2);
+  for (const icon of manifest.icons) assert.ok(fs.existsSync(path.join(root, icon.src)));
+  const sw = read("sw.js");
+  const assets = sw.match(/const ASSETS = \[([\s\S]*?)\];/)[1]
+    .split("\n").map((line) => line.match(/"(\.\/[^"]*)"/)?.[1]).filter(Boolean);
+  assert.ok(assets.length >= 10);
+  for (const asset of assets) {
+    const clean = asset.split("?")[0];
+    assert.ok(fs.existsSync(path.join(root, clean)), `missing PWA asset: ${asset}`);
+  }
+});
+
+test("code skill guide is initialized before the deterministic guard", () => {
+  const source = read("functions/api/chat.js");
+  const assignment = source.indexOf("codeSkill = codeGuide");
+  const guard = source.indexOf("if (codeSkill && !hasImages)");
+  assert.ok(assignment >= 0 && guard >= 0 && assignment < guard);
+  assert.equal(source.indexOf("codeSkill = codeGuide", assignment + 1), -1);
+});
+
+test("chat namespace is enforced without silent legacy claiming", async () => {
+  const namespaced = { id: "chat", namespace_id: "nsA" };
+  const db = memoryDb(namespaced);
+  assert.equal((await ensureChatRow({ DB: db }, "chat", null, "")).foreign, true);
+  assert.equal((await ensureChatRow({ DB: db }, "chat", "nsB", "")).foreign, true);
+  assert.equal((await ensureChatRow({ DB: db }, "chat", "nsA", "")).foreign, false);
+
+  const legacy = { id: "chat", namespace_id: null };
+  const legacyDb = memoryDb(legacy);
+  assert.equal((await ensureChatRow({ DB: legacyDb }, "chat", null, "")).foreign, false);
+  assert.equal((await ensureChatRow({ DB: legacyDb }, "chat", "nsA", "")).foreign, true);
+});
+
+test("facts are limited to global facts and the current chat", async () => {
+  const rows = [
+    { id: "global", namespace_id: "nsA", chat_id: null, text: "Глобальный факт", text_hash: "global" },
+    { id: "one", namespace_id: "nsA", chat_id: "chat1", text: "Факт первого чата", text_hash: "one" },
+    { id: "two", namespace_id: "nsA", chat_id: "chat2", text: "Факт второго чата", text_hash: "two" },
+  ];
+  const db = factsDb(rows);
+  const env = { DB: db };
+  const current = await listFacts(env, "nsA", "chat1", 40);
+  assert.ok(current.includes("Глобальный факт"));
+  assert.ok(current.includes("Факт первого чата"));
+  assert.ok(!current.includes("Факт второго чата"));
+
+  rows.length = 0;
+  const fact = "Пользователь любит чай";
+  assert.equal(await addFacts(env, "nsA", "chat1", [fact]), 1);
+  assert.equal(await addFacts(env, "nsA", "chat2", [fact]), 1);
+  assert.equal(await addFacts(env, "nsA", "chat1", [fact]), 0);
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].text_hash, hash(fact.toLowerCase()));
+});
+
+test("provider availability and Arena account-wide ratio are consistent", async () => {
+  const status = await getProviderStatus({ GITHUB_MODELS_KEYS: "configured", MISTRAL_API_KEYS: "configured" });
+  assert.equal(status.providers.github.available, true);
+  assert.equal(status.providers.mistral.available, true);
+  const ratio = await usageRatio({ DB: usageDb(4800) }, "arena", 4);
+  assert.equal(ratio, 1);
+});
+
+test("Arena auto cap gates the automatic route but not the default accounting", async () => {
+  assert.equal(arenaAutoCap({}), ARENA_AUTO_CAP_DEFAULT);
+  assert.equal(arenaAutoCap({ ARENA_AUTO_CAP_MONTH: "10" }), 10);
+  assert.equal(arenaAutoCap({ ARENA_AUTO_CAP_MONTH: "0" }), ARENA_AUTO_CAP_DEFAULT);
+  assert.equal(arenaAutoCap({ ARENA_AUTO_CAP_MONTH: "junk" }), ARENA_AUTO_CAP_DEFAULT);
+
+  const below = { DB: usageDb(0, 5), ARENA_AUTO_CAP_MONTH: "10" };
+  assert.equal(await arenaAutoCapped(below), false);
+  assert.equal(await usageRatio(below, "arena", 1), 0);
+  const openOrder = await agentOrder(below, 2, { hasImages: false }, {});
+  assert.ok(openOrder.includes("arena"));
+
+  const atCap = { DB: usageDb(0, 10), ARENA_AUTO_CAP_MONTH: "10" };
+  assert.equal(await arenaAutoCapped(atCap), true);
+  assert.equal(await usageRatio(atCap, "arena", 1), 1);
+  const cappedOrder = await agentOrder(atCap, 2, { hasImages: false }, {});
+  assert.ok(!cappedOrder.includes("arena"));
+  const cappedHardOrder = await agentOrder(atCap, 3, { hasImages: false }, {});
+  assert.ok(!cappedHardOrder.includes("arena"));
+
+  const status = await getProviderStatus({ DB: usageDb(0, 10), ARENA_API_KEYS: "configured", ARENA_AUTO_CAP_MONTH: "10" });
+  assert.equal(status.providers.arena.autoCapMonth, 10);
+  assert.equal(status.providers.arena.autoUsedMonth, 10);
+  assert.equal(status.providers.arena.autoCapReached, true);
+});
+
+test("single-connection cooldown is honored and Gemini thoughts are filtered", async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    let calls = 0;
+    globalThis.fetch = async () => { calls++; return new Response("{}", { status: 429 }); };
+    const env = { GROQ_API_KEYS: "cooldown-test-key-1234" };
+    const task = { system: "", messages: [{ role: "user", content: "test" }], temperature: 0, hasImages: false };
+    await askDirect(env, null, [], "groq", "model", task);
+    await askDirect(env, null, [], "groq", "model", task);
+    assert.equal(calls, 1);
+
+    globalThis.fetch = async () => new Response(JSON.stringify({
+      candidates: [{ content: { parts: [
+        { text: "PRIVATE_REASONING", thought: true },
+        { text: "VISIBLE_ANSWER", thought: false },
+      ] } }],
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+    const result = await askDirect({ GOOGLE_API_KEYS: "gemini-test-key-5678" }, null, [], "google", "gemini-test", task);
+    assert.equal(result.reply, "VISIBLE_ANSWER");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("Markdown renders image syntax as img and ordinary links as a", () => {
+  const markdown = markdownDocument();
+  const imageRoot = markdown.render("![диаграмма](https://example.com/a.png)", {});
+  const imageNodes = flatten(imageRoot).filter((node) => node.tagName === "img");
+  assert.equal(imageNodes.length, 1);
+  assert.equal(imageNodes[0].src, "https://example.com/a.png");
+  assert.equal(imageNodes[0].alt, "диаграмма");
+  assert.equal(flatten(imageRoot).some((node) => node.tagName === "a"), false);
+
+  const linkRoot = markdown.render("[сайт](https://example.com)", {});
+  assert.equal(flatten(linkRoot).filter((node) => node.tagName === "a").length, 1);
+  assert.equal(flatten(linkRoot).some((node) => node.tagName === "img"), false);
+});
+
+test("activity recorder keeps stages, reasoning and completed tool details", () => {
+  const emitted = [];
+  const recorder = createActivityRecorder((event) => { emitted.push(event); return true; });
+  recorder.record({ type: "stage", stage: "searching" });
+  recorder.record({ type: "activity", id: "tool:1", kind: "tool", status: "running", label: "Running" });
+  recorder.record({ type: "reasoning", text: "private reasoning" });
+  recorder.record({ type: "activity", id: "tool:1", kind: "tool", status: "done", label: "Done", output: "result", command: "test" });
+  recorder.record({ type: "activity", id: "plan", kind: "plan", items: [{ label: "Step", state: "done" }] });
+  const run = recorder.run();
+  assert.equal(run.reasoning, "private reasoning");
+  assert.deepEqual(run.stages, ["searching"]);
+  assert.equal(run.rows.length, 1);
+  assert.equal(run.rows[0].label, "Done");
+  assert.equal(run.rows[0].output, "result");
+  assert.equal(run.plan[0].state, "done");
+  assert.equal(emitted.length, 5);
+});
+
+test("sync preserves activity and message flags through a round trip", async () => {
+  const db = syncDb();
+  const run = {
+    thoughtMs: 125,
+    reasoning: "reason",
+    stages: ["searching"],
+    rows: [{ kind: "search", label: "Поиск", output: "result", sources: [{ title: "Source", url: "https://example.com" }] }],
+    plan: [{ label: "Step", state: "done" }],
+  };
+  const body = { chats: [{ id: "chat1", title: "Chat", ts: 1, messages: [
+    { role: "user", text: "hello", fail: true, err: true, attach: [{ kind: "file", name: "a.txt" }], run },
+  ] }] };
+  const posted = await onRequestPost(syncContext(db, body));
+  assert.equal(posted.status, 200);
+  assert.equal(db.state.messages.length, 1);
+  const meta = JSON.parse(db.state.messages[0].meta_json);
+  assert.equal(meta.fail, true);
+  assert.equal(meta.err, true);
+  assert.equal(meta.run.rows[0].label, "Поиск");
+
+  const fetched = await onRequestGet(syncContext(db, {}));
+  assert.equal(fetched.status, 200);
+  const data = await fetched.json();
+  const message = data.chats[0].messages[0];
+  assert.equal(message.fail, true);
+  assert.equal(message.err, true);
+  assert.equal(message.run.reasoning, "reason");
+  assert.equal(message.run.rows[0].output, "result");
+  assert.equal(message.attach[0].name, "a.txt");
+});

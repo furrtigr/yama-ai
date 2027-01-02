@@ -1,7 +1,7 @@
 // Маршрут запроса: сложность → порядок моделей → собственные ключи → ключи владельца.
 import { askDirect, askDirectStream, pool, KEY_ENV } from "./providers.js";
 import { vaultChat, vaultCounts } from "./vault.js";
-import { recordUsage, usageRatio } from "./usage.js";
+import { recordUsage, usageRatio, arenaAutoCapped } from "./usage.js";
 
 const HARD_WORDS = ["напиши код", "программу", "скрипт", "алгоритм", "спроектируй", "проанализируй", "сравни", "пошагово", "докажи", "реши задачу", "отлад", "разбери", "составь план", "эссе", "подробно", "развернуто", "развёрнуто",
   "write code", "write a program", "algorithm", "design", "analyze", "analyse", "compare", "step by step", "prove", "debug", "implement", "refactor", "in detail"];
@@ -21,11 +21,16 @@ const MODELS = {
   sambanova: "gpt-oss-120b", ovh: "gpt-oss-120b",
 };
 
-async function agentOrder(env, tier, task, counts) {
+export async function agentOrder(env, tier, task, counts) {
   let order;
   if (task.hasImages) order = ["google", "openrouter"];
   else if (tier === 3) order = ["google", "groq", "openrouter", "pollinations", "arena", "github", "sambanova", "cfai", "mistral", "ovh"];
   else order = ["groq", "google", "cfai", "pollinations", "openrouter", "sambanova", "github", "mistral", "arena", "ovh"];
+  // Кап авто-Aren'ы исчерпан — провайдер полностью вне автоматической цепочки (не просто в конец).
+  // Явный выбор модели Arena пользователем идёт через runModel/runModelStream и кап не затрагивает.
+  if (order.indexOf("arena") >= 0 && await arenaAutoCapped(env)) {
+    order = order.filter(function (id) { return id !== "arena"; });
+  }
   const ratios = {};
   await Promise.all(order.map(async function (id) {
     ratios[id] = await usageRatio(env, id, pool(env, KEY_ENV[id] || "").length + (counts[id] || 0));

@@ -12,6 +12,7 @@
 .md blockquote{margin:0 0 .85em;padding:.1em 0 .1em .9em;border-left:3px solid rgba(var(--wh),.22);color:var(--muted)}
 .md hr{border:0;border-top:1px solid rgba(var(--wh),.14);margin:1.1em 0}
 .md-link{color:inherit;text-decoration:underline;text-decoration-color:var(--muted);text-underline-offset:3px}
+.md-image{display:block;max-width:100%;height:auto;border-radius:12px;margin:.25em 0}
 .md-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.86em;padding:.14em .38em;border-radius:6px;background:rgba(var(--wh),.1)}
 .md-pre{margin:0 0 .95em;border:1px solid rgba(var(--wh),.13);border-radius:14px;overflow:hidden;background:rgba(var(--wh),.045)}
 .md-pre-head{display:flex;align-items:center;justify-content:space-between;padding:0 4px 0 14px;border-bottom:1px solid rgba(var(--wh),.1);font-size:12.5px;color:var(--muted)}

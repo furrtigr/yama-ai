@@ -243,7 +243,7 @@ async function geminiChat(key, model, system, messages, temperature, effort) {
     const parts = cand && cand.content && cand.content.parts;
     let reply = "";
     if (parts && parts.length) {
-      reply = parts.map(function (p) { return p.text || ""; }).join("").trim();
+      reply = parts.filter(function (p) { return p && !p.thought && typeof p.text === "string"; }).map(function (p) { return p.text; }).join("").trim();
     }
     return { ok: !!reply, status: r.status, reply: reply };
   } catch (e) {
@@ -303,7 +303,7 @@ async function tryPool(env, waitUntil, tried, provideName, keys, attempt) {
   for (let i = 0; i < keys.length; i++) {
     const key = keys[i];
     const ck = provideName + ":" + String(key).slice(-4);
-    if (keys.length > 1 && (keyCooldown.get(ck) || 0) > Date.now()) {
+    if ((keyCooldown.get(ck) || 0) > Date.now()) {
       tried.push(provideName + ":cooldown");
       continue;
     }

@@ -10,6 +10,7 @@ import { taskTier, runAgent, runModel, runAgentStream, runModelStream, askFast }
 import { planSearch, planTools, freshSteps, research, linkSources } from "../../server/search.js";
 import { runTool, TOOL_FEED } from "../../server/tools.js";
 import { codeGuide, codeSkillsFor } from "../../server/code-skills.js";
+import { createActivityRecorder } from "../../server/activity.js";
 import {
   validChatId, namespaceFromToken, ensureChatRow, countMessages, seedMessages,
   assembleContext, persistExchange, schedulePostProcessing,
@@ -52,11 +53,12 @@ function cleanHistoryFull(raw) {
 async function persistResult(prep, result) {
   if (!prep.persistInfo || !prep.env || !prep.env.DB || !result) return;
   try {
+    const run = prep.recorder ? prep.recorder.run() : null;
     await persistExchange(prep.env, {
       chatId: prep.persistInfo.chatId,
       userContent: prep.latest.content,
       assistantReply: result.reply,
-      meta: { provider: result.provider || "", model: result.model || "", effort: prep.effort || "" },
+      meta: { provider: result.provider || "", model: result.model || "", effort: prep.effort || "", ...(run ? { run: run } : {}) },
     });
     schedulePostProcessing(prep.env, prep.waitUntil, {
       chatId: prep.persistInfo.chatId,
@@ -71,7 +73,8 @@ async function persistResult(prep, result) {
 // emit(obj) — необязательный репортёр этапов для SSE-стрима.
 // Возвращает { error, status } или { task, modelRef, effort, tier, found, ms, t0, env, waitUntil, messages, question }.
 async function prepareChat(context, req, emit) {
-  const say = typeof emit === "function" ? emit : function () { return true; };
+  const recorder = createActivityRecorder(emit);
+  const say = recorder.record;
   const messages = cleanMessages(req && req.messages);
   if (!messages.length || messages[messages.length - 1].role !== "user") return { error: "no messages", status: 400 };
   if (messages.some(function (m) { return m.images.some(function (u) { return u.length > VAULT_IMAGE_LIMIT; }); })) return { error: "image too large", status: 413 };
@@ -259,6 +262,7 @@ async function prepareChat(context, req, emit) {
   }
 
   // Детерминированные кодовые умения: проверка JSON / regex / запуск кода без лишнего раунда планировщика.
+  codeSkill = codeGuide(plannedCodeSkills.length ? plannedCodeSkills : (codeFallback ? codeFallback.names : []));
   if (codeSkill && !hasImages) {
     const pick = codeSkill.names.find(function (n) { return n === "json_validator" || n === "regex_builder" || n === "js_runner" || n === "python_runner"; });
     if (pick && found.context.indexOf("[Умение " + pick + "]") < 0) {
@@ -293,7 +297,6 @@ async function prepareChat(context, req, emit) {
     }
   }
 
-  codeSkill = codeGuide(plannedCodeSkills.length ? plannedCodeSkills : (codeFallback ? codeFallback.names : []));
   if (codeSkill && codeSkill.names.length) {
     const isRuC = /[а-яё]/i.test(question);
     say({ type: "activity", id: "code-skills", kind: "analyze", status: "done",
@@ -332,6 +335,7 @@ async function prepareChat(context, req, emit) {
     task: task, modelRef: modelRef, effort: effort, tier: tier, found: found, ms: ms, t0: t0,
     env: env, waitUntil: waitUntil, messages: effectiveMessages, question: question, latest: latest,
     persistInfo: persistInfo, memoryKnown: memoryKnown, seeded: seeded, attachNames: attachNames, deep: deep,
+    recorder: recorder,
   };
 }
 
@@ -365,7 +369,7 @@ export async function onRequestPost(context) {
         emit({ type: "stage", stage: "understood" });
         const prep = await prepareChat(context, req, emit);
         if (prep.error) { emit({ type: "error", error: prep.error }); return; }
-        if (prep.attachNames && prep.attachNames.length) emit({ type: "activity", id: "explored", kind: "explored", status: "done", items: prep.attachNames });
+        if (prep.attachNames && prep.attachNames.length) prep.recorder.record({ type: "activity", id: "explored", kind: "explored", status: "done", items: prep.attachNames });
         if (prep.deep && prep.found && prep.found.context) {
           // Self-reflection: дешёвая быстрая модель ищет противоречия и пробелы
           // в собранных данных до написания ответа — качество растёт без роста окна.
@@ -374,11 +378,11 @@ export async function onRequestPost(context) {
             "Вопрос: " + String(prep.question || "").slice(0, 500) + "\n\nДанные:\n" + String(prep.found.context).slice(0, 4000));
           if (critic) prep.task.system = (prep.task.system + "\n\nЗамечания критика по данным (учти их в ответе, не цитируй дословно): " + critic).slice(0, prep.task.system.length + 1600);
         }
-        emit({ type: "stage", stage: "generating" });
+        prep.recorder.record({ type: "stage", stage: "generating" });
         const tried = [];
         const result = prep.modelRef
-          ? await runModelStream(prep.env, prep.waitUntil, tried, prep.modelRef, prep.task, emit)
-          : await runAgentStream(prep.env, prep.waitUntil, tried, prep.tier, prep.task, emit);
+          ? await runModelStream(prep.env, prep.waitUntil, tried, prep.modelRef, prep.task, prep.recorder.record)
+          : await runAgentStream(prep.env, prep.waitUntil, tried, prep.tier, prep.task, prep.recorder.record);
         if (!result) { emit({ type: "error", error: prep.modelRef ? "model unavailable" : "all providers failed", tried: tried.slice(0, 20) }); return; }
         await persistResult(prep, result);
         const usage = usageEstimate(prep, result);
