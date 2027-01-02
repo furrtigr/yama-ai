@@ -83,6 +83,14 @@ export const PROVIDER_DEFAULTS = {
     dayMode: "rolling",
     source: "public",
     note: "Keyless emergency pool: 2 requests/min per IP per model, hosted in Europe; no day cap published"
+  },
+  bytez: {
+    name: "Bytez",
+    rpm: 10,
+    rpd: null,
+    dayMode: "rolling",
+    source: "public",
+    note: "Free plan: $1 in credits refreshing every 4 weeks, open models up to 7B only, one request at a time; usage billed per second of inference"
   }
 };
 
@@ -130,7 +138,7 @@ function pool(env, name) {
 const POOL_ENV = {
   groq: "GROQ_API_KEYS", google: "GOOGLE_API_KEYS", openrouter: "OPENROUTER_API_KEYS",
   pollinations: "POLLINATIONS_API_KEYS", arena: "ARENA_API_KEYS", github: "GITHUB_MODELS_KEYS",
-  mistral: "MISTRAL_API_KEYS", sambanova: "SAMBANOVA_API_KEYS"
+  mistral: "MISTRAL_API_KEYS", sambanova: "SAMBANOVA_API_KEYS", bytez: "BYTEZ_API_KEYS"
 };
 
 function keyFor(env, provider) {

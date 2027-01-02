@@ -1986,7 +1986,7 @@
     button:active{scale:.96}
     @media (prefers-reduced-motion:reduce){details::details-content,button{transition:none}}
 </style>
-<link rel="stylesheet" href="css/markdown.css?v=142">
+<link rel="stylesheet" href="css/markdown.css?v=143">
 </head>
 <body>
 <div class="app" id="app">
@@ -2545,7 +2545,7 @@
         <div class="sheet-sec">Добавить свой ключ · Add your key</div>
         <p class="sheet-hint">Ключ попадёт в общий пул: им будут пользоваться все, а общий лимит вырастет. Убрать можно, введя тот же ключ. Your key is shared with all users.</p>
         <div style="display:flex;flex-direction:column;gap:8px;padding:0 0 12px">
-          <select id="ownProv" style="font:inherit;color:inherit;background:transparent;border:1px solid rgba(128,128,128,.35);border-radius:12px;padding:10px"><option value="groq">Groq</option><option value="google">Google AI Studio</option><option value="openrouter">OpenRouter</option><option value="github">GitHub Models</option><option value="mistral">Mistral</option><option value="sambanova">SambaNova</option><option value="arena">Arena</option></select>
+          <select id="ownProv" style="font:inherit;color:inherit;background:transparent;border:1px solid rgba(128,128,128,.35);border-radius:12px;padding:10px"><option value="groq">Groq</option><option value="google">Google AI Studio</option><option value="openrouter">OpenRouter</option><option value="github">GitHub Models</option><option value="mistral">Mistral</option><option value="sambanova">SambaNova</option><option value="arena">Arena</option><option value="bytez">Bytez</option></select>
           <input id="ownKey" type="password" autocomplete="off" placeholder="API key" style="font:inherit;color:inherit;background:transparent;border:1px solid rgba(128,128,128,.35);border-radius:12px;padding:10px">
           <button type="button" class="drawer-ver" id="ownAdd">Добавить · Add</button>
           <button type="button" class="drawer-ver" id="ownDel">Убрать · Remove</button>
@@ -2752,8 +2752,8 @@
   <button type="button" id="undoBtn" data-i18n="undo.btn">Отменить</button>
 </div>
 
-<script src="js/api.js?v=142"></script>
-<script src="js/markdown.js?v=142"></script>
+<script src="js/api.js?v=143"></script>
+<script src="js/markdown.js?v=143"></script>
 <script>
 (function(){
   "use strict";
@@ -3901,7 +3901,18 @@
       { name: "Mistral Small 3.1 (CF)", ref: "cfai:@cf/mistralai/mistral-small-3.1", prov: "cfai", ico: "mistralai", caps: ["files", "web"] },
       { name: "Llama 4 Scout (CF)", ref: "cfai:@cf/meta/llama-4-scout-17b-16e-instruct", prov: "cfai", ico: "meta", caps: ["files", "web"] },
       { name: "GPT-OSS 120B (CF)", ref: "cfai:@cf/openai/gpt-oss-120b", prov: "cfai", ico: "openai", caps: ["files", "web"] },
-      { name: "allam-2-7b", ref: "groq:allam-2-7b", prov: "groq", ico: "groq", caps: ["files", "web"] }
+      { name: "allam-2-7b", ref: "groq:allam-2-7b", prov: "groq", ico: "groq", caps: ["files", "web"] },
+      { name: "Qwen3-4B (Bytez)", ref: "bytez:Qwen/Qwen3-4B", prov: "bytez", ico: "qwen", caps: ["files", "web"] },
+      { name: "Qwen2.5-7B-Instruct (Bytez)", ref: "bytez:Qwen/Qwen2.5-7B-Instruct", prov: "bytez", ico: "qwen", caps: ["files", "web"] },
+      { name: "Qwen2.5-Coder-7B-Instruct (Bytez)", ref: "bytez:Qwen/Qwen2.5-Coder-7B-Instruct", prov: "bytez", ico: "qwen", caps: ["files", "web"] },
+      { name: "Qwen2.5-3B-Instruct (Bytez)", ref: "bytez:Qwen/Qwen2.5-3B-Instruct", prov: "bytez", ico: "qwen", caps: ["files", "web"] },
+      { name: "Qwen2.5-1.5B-Instruct (Bytez)", ref: "bytez:Qwen/Qwen2.5-1.5B-Instruct", prov: "bytez", ico: "qwen", caps: ["files", "web"] },
+      { name: "Llama-3.2-3B-Instruct (Bytez)", ref: "bytez:meta-llama/Llama-3.2-3B-Instruct", prov: "bytez", ico: "meta", caps: ["files", "web"] },
+      { name: "Llama-3.2-1B-Instruct (Bytez)", ref: "bytez:meta-llama/Llama-3.2-1B-Instruct", prov: "bytez", ico: "meta", caps: ["files", "web"] },
+      { name: "Phi-4-mini-instruct (Bytez)", ref: "bytez:microsoft/Phi-4-mini-instruct", prov: "bytez", ico: "microsoft", caps: ["files", "web"] },
+      { name: "gemma-3-4b-it (Bytez)", ref: "bytez:google/gemma-3-4b-it", prov: "bytez", ico: "google", caps: ["files", "web"] },
+      { name: "Mistral-7B-Instruct-v0.3 (Bytez)", ref: "bytez:mistralai/Mistral-7B-Instruct-v0.3", prov: "bytez", ico: "mistralai", caps: ["files", "web"] },
+      { name: "DeepSeek-R1-Distill-Qwen-7B (Bytez)", ref: "bytez:deepseek-ai/DeepSeek-R1-Distill-Qwen-7B", prov: "bytez", ico: "deepseek", caps: ["files", "web"] }
     ],
     code: [
       { name: "claude-sonnet-5-6", ref: "arena:claude-sonnet-5-6", prov: "anthropic", ico: "anthropic", caps: ["vision", "files", "web"] },
@@ -3921,7 +3932,8 @@
       { name: "muse-spark-1.3", ref: "arena:muse-spark-1.3", prov: "meta", ico: "meta", caps: ["vision", "files", "web"] },
       { name: "gpt-6-sol", ref: "arena:gpt-6-sol", prov: "openai", ico: "openai", caps: ["vision", "files", "web"] },
       { name: "glm-5.3:free", ref: "openrouter:z-ai/glm-5.3:free", prov: "zhipu", ico: "zhipu", caps: ["files", "web"] },
-      { name: "gpt-oss-20b", ref: "groq:openai/gpt-oss-20b", prov: "groq", ico: "openai", caps: ["files", "web"] }
+      { name: "gpt-oss-20b", ref: "groq:openai/gpt-oss-20b", prov: "groq", ico: "openai", caps: ["files", "web"] },
+      { name: "Qwen2.5-Coder-7B-Instruct (Bytez)", ref: "bytez:Qwen/Qwen2.5-Coder-7B-Instruct", prov: "bytez", ico: "qwen", caps: ["files", "web"] }
     ],
     image: [
       { name: "FLUX.1 Schnell (Workers AI)", ref: "cfai:@cf/black-forest-labs/flux-1-schnell", prov: "cfai", ico: "cloudflare", caps: ["image"] }
@@ -4098,7 +4110,7 @@
     if (!key || key.length < 3) key = normalizeModelDupKey(cleanModelName(m && m.name));
     return key;
   }
-  var MODEL_ROUTE_NAMES = { arena: "Arena", google: "Google", groq: "Groq", openrouter: "OpenRouter", pollinations: "Pollinations", cfai: "Workers AI" };
+  var MODEL_ROUTE_NAMES = { arena: "Arena", google: "Google", groq: "Groq", openrouter: "OpenRouter", pollinations: "Pollinations", cfai: "Workers AI", bytez: "Bytez" };
   function modelRouteName(m){
     var route = modelRouteProvider(m);
     return MODEL_ROUTE_NAMES[route] || route || "";
@@ -4615,7 +4627,7 @@
   function saveCachedLimits(data) {
     try { localStorage.setItem(LIMITS_CACHE_KEY, JSON.stringify({ at: Date.now(), data: data })); } catch (e) {}
   }
-  var LIMIT_PROVIDERS = ["groq", "google", "openrouter", "pollinations", "sambanova", "github", "mistral", "ovh", "cfai"];
+  var LIMIT_PROVIDERS = ["groq", "google", "openrouter", "pollinations", "sambanova", "github", "mistral", "ovh", "cfai", "bytez"];
 
   function escapeLimitHtml(value) {
     return String(value == null ? "" : value).replace(/[&<>"']/g, function (c) {
@@ -7394,9 +7406,13 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.9.34 Beta";
+  var YAMA_VERSION = "v1.9.35 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.9.35 Beta", date: "02.01.2027",
+    ru: {"new": ["Новый бесплатный провайдер Bytez: 11 открытых моделей до 7B (Qwen3-4B, Qwen2.5 7B/3B/1.5B и Coder-7B, Llama 3.2 3B/1B, Phi-4 mini, Gemma 3 4B, Mistral-7B, DeepSeek-R1-Distill-7B) — в пикере моделей и в конце автоматической цепочки Агента; на бесплатном плане $1 кредитов, обновляются каждые 4 недели"], "changed": [], "fix": []},
+    en: {"new": ["New free provider Bytez: 11 open models up to 7B (Qwen3-4B, Qwen2.5 7B/3B/1.5B and Coder-7B, Llama 3.2 3B/1B, Phi-4 mini, Gemma 3 4B, Mistral-7B, DeepSeek-R1-Distill-7B) in the model picker and at the end of the Agent's automatic chain; $1 of free credits on the free plan, refreshed every 4 weeks"], "changed": [], "fix": []}
+  }, {
     version: "v1.9.34 Beta", date: "02.01.2027",
     ru: {"new": [], "changed": ["Freedom усилена до максимума: Агент всегда говорит максимально прямо и полно, без самоцензуры в пределах закона — без морализаторства, нравоучений и эвфемизмов; отвечает на деликатные темы без отказов ради формы и в регистре пользователя, включая грубый и прямой тон", "Любые символы в ответе разрешены: Markdown, заголовки, списки, таблицы, код, эмодзи и любые unicode-символы, ASCII-графика и специальные знаки — без ограничений на набор символов; настройки оформления больше ничего не запрещают"], "fix": [], "removed": []},
     en: {"new": [], "changed": ["Freedom strengthened to the maximum: the Agent always speaks as directly and fully as possible, without self-censorship within the law — no moralizing, lectures or euphemisms; answers delicate topics without refusals-for-form and in the user's register, including blunt wording", "Any symbols in replies are allowed: Markdown, headings, lists, tables, code, emoji and any unicode symbols, ASCII graphics and special signs — without restrictions on the symbol set; styling settings no longer ban anything"], "fix": [], "removed": []}
@@ -9298,8 +9314,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v142";
-  var YAMA_BUILD_NUM = 142; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v143";
+  var YAMA_BUILD_NUM = 143; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
