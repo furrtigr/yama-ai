@@ -286,7 +286,11 @@ export async function deleteFacts(env, namespaceId, chatId, ids) {
     sql += " AND id IN (" + clean.map(function () { return "?"; }).join(",") + ")";
     for (const id of clean) binds.push(id);
   }
-  const r = await env.DB.prepare(sql).bind.apply(null, binds).run();
+  /* bind() у D1 требует нормальный this: apply(null, …) бросает «illegal invocation»,
+     ошибка молча глоталась в chat.js — и «Забудь всё» ничего не удаляло. Вызываем честно. */
+  const stmt = env.DB.prepare(sql);
+  const bound = binds.length ? stmt.bind(...binds) : stmt;
+  const r = await bound.run();
   return (r && r.meta && r.meta.changes) || 0;
 }
 
@@ -331,6 +335,10 @@ const FACT_SYSTEM = "Извлеки из переписки только уст�
 const SUMMARY_SYSTEM = "Сожми переписку в рабочую сводку для продолжения диалога. Сохрани: обсуждавшиеся темы, принятые решения и договорённости, имена, числа, даты и обещания с обеих сторон; выброси повторы, приветствия и пустую болтовню. Пиши конспективно, на языке переписки, до 3500 символов. Верни только текст сводки, без вступлений и без оценки.";
 
 async function postProcess(env, info, askCheap) {
+  /* После «Забудь всё» ничего не извлекаем и не пересобираем: транскрипт ещё
+     содержит старые реплики, и фоновый разбор воскресил бы только что удалённые факты */
+  const mc = parseMemoryCommand(info.userText || "");
+  if (mc && mc.type === "forgetAll") return;
   try {
     await embedMissing(env, info.chatId, 60);
   } catch (e) {}

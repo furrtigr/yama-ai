@@ -209,7 +209,7 @@ test("service worker deletes old Yama caches but keeps the current and other app
       clients: { claim: async () => {} },
     },
     caches: {
-      keys: async () => ["yama-pwa-v135", "yama-pwa-v136", "another-app-cache"],
+      keys: async () => ["yama-pwa-v136", "yama-pwa-v137", "another-app-cache"],
       delete: async (key) => { deleted.push(key); return true; },
       open: async () => ({}),
     },
@@ -221,8 +221,8 @@ test("service worker deletes old Yama caches but keeps the current and other app
   let pending;
   listeners.activate({ waitUntil: (promise) => { pending = promise; } });
   await pending;
-  assert.ok(deleted.includes("yama-pwa-v136"));
-  assert.ok(!deleted.includes("yama-pwa-v137"));
+  assert.ok(deleted.includes("yama-pwa-v137"));
+  assert.ok(!deleted.includes("yama-pwa-v138"));
   assert.ok(!deleted.includes("another-app-cache"));
 });
 
@@ -520,17 +520,18 @@ test("memory commands: remember/forgetAll parsed, mid-text mentions ignored", as
 
 test("memory panel backend: scoped listing and guarded deletion", async () => {
   const rows = [{ id: "fact-1", text: "Факт один", chat_id: null, updated_at: 5 }, { id: "fact-2", text: "Факт два", chat_id: "c1", updated_at: 9 }];
+  /* Мок честный, как настоящий D1: bind() требует нормальный this.
+     Регрессия bind.apply(null, …) на таком моке падает — как падало вживую. */
   const env = {
     DB: {
       prepare() {
-        return {
-          bind() {
-            return {
-              all: async () => ({ results: rows }),
-              run: async () => ({ meta: { changes: 1 } }),
-            };
-          },
+        const stmt = {
+          _b: null,
+          bind(...a) { this._b = a; return this; },
+          all: async () => ({ results: rows }),
+          run: async function () { return { meta: { changes: this._b && this._b.length ? 1 : 0 } }; },
         };
+        return stmt;
       },
     },
   };

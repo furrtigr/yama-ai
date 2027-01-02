@@ -1986,7 +1986,7 @@
     button:active{scale:.96}
     @media (prefers-reduced-motion:reduce){details::details-content,button{transition:none}}
 </style>
-<link rel="stylesheet" href="css/markdown.css?v=137">
+<link rel="stylesheet" href="css/markdown.css?v=138">
 </head>
 <body>
 <div class="app" id="app">
@@ -2754,8 +2754,8 @@
   <button type="button" id="undoBtn" data-i18n="undo.btn">Отменить</button>
 </div>
 
-<script src="js/api.js?v=137"></script>
-<script src="js/markdown.js?v=137"></script>
+<script src="js/api.js?v=138"></script>
+<script src="js/markdown.js?v=138"></script>
 <script>
 (function(){
   "use strict";
@@ -7437,9 +7437,13 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.9.29 Beta";
+  var YAMA_VERSION = "v1.9.30 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.9.30 Beta", date: "02.01.2027",
+    ru: {"new": [], "changed": [], "fix": ["«Забудь всё» теперь действительно удаляет факты: найдена ошибка привязки параметров к базе данных, из-за которой удаление молча не срабатывало; фоновый разбор переписки больше не воскрешает удалённые факты"], "removed": []},
+    en: {"new": [], "changed": [], "fix": ["“Forget everything” now actually deletes facts: a database parameter-binding bug that silently broke deletion is fixed, and background conversation analysis no longer resurrects removed facts"], "removed": []}
+  }, {
     version: "v1.9.29 Beta", date: "02.01.2027",
     ru: {"new": ["Панель «Память агента» в настройках: видно, что Агент о тебе запомнил, каждый факт можно удалить отдельно или забыть всё одним нажатием", "Команды прямо в чате: «Запомни: …» сохраняет факт сразу и надёжно, «Забудь всё» очищает память"], "changed": ["Настоящие рассуждения модели, когда она их отдаёт, показываются текстом в ленте активности под подписью «Подумал»", "Блоки кода в ответах теперь можно скачивать файлом"], "fix": ["Факты из переписки извлекаются вдвое чаще — Агент лучше держит детали разговора"], "removed": []},
     en: {"new": ["“Agent memory” panel in settings: see what the Agent remembers about you, delete any fact individually or forget everything with one tap", "Commands right in chat: “Remember: …” stores a fact immediately and reliably, “Forget everything” clears the memory"], "changed": ["The model’s real reasoning, when it provides any, is shown as text in the activity feed under “Thought for…”", "Code blocks in answers can now be downloaded as files"], "fix": ["Facts are now extracted from the conversation twice as often — the Agent keeps the details of the conversation better"], "removed": []}
@@ -9315,8 +9319,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v137";
-  var YAMA_BUILD_NUM = 137; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v138";
+  var YAMA_BUILD_NUM = 138; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
