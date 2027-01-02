@@ -209,7 +209,7 @@ test("service worker deletes old Yama caches but keeps the current and other app
       clients: { claim: async () => {} },
     },
     caches: {
-      keys: async () => ["yama-pwa-v131", "yama-pwa-v132", "another-app-cache"],
+      keys: async () => ["yama-pwa-v131", "yama-pwa-v132", "yama-pwa-v133", "another-app-cache"],
       delete: async (key) => { deleted.push(key); return true; },
       open: async () => ({}),
     },
@@ -222,7 +222,7 @@ test("service worker deletes old Yama caches but keeps the current and other app
   listeners.activate({ waitUntil: (promise) => { pending = promise; } });
   await pending;
   assert.ok(deleted.includes("yama-pwa-v131"));
-  assert.ok(!deleted.includes("yama-pwa-v132"));
+  assert.ok(!deleted.includes("yama-pwa-v133"));
   assert.ok(!deleted.includes("another-app-cache"));
 });
 
@@ -386,6 +386,58 @@ test("activity recorder keeps stages, reasoning and completed tool details", () 
   assert.equal(run.rows[0].output, "result");
   assert.equal(run.plan[0].state, "done");
   assert.equal(emitted.length, 5);
+});
+
+test("api base falls back to workers.dev when the primary host is unreachable", async () => {
+  const src = read("js/api.js");
+  assert.match(src, /yama-ai\.pages\.dev/);
+  assert.match(src, /workers\.dev/);
+  assert.match(src, /health/);
+  const mk = (hostname, savedBase, reachable) => {
+    const store = savedBase ? { yamaApiBase: savedBase } : {};
+    const scope = { window: {}, location: { hostname }, localStorage: {
+      getItem: (k) => (k in store ? store[k] : null),
+      setItem: (k, v) => { store[k] = v; },
+    }, AbortController, setTimeout };
+    scope.fetch = (u) => Promise.resolve({ ok: reachable.includes(new URL(u, "https://x").origin) });
+    vm.runInNewContext(src, scope);
+    return { store, api: scope.window.YamaApi };
+  };
+  const bad = mk("furrtigr.github.io", "", ["https://yama-api.yamatayga.workers.dev"]);
+  await new Promise((r) => setTimeout(r, 60));
+  assert.match(bad.api.url("/api/limits"), /^https:\/\/yama-api\.yamatayga\.workers\.dev\/api\/limits$/);
+  assert.equal(bad.store.yamaApiBase, "https://yama-api.yamatayga.workers.dev");
+  const good = mk("furrtigr.github.io", "", ["https://yama-ai.pages.dev", "https://yama-api.yamatayga.workers.dev"]);
+  await new Promise((r) => setTimeout(r, 60));
+  assert.match(good.api.url("/api/limits"), /^https:\/\/yama-ai\.pages\.dev\/api\/limits$/);
+  const own = mk("yama-ai.pages.dev", "", []);
+  assert.equal(own.api.url("/api/limits"), "/api/limits");
+});
+
+test("worker fallback answers health and logs a search activity with sources", async () => {
+  const worker = await import("../worker/index.js");
+  const health = await worker.default.fetch(new Request("https://yama-api.yamatayga.workers.dev/health"));
+  assert.equal(health.status, 200);
+  assert.deepEqual(await health.json(), { ok: true, service: "yama-api-fallback" });
+  const responses = [];
+  const recorder = createActivityRecorder((obj) => responses.push(obj));
+  recorder.record({ type: "stage", stage: "planning_search" });
+  recorder.record({ type: "activity", kind: "search", status: "running" });
+  recorder.record({ type: "activity", kind: "search", status: "done", sources: [{ title: "S", url: "https://example.com" }] });
+  assert.deepEqual(responses.map((r) => r.type + ":" + (r.stage || r.kind)), ["stage:planning_search", "activity:search", "activity:search"]);
+  const run = recorder.run();
+  const srow = run.rows.find((r) => r.kind === "search" && Array.isArray(r.sources) && r.sources.length);
+  assert.ok(srow);
+  assert.equal(srow.sources[0].url, "https://example.com");
+});
+
+test("offline queue note is appended once per queued message, duplicates only refresh the chip", async () => {
+  const html = read("index.html");
+  assert.match(html, /var dup = outbox\.some/);
+  assert.match(html, /return !dup;/);
+  assert.match(html, /if \(showNote\)\{[\s\S]{0,200}outbox\.note/);
+  assert.match(html, /noteShown === true/);
+  assert.match(html, /noteShown/);
 });
 
 test("sync preserves activity and message flags through a round trip", async () => {

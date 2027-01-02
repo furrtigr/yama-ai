@@ -1,0 +1,15 @@
+name = "yama-api"
+main = "index.js"
+compatibility_date = "2026-12-30"
+workers_dev = true
+
+[vars]
+ARENA_AUTO_CAP_MONTH = "1000"
+
+[ai]
+binding = "AI"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "yama-ai"
+database_id = "61985d76-e6b9-46f8-af70-8d350eedab02"

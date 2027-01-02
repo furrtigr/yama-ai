@@ -239,6 +239,13 @@
     .limit-delta{color:#35d07f;font-weight:700}
     .limit-hint{color:var(--muted-2);font-weight:500;font-size:11px;margin-left:7px}
     .run-spin{width:13px;height:13px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--solid);animation:spin .7s linear infinite;flex:0 0 auto}
+    .search-box{margin:2px 0 8px;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+    .search-head{width:100%;text-align:left;background:none;border:0;padding:9px 12px;font:inherit;font-size:13px;color:var(--text);cursor:pointer;display:flex;gap:6px;align-items:center}
+    .search-head::after{content:"›";margin-left:auto;opacity:.55;font-weight:700}
+    .search-head.open::after{content:"⌄"}
+    .search-sources{padding:2px 12px 10px;display:flex;flex-direction:column;gap:3px}
+    .search-sources a{font-size:13px;color:var(--accent);text-decoration:none;word-break:break-word}
+    .search-sources a:hover{text-decoration:underline}
     .run-detail code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:rgba(var(--wh),.06);padding:2px 6px;border-radius:6px;word-break:break-all}
     .run-detail pre{white-space:pre-wrap;word-break:break-word;margin:0;font:inherit;color:var(--muted-2)}
     .run-detail-head{color:var(--muted-2);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
@@ -1963,7 +1970,7 @@
     button:active{scale:.96}
     @media (prefers-reduced-motion:reduce){details::details-content,button{transition:none}}
 </style>
-<link rel="stylesheet" href="css/markdown.css?v=132">
+<link rel="stylesheet" href="css/markdown.css?v=133">
 </head>
 <body>
 <div class="app" id="app">
@@ -2720,8 +2727,8 @@
   <button type="button" id="undoBtn" data-i18n="undo.btn">Отменить</button>
 </div>
 
-<script src="js/api.js?v=132"></script>
-<script src="js/markdown.js?v=132"></script>
+<script src="js/api.js?v=133"></script>
+<script src="js/markdown.js?v=133"></script>
 <script>
 (function(){
   "use strict";
@@ -5247,6 +5254,21 @@
   var outbox = null, flushing = false;
   function loadOutbox(){ try { outbox = JSON.parse(localStorage.getItem("yamaOutbox") || "[]"); } catch(e){ outbox = []; } if (!Array.isArray(outbox)) outbox = []; }
   function saveOutbox(){ try { localStorage.setItem("yamaOutbox", JSON.stringify(outbox || [])); } catch(e){} paintOutbox(); }
+  /* флаг «заметка уже в ленте» для пары (чат, текст): история ключей в localStorage
+     переживает shift/requeue flush'а — анти-спам офлайна без гонок */
+  function outboxNoteShown(chatId, text){
+    try { var arr = JSON.parse(localStorage.getItem("yamaOutboxNotes") || "[]");
+      return Array.isArray(arr) && arr.some(function(k){ return k.chatId === chatId && k.text === String(text || ""); });
+    } catch(e){ return false; }
+  }
+  function outboxMarkNoteShown(chatId, text){
+    try { var arr = JSON.parse(localStorage.getItem("yamaOutboxNotes") || "[]");
+      if (!Array.isArray(arr)) arr = [];
+      arr.push({ chatId: chatId, text: String(text || ""), ts: Date.now() });
+      if (arr.length > 40) arr = arr.slice(-40);
+      localStorage.setItem("yamaOutboxNotes", JSON.stringify(arr));
+    } catch(e){}
+  }
   function paintOutbox(){
     var chip = document.getElementById("outboxChip");
     if (!chip) return;
@@ -5254,7 +5276,7 @@
     chip.hidden = !n;
     if (n) chip.textContent = "\u21BB " + t("outbox.chip").replace("{n}", n);
   }
-  function queueOutbox(chatId, text){
+  function queueOutbox(chatId, text, attach){
     /* дубли исключаем: сообщение уже попало в чат — вынимаем его, при отправке вернём */
     try {
       var users = $$("#messages .msg.user");
@@ -5263,9 +5285,16 @@
       if (c){ for (var i = c.messages.length - 1; i >= 0; i--){ if (c.messages[i].role === "user"){ c.messages.splice(i, 1); break; } } saveChats(); }
     } catch(e){}
     loadOutbox();
-    outbox.push({ chatId: chatId, text: String(text || ""), ts: Date.now() });
+    var txt = String(text || "");
+    /* анти-спам офлайна: то же сообщение уже ждёт в очереди — повторно не ставим
+       и заметку «Нет сети» в ленту каждый раз не дописываем (screenshot-2 баг) */
+    var dup = outbox.some(function(x){ return x.chatId === chatId && x.text === txt; });
+    if (!dup) outbox.push({ id: "ob" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), chatId: chatId, text: txt, attach: attach || null, noteShown: outboxNoteShown(chatId, txt), ts: Date.now() });
     saveOutbox();
-    setTimeout(flushOutbox, 1500);
+    setTimeout(flushOutboxThrottled, 1500);
+    /* noteShown ставится вызывающим после добавления заметки в ленту —
+       повторные офлайн-попытки по этому флагу не спамят ленту */
+    return !dup;
   }
   async function flushOutbox(){
     if (flushing || sending) return;
@@ -5274,23 +5303,47 @@
     if (!outbox.length) return;
     flushing = true;
     try {
-      while (outbox.length && !sending){
+      var guard = 0;
+      while (outbox.length && !sending && guard++ < 8){
         if (typeof navigator !== "undefined" && !navigator.onLine) break;
         var item = outbox[0];
         if (currentChatId !== item.chatId) openChat(item.chatId);
+        var sentAtt = item.attach || null;
         outbox.shift(); saveOutbox();
-        await runPreview(item.text, "", null);
+        /* результат попытки видит вызывающий: false → сообщение в ленте уже есть, заметку не дублируем;
+           runPreview сам вернёт его в очередь при офлайне. Простая (не-stream) ветка провалов
+           сюда не попадает — офлайн определяется только веткой got.offline */
+        var ok = await runPreview(item.text, "", sentAtt, true);
+        if (!ok){
+          /* офлайн-попытка не прошла — стоп, очередь не гоняем до следующего online-события.
+             Сообщение уже вернулось в очередь из runPreview (queueOutbox) */
+          break;
+        }
       }
     } catch(e){} finally { flushing = false; paintOutbox(); }
   }
-  window.addEventListener("online", flushOutbox);
-  setInterval(flushOutbox, 20000);
+  window.addEventListener("online", function(){ outboxRetryAt = 0; flushOutbox(); });
+  setInterval(flushOutboxThrottled, 20000);
+  /* пауза между попытками офлайн-очереди: без неё flush, поставленный на таймауте 1.5 с
+     из queueOutbox при каждой офлайн-ветке, спамил ленту даже при работающем дедупе */
+  var outboxRetryAt = 0;
+  function flushOutboxThrottled(){
+    if (Date.now() < outboxRetryAt) return;
+    outboxRetryAt = Date.now() + 30000;
+    flushOutbox();
+  }
   loadOutbox(); paintOutbox();
 
   var sending = false;
-  async function runPreview(text, extraContext, sentAtt){
+  async function runPreview(text, extraContext, sentAtt, fromOutbox){
+    /* fromOutbox=true: попытка отправки из офлайн-очереди — возвращает true,
+       если дошло до ответа (очередь может идти дальше), false при офлайне (стоп).
+       Обычные вызовы (submit/voice) возвращаемое значение не используют. */
     var myRun = ++runSeq;
     stopRequested = false;
+    /* флаг результата для офлайн-очереди: false выставится в ветке got.offline ниже,
+       flushOutbox по нему останавливается вместо повторного гонения очереди */
+    var sentOk = true;
     form.classList.add("processing");
     sending = true;
     hero.classList.add("hidden");
@@ -5345,6 +5398,62 @@
     var runT0 = Date.now(), runBlock = null, thoughtBodyEl = null, thoughtLabelEl = null, thoughtChevEl = null, thoughtHeadEl = null;
     var reasoningEl = null, streamEl = null, stagesEl = null, rowsEl = null, thoughtFinal = false;
     var actRows = {}, logRows = {}, runLogRaw = { thoughtMs: 0, reasoning: "", stages: [], rows: [] }, planBox = null, planListEl = null, toolStepNum = 0;
+    /* плашка поиска над лентой активности (как «Searched for…» у флагманов):
+       видна во время поиска и после ответа — со списком источников, клик раскрывает. */
+    var searchBox = null, searchHeadEl = null, searchListEl = null, searchState = null;
+    function paintSearchBox(){
+      if (!searchBox || !searchState) return;
+      var busy = searchState.state === "running";
+      searchHeadEl.textContent = searchState.q ? t(busy ? "act.searchingHead" : "act.searchDone") + ": " + searchState.q : t(busy ? "act.searchingHead" : "act.searchDone");
+      searchHeadEl.classList.toggle("shimmer-run", busy);
+    }
+    function setSearchSources(q, srcs){
+      if (!srcs || !srcs.length) return;
+      searchState = { q: String(q || ""), sources: srcs.slice(0, 12), state: "done" };
+      if (!searchBox){
+        searchBox = document.createElement("div"); searchBox.className = "search-box";
+        searchHeadEl = document.createElement("button"); searchHeadEl.type = "button"; searchHeadEl.className = "search-head"; searchHeadEl.setAttribute("aria-expanded", "false");
+        searchListEl = document.createElement("div"); searchListEl.className = "search-sources"; searchListEl.hidden = true;
+        searchBox.appendChild(searchHeadEl); searchBox.appendChild(searchListEl);
+        searchHeadEl.addEventListener("click", function(){
+          var openNow = searchListEl.hidden;
+          searchListEl.hidden = !openNow;
+          searchHeadEl.setAttribute("aria-expanded", openNow ? "true" : "false");
+          searchHeadEl.classList.toggle("open", openNow);
+        });
+        if (liveEl && liveEl.parentNode === messages) messages.insertBefore(searchBox, liveEl);
+        else messages.appendChild(searchBox);
+      }
+      paintSearchBox();
+      searchListEl.innerHTML = "";
+      var sh = document.createElement("span"); sh.className = "run-detail-head"; sh.textContent = t("act.searchSourcesHead") + " · " + searchState.sources.length;
+      searchListEl.appendChild(sh);
+      searchState.sources.forEach(function(src){
+        var a = httpLink(src.url, src.title || src.url); if (a) searchListEl.appendChild(a);
+      });
+    }
+    function startSearchBox(q){
+      searchState = { q: String(q || ""), sources: [], state: "running" };
+      if (!searchBox){
+        searchBox = document.createElement("div"); searchBox.className = "search-box";
+        searchHeadEl = document.createElement("button"); searchHeadEl.type = "button"; searchHeadEl.className = "search-head"; searchHeadEl.setAttribute("aria-expanded", "false");
+        searchListEl = document.createElement("div"); searchListEl.className = "search-sources"; searchListEl.hidden = true;
+        searchBox.appendChild(searchHeadEl); searchBox.appendChild(searchListEl);
+        searchHeadEl.addEventListener("click", function(){
+          var openNow = searchListEl.hidden;
+          searchListEl.hidden = !openNow;
+          searchHeadEl.setAttribute("aria-expanded", openNow ? "true" : "false");
+          searchHeadEl.classList.toggle("open", openNow);
+        });
+        if (liveEl && liveEl.parentNode === messages) messages.insertBefore(searchBox, liveEl);
+        else messages.appendChild(searchBox);
+      }
+      paintSearchBox();
+    }
+    function finishSearchBox(){
+      if (searchState && searchState.state === "running") searchState.state = "done";
+      paintSearchBox();
+    }
     var thoughtTimer = null, rBuf = "", rFlushT = null, userToggledThought = false;
     function currentRunLog(){ return runBlock ? sanitizeRun(runLogRaw) : null; }
     function dropRunBlock(){
@@ -5527,7 +5636,7 @@
             else { var sp = document.createElement("span"); sp.textContent = t("act.noSources"); recS.detail.appendChild(sp); }
             recS.markDetail();
             logRow("search", { kind: "search", planKind: obj.planKind || "", durMs: sDur, sources: srcs.map(function(x){ return { title: x.title || "", url: x.url || "" }; }) });
-          } else setRowRun(recS, t("act.searchRun"));
+          } else { setRowRun(recS, t("act.searchRun")); recS.label.classList.add("shimmer-run"); }
           return;
         }
         if (kind === "explored"){
@@ -5602,6 +5711,7 @@
             recT.detail.appendChild(aFd);
           }
           recT.markDetail();
+          if (srcsT.length && (kind === "search" || kind === "deep" || kind === "news" || kind === "source" || kind === "reverse" || kind === "site" || kind === "video" || kind === "images")) setSearchSources(text, srcsT);
           logRow(tid, { kind: kind, label: obj.label || "", durMs: obj.durMs || 0, command: obj.command || "", output: obj.output || "",
             sources: srcsT.map(function(x){ return { title: x.title || "", url: x.url || "" }; }),
             item: (obj.item && obj.item.url) ? { title: obj.item.title || "", url: obj.item.url } : null,
@@ -5670,11 +5780,23 @@
 
     pendingChatId = null;
     if (!wantImage && got && got.offline){
-      /* нет сети: сообщение в очередь, уйдёт само */
-      queueOutbox(runChatId, text);
-      var outMsg = t("outbox.note");
-      addMsg("agent", outMsg, "Yama", null, false, null);
-      appendStored("agent", outMsg, null, false, "Yama", null);
+      /* нет сети: сообщение в очередь, уйдёт само.
+         Заметку «Нет сети» добавляем один раз на сообщение — не спамим ленту при каждой попытке */
+      /* анти-спам: если ЭТО сообщение уже стоит в очереди (повторная попытка из flush) —
+         заметку «Нет сети» второй раз не добавляем; флаг noteShown на элементе очереди */
+      loadOutbox();
+      var noteAlready = outbox.some(function(x){ return x.chatId === runChatId && x.text === text && x.noteShown === true; });
+      var queuedFresh = queueOutbox(runChatId, text, sentAtt || null);
+      sentOk = false;
+      /* заметку показываем ровно один раз на пару (чат, текст): история ключей
+         в localStorage переживает shift/requeue flush'а — повторные круги только чип */
+      var showNote = !noteAlready && !outboxNoteShown(runChatId, text);
+      if (showNote){
+        var outMsg = t("outbox.note");
+        addMsg("agent", outMsg, "Yama", null, false, null);
+        appendStored("agent", outMsg, null, false, "Yama", null);
+        outboxMarkNoteShown(runChatId, text);
+      } else paintOutbox();
       typingRow.classList.remove("on");
       agentCard.hidden = true;
       form.classList.remove("processing");
@@ -5684,7 +5806,7 @@
       sending = false;
       autosize();
       scrollBottom();
-      return;
+      return sentOk;
     }
     var failed = !answer && !answerImg;
     if (failed) answer = t(wantImage ? "ans.draw" : "ans.generic");
@@ -5731,6 +5853,7 @@
     }
     sending = false;
     autosize();
+    return sentOk;
   }
 
   form.addEventListener("submit", async function(e){
@@ -6371,6 +6494,8 @@
       "act.thought": "Подумал",
       "act.searchRun": "Ищет в интернете",
       "act.searchDone": "Искал в интернете",
+      "act.searchingHead": "Ищет в интернете",
+      "act.searchSourcesHead": "Источники",
       "act.fetchRun": "Открывает страницу",
       "act.fetchDone": "Открыл страницу",
       "act.exploreRun": "Рассматривает вложения",
@@ -7184,9 +7309,13 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.9.24 Beta";
+  var YAMA_VERSION = "v1.9.25 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.9.25 Beta", date: "02.01.2027",
+    ru: {"new": ["Видимая плашка поиска над ответом: во время работы Агента по интернету — «Ищет в интернете…», после — со списком источников (открывается по клику)"], "changed": ["Запасной адрес API: если pages.dev недоступен из сети, зеркало на GitHub Pages само переключается на Worker на workers.dev — чат, лимиты и синхронизация работают без VPN"], "fix": ["Спама «Нет сети» в ленте чата больше нет: при офлайне заметка добавляется один раз, повторы только обновляют счётчик очереди"], "removed": []},
+    en: {"new": ["Visible search card above the answer: while the Agent browses the web — “Searching the web…”, afterwards with a clickable list of sources"], "changed": ["Fallback API address: if pages.dev is unreachable from your network, the GitHub Pages mirror switches itself to a Worker on workers.dev — chat, limits and sync work without a VPN"], "fix": ["No more “No connection” spam in the chat feed: the offline note is added once, retries only update the queue counter"], "removed": []}
+  }, {
     version: "v1.9.24 Beta", date: "02.01.2027",
     ru: {"new": [], "changed": [], "fix": ["Вкладка «Лимиты» больше не пустеет при сбое загрузки: показываются последние сохранённые цифры, загрузка не висит в «Обновляем…», а страница не перезагружается из-под открытой вкладки"], "removed": []},
     en: {"new": [], "changed": [], "fix": ["The Limits tab no longer goes blank on a load failure: last saved numbers stay visible, loading cannot hang forever, and the page no longer reloads itself from under the open tab"], "removed": []}
@@ -9010,8 +9139,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v132";
-  var YAMA_BUILD_NUM = 132; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v133";
+  var YAMA_BUILD_NUM = 133; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
