@@ -209,7 +209,7 @@ test("service worker deletes old Yama caches but keeps the current and other app
       clients: { claim: async () => {} },
     },
     caches: {
-      keys: async () => ["yama-pwa-v130", "yama-pwa-v131", "another-app-cache"],
+      keys: async () => ["yama-pwa-v131", "yama-pwa-v132", "another-app-cache"],
       delete: async (key) => { deleted.push(key); return true; },
       open: async () => ({}),
     },
@@ -221,8 +221,8 @@ test("service worker deletes old Yama caches but keeps the current and other app
   let pending;
   listeners.activate({ waitUntil: (promise) => { pending = promise; } });
   await pending;
-  assert.ok(deleted.includes("yama-pwa-v130"));
-  assert.ok(!deleted.includes("yama-pwa-v131"));
+  assert.ok(deleted.includes("yama-pwa-v131"));
+  assert.ok(!deleted.includes("yama-pwa-v132"));
   assert.ok(!deleted.includes("another-app-cache"));
 });
 
@@ -317,6 +317,19 @@ test("Arena auto cap gates the automatic route but not the default accounting", 
   assert.equal(status.providers.arena.autoCapMonth, 10);
   assert.equal(status.providers.arena.autoUsedMonth, 10);
   assert.equal(status.providers.arena.autoCapReached, true);
+});
+
+test("live limit discovery ignores vault placeholder keys", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url) => { calls.push(String(url)); throw new Error("offline"); };
+  try {
+    const status = await getProviderStatus({ GROQ_API_KEYS: "vault", OPENROUTER_API_KEYS: "vault" });
+    assert.equal(status.providers.groq.available, true);
+    assert.ok(!calls.some((u) => u.includes("api.groq.com") || u.includes("openrouter.ai")), "discovery must not call providers with placeholder keys");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test("single-connection cooldown is honored and Gemini thoughts are filtered", async () => {

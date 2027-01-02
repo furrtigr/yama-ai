@@ -292,8 +292,10 @@ function groqHeaderOverride(response) {
 }
 
 async function discoverOpenRouter(env) {
-  if (pool(env, "OPENROUTER_API_KEYS").length !== 1) return null;
-  const key = keyFor(env, "openrouter");
+  // Плейсхолдеры "vault" (подмешивает limits.js для счётчиков шлюза) — не настоящие ключи для живых запросов.
+  const realKeys = pool(env, "OPENROUTER_API_KEYS").filter(function (k) { return k !== "vault"; });
+  if (realKeys.length !== 1) return null;
+  const key = realKeys[0];
   if (!key) return null;
   const response = await fetchWithTimeout("https://openrouter.ai/api/v1/key", {
     headers: { "Authorization": "Bearer " + key, "User-Agent": UA, "Accept": "application/json" }
@@ -312,8 +314,9 @@ async function discoverOpenRouter(env) {
 }
 
 async function discoverGroq(env) {
-  if (pool(env, "GROQ_API_KEYS").length !== 1) return null;
-  const key = keyFor(env, "groq");
+  const realKeys = pool(env, "GROQ_API_KEYS").filter(function (k) { return k !== "vault"; });
+  if (realKeys.length !== 1) return null;
+  const key = realKeys[0];
   if (!key) return null;
   const response = await fetchWithTimeout("https://api.groq.com/openai/v1/models", {
     headers: { "Authorization": "Bearer " + key, "User-Agent": UA, "Accept": "application/json" }

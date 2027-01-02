@@ -13,16 +13,33 @@ const HEAD = { "Content-Type": "application/json", "User-Agent": "Mozilla/5.0" }
 export const VAULT_IMAGE_LIMIT = 800000; // шлюз обрезает более длинные data URL
 
 let countsCache = null;
+let countsPromise = null;
+
+function fetchCounts() {
+  // Копии шлюза отвечают параллельно: первый успешный ответ побеждает (раньше — последовательно,
+  // до 6 с × 3 копии на холодном изоляте: вкладка лимитов висела в «Обновляем…»).
+  const tries = VAULTS.map(async function (base) {
+    const r = await fetch(base + "/api/chat", { headers: HEAD, signal: AbortSignal.timeout(2500) });
+    const d = r.ok ? await r.json() : null;
+    if (d && d.pools) return d.pools;
+    throw new Error("no pools");
+  });
+  return Promise.any(tries).catch(function () { return null; });
+}
+
 export async function vaultCounts() {
-  if (countsCache && Date.now() - countsCache.at < 600000) return countsCache.pools;
-  for (const base of VAULTS) {
-    try {
-      const r = await fetch(base + "/api/chat", { headers: HEAD, signal: AbortSignal.timeout(6000) });
-      const d = r.ok ? await r.json() : null;
-      if (d && d.pools) { countsCache = { pools: d.pools, at: Date.now() }; return d.pools; }
-    } catch (e) { /* следующая копия */ }
+  const now = Date.now();
+  if (countsCache && now - countsCache.at < 600000) return countsCache.pools;
+  if (!countsPromise) {
+    countsPromise = fetchCounts()
+      .then(function (pools) { if (pools) countsCache = { pools: pools, at: Date.now() }; })
+      .catch(function () { /* кэш не трогаем */ })
+      .finally(function () { countsPromise = null; });
   }
-  return {};
+  // Протухший кэш отдаём сразу и обновляем в фоне: лимиты не ждут шлюз.
+  if (countsCache) return countsCache.pools;
+  await countsPromise;
+  return countsCache ? countsCache.pools : {};
 }
 
 // Возвращает { data } при успехе или { status } при отказе. Следующую копию пробуем,
