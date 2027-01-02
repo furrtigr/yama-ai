@@ -652,6 +652,12 @@ test("sync preserves activity and message flags through a round trip", async () 
   assert.equal(message.attach[0].name, "a.txt");
 });
 
+test("build 156: full-screen workspace panel, thumbnails, header icon order", async () => {
+  const idx = read("index.html");
+  for (const needle of ["ws-handle", "wsStatus", "ws-spinner", "ws-thumb", "#wsBtn{order:1}", "ws.updating", "v1.9.48 Beta"]) assert.ok(idx.includes(needle), needle);
+  assert.ok(idx.indexOf('id="wsBtn"') < idx.indexOf('id="newChatBtn"'));
+});
+
 test("build 155: per-chat workspace, typed file viewer and answer timing meta", async () => {
   const act = await import("../server/activity.js");
   const clipped = act.clipRun({ rows: [{ kind: "tool", label: "x" }], durMs: 1234, ts: 999 });
