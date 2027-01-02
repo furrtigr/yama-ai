@@ -12,8 +12,8 @@ import { CORS, preflight } from "../server/http.js";
 import { ensureChatRow, listFacts, addFacts, parseMemoryCommand, listFactsFull, deleteFacts } from "../server/memory.js";
 import { getProviderStatus, usageRatio, arenaAutoCap, arenaAutoCapped, ARENA_AUTO_CAP_DEFAULT } from "../server/usage.js";
 import { agentOrder } from "../server/agent.js";
-import { askDirect } from "../server/providers.js";
-import { onRequestGet, onRequestPost } from "../functions/api/sync.js";
+import { askDirect, isBadReply } from "../server/providers.js";
+import { onRequestGet, onRequestPost, clientRole } from "../functions/api/sync.js";
 import { createActivityRecorder } from "../server/activity.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -209,7 +209,7 @@ test("service worker deletes old Yama caches but keeps the current and other app
       clients: { claim: async () => {} },
     },
     caches: {
-      keys: async () => ["yama-pwa-v136", "yama-pwa-v137", "another-app-cache"],
+      keys: async () => ["yama-pwa-v137", "yama-pwa-v138", "another-app-cache"],
       delete: async (key) => { deleted.push(key); return true; },
       open: async () => ({}),
     },
@@ -221,8 +221,8 @@ test("service worker deletes old Yama caches but keeps the current and other app
   let pending;
   listeners.activate({ waitUntil: (promise) => { pending = promise; } });
   await pending;
-  assert.ok(deleted.includes("yama-pwa-v137"));
-  assert.ok(!deleted.includes("yama-pwa-v138"));
+  assert.ok(deleted.includes("yama-pwa-v138"));
+  assert.ok(!deleted.includes("yama-pwa-v139"));
   assert.ok(!deleted.includes("another-app-cache"));
 });
 
@@ -560,6 +560,32 @@ test("agent plumbing: vault reasoning passthrough and code download button", asy
   assert.match(md, /CODE_EXTS/);
   assert.match(md, /opts\.downloadLabel/);
   assert.match(md, /a\.download = "yama-code\." \+ ext/);
+});
+
+test("pollinations paid balance errors are not treated as model replies", async () => {
+  const leaked = "This request needs about $0.0006 available. That is more than your balance. [Complete a Quest](<enter.pollinations.ai/>) or [top up](<enter.pollinations.ai/>).";
+  assert.equal(isBadReply(leaked), true);
+  assert.equal(isBadReply("Обычный ответ про баланс: как пополнить баланс в кошельке"), false);
+  assert.equal(isBadReply("Фиолетовый — отличный цвет"), false);
+  const html = read("index.html");
+  assert.doesNotMatch(html, /ref: "pollinations:/);
+  const agent = read("server/agent.js");
+  assert.doesNotMatch(agent, /"pollinations", "openrouter"|"openrouter", "pollinations"|order = \[[^\]]*"pollinations"/);
+  assert.doesNotMatch(agent, /askDirect\(env, waitUntil, \[\], "pollinations"/);
+  assert.match(agent, /isBadReply\(d\.reply\)/);
+});
+
+test("sync roles: server assistant maps to client agent, corrupted pairs repaired", async () => {
+  assert.equal(clientRole("", "user"), "user");
+  assert.equal(clientRole("user", "assistant"), "agent");
+  assert.equal(clientRole("agent", "user"), "user");
+  assert.equal(clientRole("user", "user"), "agent");
+  assert.equal(clientRole("agent", "agent"), "agent");
+  assert.equal(clientRole("agent", "assistant"), "agent");
+  const html = read("index.html");
+  assert.match(html, /if \(role !== "user"\) role = "agent";/);
+  const sync = read("functions/api/sync.js");
+  assert.match(sync, /m\.role === "assistant" \|\| m\.role === "agent"\) \? "assistant" : "user"/);
 });
 
 test("sync preserves activity and message flags through a round trip", async () => {

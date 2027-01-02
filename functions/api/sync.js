@@ -27,7 +27,7 @@ function clipChat(c) {
     archivedAt: c.archivedAt ? Number(c.archivedAt) : undefined,
     messages: (Array.isArray(c.messages) ? c.messages : []).slice(0, 3000).map(function (m) {
       const out = {
-        role: m && m.role === "assistant" ? "assistant" : "user",
+        role: m && (m.role === "assistant" || m.role === "agent") ? "assistant" : "user",
         text: String((m && m.text) || "").slice(0, 20000),
       };
       if (m && m.attach) out.attach = m.attach;
@@ -38,6 +38,15 @@ function clipChat(c) {
       return out;
     }),
   };
+}
+
+// Канонизация роли для клиента: сервер хранит "assistant", клиент рисует "agent"/"user".
+// Дополнительно чинит старые испорченные ряды: два "user" подряд в этом приложении
+// невозможны (пользователь не пишет дважды без ответа агента) — второй испорчен
+// старым маппингом push-пути и на самом деле был агентом.
+export function clientRole(prev, raw) {
+  if (raw === "assistant" || raw === "agent") return "agent";
+  return prev === "user" ? "agent" : "user";
 }
 
 export async function onRequestGet(context) {
@@ -53,13 +62,16 @@ export async function onRequestGet(context) {
     const msgs = (await env.DB.prepare(
       "SELECT role, content, meta_json FROM yama_messages WHERE chat_id = ? ORDER BY seq ASC LIMIT 3000"
     ).bind(r.id).all()).results || [];
+    const roles = [];
+    let prevRole = "";
+    for (const m of msgs) { const cr = clientRole(prevRole, m.role); roles.push(cr); prevRole = cr; }
     chats.push({
       id: r.id,
       title: r.title || "",
       ts: Number(r.updated_at || 0),
       archived: !!Number(r.archived || 0),
-      messages: msgs.map(function (m) {
-        const out = { role: m.role === "assistant" ? "assistant" : "user", text: m.content || "" };
+      messages: msgs.map(function (m, i) {
+        const out = { role: roles[i], text: m.content || "" };
         try {
           const meta = m.meta_json ? JSON.parse(m.meta_json) : null;
           if (meta && meta.attach) out.attach = meta.attach;

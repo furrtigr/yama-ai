@@ -5,6 +5,18 @@ import { recordUsage } from "./usage.js";
 export const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 export const KEY_ENV = { groq: "GROQ_API_KEYS", google: "GOOGLE_API_KEYS", openrouter: "OPENROUTER_API_KEYS", pollinations: "POLLINATIONS_API_KEYS", arena: "ARENA_API_KEYS", github: "GITHUB_MODELS_KEYS", mistral: "MISTRAL_API_KEYS" , sambanova: "SAMBANOVA_API_KEYS" };
 
+// Ответ-ошибка вместо генерации (Pollinations стал платным: «your balance» и т.п.).
+// Такой текст НЕ является ответом модели — провайдер помечаем неудачей и идём дальше,
+// иначе пользователь видит балансную ошибку как «ответ Агента».
+const BAD_REPLY_RE = /(more than your balance|complete a quest|enter\.pollinations\.ai|insufficient (?:balance|credits?|funds)|needs about \$[\d.]+ available|payment required|quota exceeded.*top ?up)/i;
+export function isBadReply(text) {
+  return typeof text === "string" && text.length < 2000 && BAD_REPLY_RE.test(text);
+}
+function guardReply(r) {
+  if (r && r.ok && isBadReply(r.reply)) return { ok: false, status: 402, reply: "" };
+  return r;
+}
+
 export function pool(env, name) {
   const v = env[name] || "";
   return String(v).split(",").map(function (s) { return s.trim(); }).filter(Boolean);
@@ -545,6 +557,7 @@ export async function askDirect(env, waitUntil, tried, prov, model, task) {
     else if (prov === "arena") r = await arenaChat(key, model, await arenaEndpointFor(key, model), task.system, task.messages, task.temperature, task.hasImages);
     else r = await oaChat(OA_URL[prov], key, model, task.system, task.messages, task.temperature, task.hasImages && prov === "openrouter",
       prov === "openrouter" ? { "HTTP-Referer": "https://yama-ai.pages.dev", "X-Title": "Yama AI" } : null, task.effort);
+    r = guardReply(r);
     r.model = model;
     return r;
   });
@@ -563,6 +576,7 @@ export async function askDirectStream(env, waitUntil, tried, prov, model, task, 
     else if (prov === "arena") r = await arenaChatStream(key, model, await arenaEndpointFor(key, model), task.system, task.messages, task.temperature, task.hasImages, onDelta);
     else r = await oaChatStream(OA_URL[prov], key, model, task.system, task.messages, task.temperature, task.hasImages && prov === "openrouter",
       prov === "openrouter" ? { "HTTP-Referer": "https://yama-ai.pages.dev", "X-Title": "Yama AI" } : null, task.effort, onDelta);
+    r = guardReply(r);
     r.model = model;
     return r;
   });

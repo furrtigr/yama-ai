@@ -1,5 +1,5 @@
 // Маршрут запроса: сложность → порядок моделей → собственные ключи → ключи владельца.
-import { askDirect, askDirectStream, pool, KEY_ENV } from "./providers.js";
+import { askDirect, askDirectStream, pool, KEY_ENV, isBadReply } from "./providers.js";
 import { vaultChat, vaultCounts } from "./vault.js";
 import { recordUsage, usageRatio, arenaAutoCapped } from "./usage.js";
 
@@ -24,8 +24,10 @@ const MODELS = {
 export async function agentOrder(env, tier, task, counts) {
   let order;
   if (task.hasImages) order = ["google", "openrouter"];
-  else if (tier === 3) order = ["google", "groq", "openrouter", "pollinations", "arena", "github", "sambanova", "cfai", "mistral", "ovh"];
-  else order = ["groq", "google", "cfai", "pollinations", "openrouter", "sambanova", "github", "mistral", "arena", "ovh"];
+  /* Pollinations убран из маршрутов: провайдер стал платным (баланс/квесты),
+     а его балансные ошибки протекали пользователю как «ответы» */
+  else if (tier === 3) order = ["google", "groq", "openrouter", "arena", "github", "sambanova", "cfai", "mistral", "ovh"];
+  else order = ["groq", "google", "cfai", "openrouter", "sambanova", "github", "mistral", "arena", "ovh"];
   // Кап авто-Aren'ы исчерпан — провайдер полностью вне автоматической цепочки (не просто в конец).
   // Явный выбор модели Arena пользователем идёт через runModel/runModelStream и кап не затрагивает.
   if (order.indexOf("arena") >= 0 && await arenaAutoCapped(env)) {
@@ -53,7 +55,7 @@ function forDirect(task) {
 async function viaVault(env, waitUntil, task, ref, timeout) {
   const d = await vaultChat(task, ref, timeout);
   if (d && d.provider && !d.cached) await recordUsage(env, d.provider, { status: 200 }, waitUntil);
-  if (!d) return null;
+  if (!d || isBadReply(d.reply)) return null;
   /* Если шлюз вернул рассуждения модели — пробрасываем их наверх: клиент покажет
      настоящий текст думания в ленте активности, а не выдуманный таймер */
   const reasoning = String(d.reasoning || d.reasoning_content || d.thinking || (d.message && (d.message.reasoning_content || d.message.reasoning)) || "").slice(0, 6000);
@@ -147,11 +149,8 @@ export async function runAgentStream(env, waitUntil, tried, tier, task, emit) {
 // Короткий служебный вопрос быстрой модели (планировщик поиска).
 export async function askFast(env, waitUntil, system, text) {
   const task = { system: system, messages: [{ role: "user", content: text }], temperature: 0, hasImages: false, effort: "low" };
-  // Служебные вопросы планировщика сначала уходим в щедрый пул Pollinations (высокий дневной лимит),
-  // чтобы беречь Groq; если ключей нет или ответ завис — через 3.5 с идём прежней цепочкой.
-  const pl = askDirect(env, waitUntil, [], "pollinations", MODELS.pollinations, task).catch(function () { return null; });
-  const plRes = await Promise.race([pl, new Promise(function (ok) { setTimeout(function () { ok(null); }, 3500); })]);
-  if (plRes && plRes.reply) return plRes.reply;
+  // Раньше первым шёл «щедрый» Pollinations — провайдер стал платным, баланс
+  // там пуст, поэтому планировщик сразу идёт в Groq (как и остальные маршруты).
   const own = await askDirect(env, waitUntil, [], "groq", "openai/gpt-oss-20b", task);
   if (own) return own.reply;
   // Шлюз обычно отвечает за полсекунды; если задержался — параллельно спрашиваем Workers AI.
