@@ -652,6 +652,12 @@ test("sync preserves activity and message flags through a round trip", async () 
   assert.equal(message.attach[0].name, "a.txt");
 });
 
+test("build 153: agent creates workspace files proactively by task sense", () => {
+  assert.ok(read("server/search.js").includes("проактивно, по смыслу задачи"));
+  assert.ok(read("functions/api/chat.js").includes("Файлы не предлагай и не выпрашивай"));
+  assert.ok(read("index.html").includes("v1.9.45 Beta"));
+});
+
 test("build 152: workspace paths, zip store and UI wiring", async () => {
   const files = await import("../server/files.js");
   assert.equal(files.normalizePath("a//b/./c.txt"), "a/b/c.txt");
