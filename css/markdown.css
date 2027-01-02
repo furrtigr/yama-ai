@@ -27,3 +27,12 @@
 .md-table tr:last-child td{border-bottom:0}
 .md-math{font-style:italic}.md-math sup,.md-math sub{font-size:.72em;line-height:0}
 .md-math-block{margin:0 0 .85em;padding:.25em 0;overflow-x:auto;text-align:center}
+.md-chart{margin:0 0 .95em;padding:12px;border:1px solid rgba(var(--wh),.13);border-radius:14px;background:rgba(var(--wh),.04)}
+.md-chart-title{font-weight:700;font-size:.95em;margin:0 0 6px}
+.md-chart-svg svg{width:100%;height:auto;display:block}
+.md-chart svg text{fill:var(--muted);font-size:11px}
+.md-chart svg .grid{stroke:rgba(var(--wh),.12);stroke-width:1}
+.md-chart svg .zero{stroke:rgba(var(--wh),.35);stroke-width:1}
+.md-chart-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:.85em;color:var(--muted)}
+.md-chart-legend-item{display:inline-flex;align-items:center;gap:6px}
+.md-chart-dot{width:10px;height:10px;border-radius:3px;display:inline-block}

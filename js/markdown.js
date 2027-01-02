@@ -141,6 +141,167 @@
     return box;
   }
 
+
+  /* ---------- графики: блок ```chart (JSON) → SVG ---------- */
+  var CHART_COLORS = ["#5b8def", "#f2994a", "#4caf7d", "#9b7ede", "#e56b9f", "#3bb8b0"];
+  function chartEsc(s){
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  function chartFmt(v){
+    var n = Number(v);
+    if (!isFinite(n)) return "0";
+    var r = Math.round(n * 100) / 100;
+    if (Math.abs(r) >= 10000) r = Math.round(r);
+    return String(r);
+  }
+  function chartNice(max){
+    if (!(max > 0)) return 1;
+    var p = Math.pow(10, Math.floor(Math.log(max) / Math.LN10)), steps = [1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10], i;
+    for (i = 0; i < steps.length; i++) if (max <= steps[i] * p) return steps[i] * p;
+    return 10 * p;
+  }
+  function chartNums(a){
+    var out = [];
+    for (var i = 0; i < a.length; i++){ var n = Number(a[i]); out.push(isFinite(n) ? n : 0); }
+    return out;
+  }
+  function chartBlock(src, opts){
+    try { return chartRender(src, opts); } catch (e) {
+      try { return codeBlock(src, "chart", opts); } catch (e2) {
+        var box = el("div", "md-pre"), pre = el("pre");
+        pre.appendChild(el("code", "", src)); box.appendChild(pre);
+        return box;
+      }
+    }
+  }
+  function chartSvg(type, labels, series, aria){
+    var W = 560, H = 300, L = 48, R = 12, T = 10, B = 30;
+    var plotW = W - L - R, plotH = H - T - B;
+    function r2(x){ return Math.round(x * 100) / 100; }
+    var out = ['<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + chartEsc(aria || "chart") + '" preserveAspectRatio="xMidYMid meet">'];
+    if (type === "pie"){
+      var data = series[0].data, total = 0, i;
+      for (i = 0; i < data.length; i++) if (data[i] > 0) total += data[i];
+      if (!(total > 0)) throw new Error("empty pie");
+      var cx = W / 2, cy = H / 2, rad = Math.min(W, H) / 2 - 42, positive = 0;
+      data.forEach(function(x){ if (x > 0) positive++; });
+      if (positive === 1){
+        out.push('<circle cx="' + r2(cx) + '" cy="' + r2(cy) + '" r="' + r2(rad) + '" fill="' + CHART_COLORS[0] + '"/>');
+      } else {
+        var ang = -Math.PI / 2;
+        data.forEach(function(x, idx){
+          if (!(x > 0)) return;
+          var frac = x / total, a2 = ang + frac * Math.PI * 2;
+          var x1 = cx + rad * Math.cos(ang), y1 = cy + rad * Math.sin(ang);
+          var x2 = cx + rad * Math.cos(a2), y2 = cy + rad * Math.sin(a2);
+          out.push('<path d="M ' + r2(cx) + " " + r2(cy) + " L " + r2(x1) + " " + r2(y1) + " A " + r2(rad) + " " + r2(rad) + " 0 " + (frac > 0.5 ? 1 : 0) + " 1 " + r2(x2) + " " + r2(y2) + ' Z" fill="' + CHART_COLORS[idx % CHART_COLORS.length] + '"/>');
+          if (frac >= 0.04){
+            var mid = (ang + a2) / 2, lx = cx + (rad + 14) * Math.cos(mid), ly = cy + (rad + 14) * Math.sin(mid);
+            out.push('<text x="' + r2(lx) + '" y="' + r2(ly + 4) + '" text-anchor="' + (lx >= cx ? "start" : "end") + '">' + chartEsc((labels[idx] || String(idx + 1)) + " · " + Math.round(frac * 100) + "%") + "</text>");
+          }
+          ang = a2;
+        });
+      }
+      out.push("</svg>");
+      return out.join("");
+    }
+    var vmin = 0, vmax = 0;
+    series.forEach(function(s){ s.data.forEach(function(x){ if (x < vmin) vmin = x; if (x > vmax) vmax = x; }); });
+    var hi = chartNice(vmax), lo = vmin < 0 ? -chartNice(-vmin) : 0;
+    if (hi <= lo) hi = lo + 1;
+    function Y(v){ return T + plotH * (1 - (v - lo) / (hi - lo)); }
+    var g;
+    for (g = 0; g <= 4; g++){
+      var gv = lo + (hi - lo) * g / 4, gy = r2(Y(gv));
+      var isZero = Math.abs(gv) < 1e-9 && lo < 0;
+      out.push('<line class="' + (isZero ? "zero" : "grid") + '" x1="' + L + '" y1="' + gy + '" x2="' + (L + plotW) + '" y2="' + gy + '"/>');
+      out.push('<text x="' + (L - 6) + '" y="' + r2(Y(gv) + 4) + '" text-anchor="end">' + chartEsc(chartFmt(gv)) + "</text>");
+    }
+    if (lo < 0 && hi > 0) out.push('<line class="zero" x1="' + L + '" y1="' + r2(Y(0)) + '" x2="' + (L + plotW) + '" y2="' + r2(Y(0)) + '"/>');
+    var n = labels.length, step = n > 10 ? Math.ceil(n / 10) : 1, groupW = plotW / Math.max(1, n), gi;
+    for (gi = 0; gi < n; gi += step){
+      out.push('<text x="' + r2(L + groupW * gi + groupW / 2) + '" y="' + (T + plotH + 18) + '" text-anchor="middle">' + chartEsc(labels[gi]) + "</text>");
+    }
+    if (type === "bar"){
+      var slot = groupW / series.length, bw = Math.max(2, Math.min(30, slot * 0.72));
+      series.forEach(function(s, sIdx){
+        var color = CHART_COLORS[sIdx % CHART_COLORS.length];
+        for (var j = 0; j < s.data.length && j < n; j++){
+          var v = s.data[j], bx = L + groupW * j + (groupW - bw * series.length) / 2 + sIdx * slot + (slot - bw) / 2;
+          var yTop = Y(Math.max(v, 0)), yBot = Y(Math.min(v, 0));
+          out.push('<rect x="' + r2(bx) + '" y="' + r2(yTop) + '" width="' + r2(bw) + '" height="' + r2(Math.max(0.5, yBot - yTop)) + '" rx="2" fill="' + color + '"/>');
+          if (series.length === 1 && n <= 14){
+            out.push('<text x="' + r2(bx + bw / 2) + '" y="' + r2(v >= 0 ? yTop - 4 : yBot + 12) + '" text-anchor="middle">' + chartEsc(chartFmt(v)) + "</text>");
+          }
+        }
+      });
+    } else {
+      series.forEach(function(s, sIdx){
+        var color = CHART_COLORS[sIdx % CHART_COLORS.length], pts = [];
+        s.data.forEach(function(v, j){
+          if (j >= n) return;
+          pts.push(r2(L + groupW * j + groupW / 2) + "," + r2(Y(v)));
+        });
+        if (pts.length) out.push('<polyline fill="none" stroke="' + color + '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="' + pts.join(" ") + '"/>');
+        s.data.forEach(function(v, j){
+          if (j >= n) return;
+          out.push('<circle cx="' + r2(L + groupW * j + groupW / 2) + '" cy="' + r2(Y(v)) + '" r="3" fill="' + color + '"/>');
+        });
+      });
+    }
+    out.push("</svg>");
+    return out.join("");
+  }
+  function chartRender(src, opts){
+    var spec = JSON.parse(src);
+    if (!spec || typeof spec !== "object") throw new Error("bad spec");
+    var aliases = { bar: "bar", bars: "bar", "столбцы": "bar", "столбчатый": "bar",
+      line: "line", lines: "line", "линии": "line", "график": "line",
+      pie: "pie", donut: "pie", doughnut: "pie", "круг": "pie", "доли": "pie" };
+    var type = aliases[String(spec.type || "bar").toLowerCase()] || "";
+    if (!type) throw new Error("bad type");
+    var labels = Array.isArray(spec.labels) ? spec.labels.slice(0, 60).map(function(x){ return String(x == null ? "" : x); }) : [];
+    var series = [];
+    if (Array.isArray(spec.series)){
+      spec.series.slice(0, 6).forEach(function(s){
+        if (!s || typeof s !== "object") return;
+        var data = chartNums(Array.isArray(s.data) ? s.data : (Array.isArray(s.values) ? s.values : [])).slice(0, 120);
+        if (data.length) series.push({ name: String(s.name == null ? (s.label == null ? "" : s.label) : s.name), data: data });
+      });
+    }
+    if (!series.length && Array.isArray(spec.values)) series.push({ name: String(spec.name || ""), data: chartNums(spec.values).slice(0, 120) });
+    if (!series.length) throw new Error("no data");
+    var maxLen = 0;
+    series.forEach(function(s){ if (s.data.length > maxLen) maxLen = s.data.length; });
+    while (labels.length < maxLen) labels.push(String(labels.length + 1));
+    var title = spec.title ? String(spec.title) : "";
+    var unit = spec.unit ? String(spec.unit) : "";
+    var head = title ? (unit ? title + " (" + unit + ")" : title) : unit;
+    var wrap = el("div", "md-chart");
+    if (head) wrap.appendChild(el("div", "md-chart-title", head));
+    var holder = el("div", "md-chart-svg");
+    holder.innerHTML = chartSvg(type, labels, series, head || title);
+    wrap.appendChild(holder);
+    var legend = [];
+    if (type === "pie"){
+      series[0].data.forEach(function(v, idx){
+        if (v > 0) legend.push({ name: labels[idx] || String(idx + 1), color: CHART_COLORS[idx % CHART_COLORS.length] });
+      });
+    } else if (series.length > 1 || (series.length === 1 && series[0].name)){
+      series.forEach(function(s, idx){ legend.push({ name: s.name || String(idx + 1), color: CHART_COLORS[idx % CHART_COLORS.length] }); });
+    }
+    if (legend.length){
+      var lg = el("div", "md-chart-legend");
+      legend.forEach(function(it){
+        var sp = el("span", "md-chart-legend-item");
+        var dot = el("i", "md-chart-dot"); dot.style.background = it.color;
+        sp.appendChild(dot); sp.appendChild(document.createTextNode(it.name)); lg.appendChild(sp);
+      });
+      wrap.appendChild(lg);
+    }
+    return wrap;
+  }
+
   /* ---------- таблицы ---------- */
   function cells(line){
     var s = line.trim().replace(/^\|/, "").replace(/\|$/, ""), out = [], cur = "", code = false;
@@ -193,7 +354,7 @@
         flush();
         var pad = m[1].length, mark = m[2], lang = m[3].trim().split(/\s+/)[0], code = []; i++;
         while (i < lines.length && !(lines[i].trim().indexOf(mark) === 0 && /^[`~]+$/.test(lines[i].trim()))){ code.push(dedent(lines[i], pad)); i++; }
-        i++; parent.appendChild(codeBlock(code.join("\n"), lang, opts)); continue;
+        i++; parent.appendChild(lang && String(lang).toLowerCase() === "chart" ? chartBlock(code.join("\n"), opts) : codeBlock(code.join("\n"), lang, opts)); continue;
       }
       if (/^\s*(\$\$|\\\[)/.test(line)){
         flush();
@@ -259,6 +420,7 @@
   function plain(text){
     var root = render(text);
     root.querySelectorAll(".md-pre").forEach(function(n){ n.remove(); });
+    root.querySelectorAll(".md-chart").forEach(function(n){ n.remove(); });
     root.querySelectorAll("p,li,h3,h4,h5,h6,tr,td,th").forEach(function(n){ n.appendChild(document.createTextNode(/^T[DH]$/.test(n.tagName) ? ", " : "\n")); });
     return root.textContent.replace(/\n{2,}/g, "\n").trim();
   }

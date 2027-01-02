@@ -652,6 +652,22 @@ test("sync preserves activity and message flags through a round trip", async () 
   assert.equal(message.attach[0].name, "a.txt");
 });
 
+test("build 150: chart fence renders native SVG chart, bad JSON falls back to code", () => {
+  const md = markdownDocument();
+  const bar = md.render("```chart\n{\"type\":\"bar\",\"title\":\"Продажи\",\"labels\":[\"Янв\",\"Фев\"],\"series\":[{\"name\":\"S\",\"data\":[3,7]}]}\n```", {});
+  const barNodes = flatten(bar);
+  assert.ok(barNodes.some((n) => n.className === "md-chart"));
+  const holder = barNodes.find((n) => n.className === "md-chart-svg");
+  assert.ok(holder && typeof holder.innerHTML === "string" && holder.innerHTML.includes("<svg") && holder.innerHTML.includes("<rect") && holder.innerHTML.includes("Янв"));
+  const pie = md.render("```chart\n{\"type\":\"pie\",\"labels\":[\"A\",\"B\"],\"values\":[1,3]}\n```", {});
+  const pieHolder = flatten(pie).find((n) => n.className === "md-chart-svg");
+  assert.ok(pieHolder && pieHolder.innerHTML.includes("<path") && pieHolder.innerHTML.includes("75%"));
+  const bad = md.render("```chart\n{not json}\n```", {});
+  assert.ok(flatten(bad).some((n) => n.className === "md-pre"));
+  assert.ok(read("functions/api/chat.js").includes("```chart"));
+  assert.ok(read("index.html").includes("```chart"));
+});
+
 test("build 149: chat artifact file tools and provider auto-disable", async () => {
   const tools = await import("../server/tools.js");
   for (const n of ["create_file", "read_file", "edit_file", "list_files", "delete_file"]) assert.equal(tools.isToolName(n), true, n);
