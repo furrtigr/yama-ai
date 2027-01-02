@@ -1970,7 +1970,7 @@
     button:active{scale:.96}
     @media (prefers-reduced-motion:reduce){details::details-content,button{transition:none}}
 </style>
-<link rel="stylesheet" href="css/markdown.css?v=133">
+<link rel="stylesheet" href="css/markdown.css?v=134">
 </head>
 <body>
 <div class="app" id="app">
@@ -2727,8 +2727,8 @@
   <button type="button" id="undoBtn" data-i18n="undo.btn">Отменить</button>
 </div>
 
-<script src="js/api.js?v=133"></script>
-<script src="js/markdown.js?v=133"></script>
+<script src="js/api.js?v=134"></script>
+<script src="js/markdown.js?v=134"></script>
 <script>
 (function(){
   "use strict";
@@ -7309,9 +7309,13 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.9.25 Beta";
+  var YAMA_VERSION = "v1.9.26 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.9.26 Beta", date: "02.01.2027",
+    ru: {"new": [], "changed": ["Обновление больше не залипает на старой версии: если привычная перезагрузка вернула прежнюю оболочку из кэша, приложение само сносит старые кэши и обновляется жёстко; если свой адрес недоступен из сети, а другой уже на новой сборке — переходит на доступный адрес"], "fix": ["Подпись версии в шторке не откатывается на более старую при рассинхроне адресов"], "removed": []},
+    en: {"new": [], "changed": ["Updates no longer stick on the old version: if a plain reload brought back the previous shell from cache, the app now clears stale caches and updates hard; if its own address is unreachable while the other one already has the new build, it moves to the reachable address"], "fix": ["The version label in the drawer no longer rolls back to an older version when the two addresses are out of sync"], "removed": []}
+  }, {
     version: "v1.9.25 Beta", date: "02.01.2027",
     ru: {"new": ["Видимая плашка поиска над ответом: во время работы Агента по интернету — «Ищет в интернете…», после — со списком источников (открывается по клику)"], "changed": ["Запасной адрес API: если pages.dev недоступен из сети, зеркало на GitHub Pages само переключается на Worker на workers.dev — чат, лимиты и синхронизация работают без VPN"], "fix": ["Спама «Нет сети» в ленте чата больше нет: при офлайне заметка добавляется один раз, повторы только обновляют счётчик очереди"], "removed": []},
     en: {"new": ["Visible search card above the answer: while the Agent browses the web — “Searching the web…”, afterwards with a clickable list of sources"], "changed": ["Fallback API address: if pages.dev is unreachable from your network, the GitHub Pages mirror switches itself to a Worker on workers.dev — chat, limits and sync work without a VPN"], "fix": ["No more “No connection” spam in the chat feed: the offline note is added once, retries only update the queue counter"], "removed": []}
@@ -9139,8 +9143,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v133";
-  var YAMA_BUILD_NUM = 133; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v134";
+  var YAMA_BUILD_NUM = 134; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
@@ -9205,14 +9209,46 @@
         maybeAutoUpdate(tg);
       }, 4000);
     }
+    function lsGet(k){ try { return localStorage.getItem(k) || ""; } catch(e){ return ""; } }
+    function lsSet(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+    /* жёсткое обновление: сносим регистрацию SW и все yama-кэши, затем перезагрузка
+       (или переход на доступный адрес). Лечит залипание «перезагрузился — снова старая оболочка из кэша» */
+    function nukeSwAndCaches(done){
+      var finished = false;
+      var finish = function(){ if (!finished){ finished = true; if (done) done(); } };
+      try {
+        var regsP = (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) ? navigator.serviceWorker.getRegistrations() : Promise.resolve([]);
+        Promise.resolve(regsP)
+          .then(function(regs){ return Promise.all((regs || []).map(function(r){ return r.unregister().catch(function(){}); })); })
+          .then(function(){ return (window.caches && caches.keys) ? caches.keys() : []; })
+          .then(function(keys){ return Promise.all((keys || []).filter(function(k){ return k.indexOf("yama-pwa-") === 0; }).map(function(k){ return caches.delete(k).catch(function(){}); })); })
+          .then(finish, finish);
+      } catch(e){ finish(); }
+      setTimeout(finish, 2500); /* не висим, если API молчит */
+    }
+    function hardUpdate(redirectUrl){
+      if (reloadingForUpdate) return;
+      reloadingForUpdate = true;
+      if (swReg && swReg.waiting){ try { swReg.waiting.postMessage({type:"SKIP_WAITING"}); } catch(e){} }
+      nukeSwAndCaches(function(){
+        if (redirectUrl) window.location.replace(redirectUrl);
+        else window.location.reload();
+      });
+    }
     function maybeAutoUpdate(target){
       if (!target) return;
       markUpdateReady(); /* зелёная точка и «Обновить» остаются как ручной вариант */
-      var tried=autoTriedAt(target);
-      if (tried && Date.now()-tried<600000) return; /* одна автопопытка на сборку за 10 минут: без петель перезагрузки */
+      var attKey = "yama-upd-att-" + target;
+      var att = parseInt(lsGet(attKey) || "0", 10) || 0;
+      var lastTry = parseInt(lsGet(attKey + "-ts") || "0", 10) || 0;
+      if (att > 0 && Date.now() - lastTry < 20000) return; /* шторм проверок: не дёргаем перезагрузку чаще раза в 20 с */
       if (updateBusy()){ pendingAutoTarget=target; schedulePendingAuto(); return; }
+      lsSet(attKey, String(att + 1)); lsSet(attKey + "-ts", String(Date.now()));
       markAutoTried(target);
-      applyUpdate();
+      /* второй круг с той же целью: обычная перезагрузка уже была и не помогла (старая
+         оболочка вернулась из кэша) — теперь жёстко: SW и кэши под снос */
+      if (att >= 1) hardUpdate();
+      else applyUpdate();
     }
     function reloadForNewVersion(v){
       if (!v) return;
@@ -9225,7 +9261,8 @@
       setTimeout(function(){ window.location.reload(); }, 150);
     }
     var updNowBtn = document.getElementById("updNow");
-    if (updNowBtn) updNowBtn.addEventListener("click", applyUpdate);
+    /* ручная кнопка «Обновить» — всегда жёсткая: пользователь нажал именно потому, что что-то залипло */
+    if (updNowBtn) updNowBtn.addEventListener("click", function(){ hardUpdate(); });
     function fetchBuild(url){
       return fetch(url, {cache:"no-store", mode:"cors"}).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ return { b:(j && typeof j.build==="number") ? j.build : 0, v:(j && typeof j.version==="string") ? j.version : "" }; }).catch(function(){ return { b:0, v:"" }; });
     }
@@ -9241,13 +9278,27 @@
       YAMA_ALT_VERSIONS.forEach(function(u){ if (u!==ownAbs) urls.push(u); });
       Promise.all([checkSwVersion(), Promise.all(urls.map(fetchBuild))]).then(function(res){
         var v=res[0], builds=res[1]||[];
-        var ownInfo=builds[0]||{b:0,v:""}, ownBuild=ownInfo.b||0, altMax=0, i;
-        for (i=1;i<builds.length;i++) if (builds[i] && builds[i].b>altMax) altMax=builds[i].b;
-        if (ownInfo.v){ var dv=document.getElementById("drawerVer"); if (dv) dv.textContent=ownInfo.v; }
+        var ownInfo=builds[0]||{b:0,v:""}, ownBuild=ownInfo.b||0, altMax=0, altBest=null, i;
+        for (i=1;i<builds.length;i++) if (builds[i] && builds[i].b>altMax){ altMax=builds[i].b; altBest=builds[i]; }
+        /* подпись версии в шторке не откатываем назад: свой version.json в момент рассинхрона
+           адресов может отставать от оболочки — показываем только свою или более новую */
+        if (ownInfo.v && ownBuild>=YAMA_BUILD_NUM){ var dv=document.getElementById("drawerVer"); if (dv) dv.textContent=ownInfo.v; }
         if ((v && v!==YAMA_BUILD_SW) || ownBuild>YAMA_BUILD_NUM){
           maybeAutoUpdate("own:"+(v||ownBuild));
         } else if (altMax>YAMA_BUILD_NUM){
           markUpdateReady();
+          /* свой адрес недоступен из сети (version.json не отвечает), а другой уже на новой сборке:
+             оболочка залипла на старой из кэша и перезагрузки своего адреса её не починят.
+             После двух таких проверок сносим SW/кэши и уходим на доступный адрес с новой версией */
+          if (!ownBuild && altBest && altBest.u){
+            var rKey = "yama-rescue-" + altMax;
+            var rN = parseInt(lsGet(rKey) || "0", 10) || 0;
+            lsSet(rKey, String(rN + 1));
+            if (rN >= 1 && !updateBusy()){
+              var base = String(altBest.u).replace(/version\.json(\?.*)?$/, "");
+              hardUpdate(base);
+            }
+          }
         }
       }).catch(function(){});
     }

@@ -1,12 +1,12 @@
 const CACHE_PREFIX = "yama-pwa-";
-const CACHE = "yama-pwa-v133";
+const CACHE = "yama-pwa-v134";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./css/markdown.css?v=133",
-  "./js/api.js?v=133",
-  "./js/markdown.js?v=133",
+  "./css/markdown.css?v=134",
+  "./js/api.js?v=134",
+  "./js/markdown.js?v=134",
   "./assets/logo-mark.png",
   "./assets/max-mark.svg",
   "./assets/max-mark.png",
@@ -60,7 +60,13 @@ self.addEventListener("fetch", (event) => {
       }
       if (fresh) {
         if (fresh.ok && !path.includes("/api/")) {
-          caches.open(CACHE).then(function (c) { return c.put(req, fresh.clone()); }).catch(function () {});
+          caches.open(CACHE).then(function (c) {
+            var p = c.put(req, fresh.clone());
+            /* навигационный ответ также кладем ключом ./index.html: офлайн-запасной вариант
+               обязан быть свежайшей оболочкой, а не той, что прекэшилась при установке */
+            if (req.mode === "navigate") p = p.then(function () { return c.put("./index.html", fresh.clone()); }).catch(function () {});
+            return p;
+          }).catch(function () {});
         }
         return fresh;
       }

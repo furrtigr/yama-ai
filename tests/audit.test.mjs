@@ -222,7 +222,7 @@ test("service worker deletes old Yama caches but keeps the current and other app
   listeners.activate({ waitUntil: (promise) => { pending = promise; } });
   await pending;
   assert.ok(deleted.includes("yama-pwa-v131"));
-  assert.ok(!deleted.includes("yama-pwa-v133"));
+  assert.ok(!deleted.includes("yama-pwa-v134"));
   assert.ok(!deleted.includes("another-app-cache"));
 });
 
@@ -438,6 +438,18 @@ test("offline queue note is appended once per queued message, duplicates only re
   assert.match(html, /if \(showNote\)\{[\s\S]{0,200}outbox\.note/);
   assert.match(html, /noteShown === true/);
   assert.match(html, /noteShown/);
+});
+
+test("stuck-shell rescue: hard update nukes SW+caches and alt-origin rescue when own origin is unreachable", async () => {
+  const html = read("index.html");
+  assert.match(html, /function hardUpdate\(/);
+  assert.match(html, /function nukeSwAndCaches\(/);
+  assert.match(html, /getElementById\("updNow"\)[\s\S]{0,300}hardUpdate\(\)/);
+  assert.match(html, /yama-rescue-/);
+  assert.match(html, /ownBuild>=YAMA_BUILD_NUM/);
+  assert.match(html, /att >= 1\) hardUpdate\(\)/);
+  const sw = read("sw.js");
+  assert.match(sw, /c\.put\("\.\/index\.html", fresh\.clone\(\)\)/);
 });
 
 test("sync preserves activity and message flags through a round trip", async () => {
