@@ -1986,7 +1986,7 @@
     button:active{scale:.96}
     @media (prefers-reduced-motion:reduce){details::details-content,button{transition:none}}
 </style>
-<link rel="stylesheet" href="css/markdown.css?v=145">
+<link rel="stylesheet" href="css/markdown.css?v=146">
 </head>
 <body>
 <div class="app" id="app">
@@ -2545,7 +2545,7 @@
         <div class="sheet-sec">Добавить свой ключ · Add your key</div>
         <p class="sheet-hint">Ключ попадёт в общий пул: им будут пользоваться все, а общий лимит вырастет. Убрать можно, введя тот же ключ. Your key is shared with all users.</p>
         <div style="display:flex;flex-direction:column;gap:8px;padding:0 0 12px">
-          <select id="ownProv" style="font:inherit;color:inherit;background:transparent;border:1px solid rgba(128,128,128,.35);border-radius:12px;padding:10px"><option value="groq">Groq</option><option value="google">Google AI Studio</option><option value="openrouter">OpenRouter</option><option value="github">GitHub Models</option><option value="mistral">Mistral</option><option value="sambanova">SambaNova</option><option value="arena">Arena</option><option value="xkiro">XKiro</option></select>
+          <select id="ownProv" style="font:inherit;color:inherit;background:transparent;border:1px solid rgba(128,128,128,.35);border-radius:12px;padding:10px"><option value="groq">Groq</option><option value="google">Google AI Studio</option><option value="openrouter">OpenRouter</option><option value="github">GitHub Models</option><option value="sambanova">SambaNova</option><option value="arena">Arena</option><option value="xkiro">XKiro</option></select>
           <input id="ownKey" type="password" autocomplete="off" placeholder="API key" style="font:inherit;color:inherit;background:transparent;border:1px solid rgba(128,128,128,.35);border-radius:12px;padding:10px">
           <button type="button" class="drawer-ver" id="ownAdd">Добавить · Add</button>
           <button type="button" class="drawer-ver" id="ownDel">Убрать · Remove</button>
@@ -2752,8 +2752,8 @@
   <button type="button" id="undoBtn" data-i18n="undo.btn">Отменить</button>
 </div>
 
-<script src="js/api.js?v=145"></script>
-<script src="js/markdown.js?v=145"></script>
+<script src="js/api.js?v=146"></script>
+<script src="js/markdown.js?v=146"></script>
 <script>
 (function(){
   "use strict";
@@ -3906,7 +3906,6 @@
       { name: "qwen3.8-max:free (XKiro)", ref: "xkiro:qwen/qwen3.8-max:free", prov: "xkiro", ico: "qwen", caps: ["vision", "files", "web"] },
       { name: "qwen3.8-omni-flash:free (XKiro)", ref: "xkiro:qwen/qwen3.8-omni-flash:free", prov: "xkiro", ico: "qwen", caps: ["vision", "files", "web"] },
       { name: "qwen3-coder-plus:free (XKiro)", ref: "xkiro:qwen/qwen3-coder-plus:free", prov: "xkiro", ico: "qwen", caps: ["files", "web"] },
-      { name: "mistral-small-latest", ref: "mistral:mistral-small-latest", prov: "mistral", ico: "mistralai", caps: ["files", "web"] }
     ],
     code: [
       { name: "claude-sonnet-5-6", ref: "arena:claude-sonnet-5-6", prov: "anthropic", ico: "anthropic", caps: ["vision", "files", "web"] },
@@ -3927,7 +3926,6 @@
       { name: "gpt-6-sol", ref: "arena:gpt-6-sol", prov: "openai", ico: "openai", caps: ["vision", "files", "web"] },
       { name: "glm-5.3:free", ref: "openrouter:z-ai/glm-5.3:free", prov: "zhipu", ico: "zhipu", caps: ["files", "web"] },
       { name: "gpt-oss-20b", ref: "groq:openai/gpt-oss-20b", prov: "groq", ico: "openai", caps: ["files", "web"] },
-      { name: "codestral-latest", ref: "mistral:codestral-latest", prov: "mistral", ico: "mistralai", caps: ["files", "web"] },
       { name: "qwen3-coder-plus:free (XKiro)", ref: "xkiro:qwen/qwen3-coder-plus:free", prov: "xkiro", ico: "qwen", caps: ["files", "web"] }
     ],
     image: [
@@ -4622,7 +4620,7 @@
   function saveCachedLimits(data) {
     try { localStorage.setItem(LIMITS_CACHE_KEY, JSON.stringify({ at: Date.now(), data: data })); } catch (e) {}
   }
-  var LIMIT_PROVIDERS = ["groq", "google", "openrouter", "pollinations", "sambanova", "github", "mistral", "ovh", "cfai", "xkiro"];
+  var LIMIT_PROVIDERS = ["groq", "google", "openrouter", "pollinations", "sambanova", "github", "ovh", "cfai", "xkiro"];
 
   function escapeLimitHtml(value) {
     return String(value == null ? "" : value).replace(/[&<>"']/g, function (c) {
@@ -7401,9 +7399,13 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.9.37 Beta";
+  var YAMA_VERSION = "v1.9.38 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.9.38 Beta", date: "02.01.2027",
+    ru: {"new": [], "changed": ["Пул ключей XKiro расширен до 5 ключей владельца — общий лимит провайдера вырос"], "fix": ["Провайдер Mistral отключён и полностью убран: бесплатный режим Mistral не включает доступ к API (на всех ключах — 402 «subscription required»), для API нужны карта и prepaid-кредиты"]},
+    en: {"new": [], "changed": ["XKiro key pool expanded to 5 owner keys — the provider's overall limit grew"], "fix": ["Mistral provider disabled and fully removed: Mistral's free mode includes no API access (402 subscription-required on every key); the API needs a card and prepaid credits"]}
+  }, {
     version: "v1.9.37 Beta", date: "02.01.2027",
     ru: {"new": ["Новый бесплатный провайдер XKiro: 45 бесплатных моделей без карты (Grok 4.7, Qwen3.8 Max и Omni Flash, Qwen3 Coder Plus — проверено вживую) — в пикере моделей, в цепочке Агента, во вкладке «Лимиты» и в «Ключах»", "Mistral подключён ключами владельца (пул из 5 ключей): mistral-small-latest в текстовом списке, codestral-latest в кодовом"], "changed": [], "fix": []},
     en: {"new": ["New free provider XKiro: 45 free models, no card needed (Grok 4.7, Qwen3.8 Max and Omni Flash, Qwen3 Coder Plus — verified live) in the model picker, the Agent chain, the Limits tab and Keys", "Mistral connected with the owner's keys (pool of 5): mistral-small-latest in the text list, codestral-latest in the code list"], "changed": [], "fix": []}
@@ -9317,8 +9319,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v145";
-  var YAMA_BUILD_NUM = 145; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v146";
+  var YAMA_BUILD_NUM = 146; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;

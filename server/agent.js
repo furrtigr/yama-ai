@@ -17,7 +17,7 @@ export function taskTier(text) {
 const MODELS = {
   groq: "openai/gpt-oss-120b", google: "gemini-2.5-flash", openrouter: "openrouter/free",
   pollinations: "openai", cfai: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", arena: "arena-auto",
-  github: "openai/gpt-4.1-mini", mistral: "mistral-small-latest",
+  github: "openai/gpt-4.1-mini",
   sambanova: "gpt-oss-120b", ovh: "gpt-oss-120b", xkiro: "x-ai/grok-4.7",
 };
 
@@ -26,8 +26,8 @@ export async function agentOrder(env, tier, task, counts) {
   if (task.hasImages) order = ["google", "openrouter", "xkiro"];
   /* Pollinations убран из маршрутов: провайдер стал платным (баланс/квесты),
      а его балансные ошибки протекали пользователю как «ответы» */
-  else if (tier === 3) order = ["google", "groq", "openrouter", "xkiro", "arena", "github", "sambanova", "cfai", "mistral", "ovh"];
-  else order = ["groq", "google", "cfai", "openrouter", "xkiro", "sambanova", "github", "mistral", "arena", "ovh"];
+  else if (tier === 3) order = ["google", "groq", "openrouter", "xkiro", "arena", "github", "sambanova", "cfai", "ovh"];
+  else order = ["groq", "google", "cfai", "openrouter", "xkiro", "sambanova", "github", "arena", "ovh"];
   // Кап авто-Aren'ы исчерпан — провайдер полностью вне автоматической цепочки (не просто в конец).
   // Явный выбор модели Arena пользователем идёт через runModel/runModelStream и кап не затрагивает.
   if (order.indexOf("arena") >= 0 && await arenaAutoCapped(env)) {

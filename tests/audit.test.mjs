@@ -288,14 +288,15 @@ test("facts are limited to global facts and the current chat", async () => {
 test("bytez provider is fully disabled", async () => {
   const status = await getProviderStatus({});
   assert.ok(!("bytez" in status.providers));
+  assert.ok(!("mistral" in status.providers));
   const order = await agentOrder({}, 2, { hasImages: false }, {});
   assert.ok(!order.includes("bytez"));
+  assert.ok(!order.includes("mistral"));
 });
 
 test("provider availability and Arena account-wide ratio are consistent", async () => {
-  const status = await getProviderStatus({ GITHUB_MODELS_KEYS: "configured", MISTRAL_API_KEYS: "configured", XKIRO_API_KEYS: "configured" });
+  const status = await getProviderStatus({ GITHUB_MODELS_KEYS: "configured", XKIRO_API_KEYS: "configured" });
   assert.equal(status.providers.github.available, true);
-  assert.equal(status.providers.mistral.available, true);
   assert.equal(status.providers.xkiro.available, true);
   const ratio = await usageRatio({ DB: usageDb(4800) }, "arena", 4);
   assert.equal(ratio, 1);

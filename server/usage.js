@@ -60,14 +60,6 @@ export const PROVIDER_DEFAULTS = {
     source: "public",
     note: "Free tier with a GitHub account; per-model limits vary (roughly 15 RPM / 150 RPD for small models). PAT with models:read goes in Keys"
   },
-  mistral: {
-    name: "Mistral La Plateforme",
-    rpm: 20,
-    rpd: null,
-    dayMode: "rolling",
-    source: "public",
-    note: "Free experiment plan after opting in: about 1 request/sec and 500K tokens/minute; caps vary by model"
-  },
   sambanova: {
     name: "SambaNova Cloud",
     rpm: 20,
@@ -138,7 +130,7 @@ function pool(env, name) {
 const POOL_ENV = {
   groq: "GROQ_API_KEYS", google: "GOOGLE_API_KEYS", openrouter: "OPENROUTER_API_KEYS",
   pollinations: "POLLINATIONS_API_KEYS", arena: "ARENA_API_KEYS", github: "GITHUB_MODELS_KEYS",
-  mistral: "MISTRAL_API_KEYS", sambanova: "SAMBANOVA_API_KEYS", xkiro: "XKIRO_API_KEYS"
+  sambanova: "SAMBANOVA_API_KEYS", xkiro: "XKIRO_API_KEYS"
 };
 
 function keyFor(env, provider) {
