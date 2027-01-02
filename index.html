@@ -259,6 +259,19 @@
     .file-card-name{flex:1;font-size:13.5px;font-weight:600;word-break:break-all}
     .file-card-dl{color:var(--accent);text-decoration:none;font-weight:700;font-size:13px;white-space:nowrap}
     .file-card-dl:hover{text-decoration:underline}
+    .file-card-view{color:var(--accent);text-decoration:none;font-weight:700;font-size:13px;white-space:nowrap;cursor:pointer}
+    .files-view{white-space:pre-wrap;word-break:break-word;background:rgba(var(--wh),.04);border:1px solid rgba(var(--wh),.10);border-radius:10px;padding:10px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;max-height:52vh;overflow:auto}
+    .files-edit{width:100%;box-sizing:border-box;min-height:180px;resize:vertical;background:rgba(var(--wh),.04);color:var(--text);border:1px solid rgba(var(--wh),.14);border-radius:10px;padding:10px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace}
+    .files-meta{font-size:12.5px;color:var(--muted);margin:0 0 8px;line-height:1.45}
+    .files-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+    .files-actions .modal-btn{flex:1 1 30%;width:auto;margin-top:0;height:46px;font-size:14.5px}
+    .files-actions .modal-btn.ghost{margin-top:0}
+    .files-actions .modal-btn[hidden]{display:none}
+    #fileModalDl{display:flex;align-items:center;justify-content:center;text-decoration:none}
+    .files-row{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;text-align:left;padding:11px 12px;margin-top:8px;border:1px solid rgba(var(--wh),.12);border-radius:12px;background:rgba(var(--wh),.04);color:var(--text);font:inherit;cursor:pointer}
+    .files-row .file-card-name{flex:1;font-size:13.5px;font-weight:600;word-break:break-all}
+    .files-row-meta{font-size:11.5px;color:var(--muted);white-space:nowrap}
+    .files-row-open{color:var(--accent);font-weight:700;font-size:13px;white-space:nowrap}
     .run-gallery{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
     .run-gallery a{display:block;width:64px;height:64px;border-radius:10px;overflow:hidden;background:rgba(var(--wh),.06);flex:none}
     .run-gallery img{width:100%;height:100%;object-fit:cover;display:block}
@@ -1986,7 +1999,7 @@
     button:active{scale:.96}
     @media (prefers-reduced-motion:reduce){details::details-content,button{transition:none}}
 </style>
-<link rel="stylesheet" href="css/markdown.css?v=148">
+<link rel="stylesheet" href="css/markdown.css?v=149">
 </head>
 <body>
 <div class="app" id="app">
@@ -2001,6 +2014,9 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
       </button>
     </div>
+    <button class="top-icon" id="filesBtn" type="button" aria-label="Файлы чата" title="Файлы чата">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+    </button>
     <button class="top-icon" id="newChatBtn" type="button" aria-label="Новый чат" title="Новый чат">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
     </button>
@@ -2682,6 +2698,27 @@
   </div>
 </div>
 
+<!-- файлы-артефакты: просмотр/правка одного файла и список файлов чата -->
+<div class="modal-back" id="fileModalBack" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="fileModalTitle">
+    <div class="modal-head">
+      <h3 id="fileModalTitle">Файл</h3>
+      <button class="modal-x" id="fileModalX" type="button" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div id="fileModalBody"></div>
+    <div class="files-actions">
+      <button class="modal-btn" id="fileModalEdit" type="button" hidden>Править</button>
+      <button class="modal-btn" id="fileModalSave" type="button" hidden>Сохранить</button>
+      <button class="modal-btn" id="fileModalRefresh" type="button" hidden>Обновить</button>
+      <a class="modal-btn ghost" id="fileModalDl" href="#" download hidden>Скачать файл</a>
+      <button class="modal-btn danger" id="fileModalDel" type="button" hidden>Удалить</button>
+      <button class="modal-btn ghost" id="fileModalClose" type="button">Закрыть</button>
+    </div>
+  </div>
+</div>
+
 <!-- окно «Новое обновление!»: почти на весь экран, закрывается крестиком -->
 <div class="upd-back" id="updBack" hidden>
   <div class="upd" role="dialog" aria-modal="true" aria-labelledby="updTitle">
@@ -2752,8 +2789,8 @@
   <button type="button" id="undoBtn" data-i18n="undo.btn">Отменить</button>
 </div>
 
-<script src="js/api.js?v=148"></script>
-<script src="js/markdown.js?v=148"></script>
+<script src="js/api.js?v=149"></script>
+<script src="js/markdown.js?v=149"></script>
 <script>
 (function(){
   "use strict";
@@ -3352,7 +3389,10 @@
       var nm = document.createElement("span"); nm.className = "file-card-name"; nm.textContent = r.file.name || "file.txt";
       var dl = document.createElement("a"); dl.className = "file-card-dl"; dl.href = yamaFileUrl(r.file.id);
       dl.textContent = t("act.download");
-      card.appendChild(nm); card.appendChild(dl);
+      card.appendChild(nm);
+      var vw = document.createElement("a"); vw.className = "file-card-view"; vw.textContent = t("act.view");
+      vw.addEventListener("click", function(){ openFileViewer(r.file); });
+      card.appendChild(vw); card.appendChild(dl);
       box.appendChild(card);
     });
     return box;
@@ -4896,6 +4936,7 @@
       var p = limitsData.providers[id] || {};
       var scope = summarizeClientScope(limitsData.providers, [id], "text");
       var providerSubtitle = p.available === false ? t("limits.unavailablePool") : "";
+      if (p.downSec > 0) providerSubtitle += (providerSubtitle ? " · " : "") + t("limits.down").replace("{s}", String(Math.ceil(p.downSec / 60)));
       var pInfo = limitsChangedInfo && limitsChangedInfo.providers ? limitsChangedInfo.providers[id] : null;
       var tip = (p.note || "") + (p.source === "api" ? " · " + t("limits.live") : p.source === "local" ? " · " + t("limits.local") : "");
       return limitCardHtml(p.name || id, providerSubtitle + limitsDeltaText(pInfo), scope, pInfo && pInfo.changed ? "changed" : "", false, tip);
@@ -6595,6 +6636,27 @@
       "act.toolDone": "Выполнил действие",
       "act.noSources": "Страницы не открылись — ответ по выдержкам поиска",
       "act.download": "Скачать файл",
+      "act.view": "Просмотр",
+      "act.open": "Открыть",
+      "act.editFile": "Править",
+      "act.save": "Сохранить",
+      "act.saved": "Файл сохранён",
+      "act.saveError": "Не удалось сохранить файл.",
+      "act.deleteQ": "Удалить этот файл из памяти чата?",
+      "act.deleteConfirm": "Удалить",
+      "act.deleted": "Файл удалён",
+      "act.close": "Закрыть",
+      "act.bytesUnit": "байт",
+      "act.files": "Файлы чата",
+      "act.filesInChat": "Файлы этого чата",
+      "act.filesEmpty": "В этом чате пока нет файлов. Попросите Агента создать файл — он запомнит его здесь.",
+      "act.filesRefresh": "Обновить",
+      "act.filesError": "Не удалось загрузить файлы.",
+      "act.filesOffline": "Нужен включённый синк: включите синхронизацию в настройках, затем повторите.",
+      "act.fileNotFound": "Файл не найден.",
+      "act.fileView": "Просмотр файла",
+      "act.fileEdit": "Правка файла",
+      "limits.down": "автоотключён (~{s} мин)",
       "act.plan": "План",
       "act.output": "Вывод",
       "act.sources": "Источники",
@@ -6868,6 +6930,27 @@
       "act.toolDone": "Ran tool",
       "act.noSources": "Pages didn't open — answer from search snippets",
       "act.download": "Download file",
+      "act.view": "View",
+      "act.open": "Open",
+      "act.editFile": "Edit",
+      "act.save": "Save",
+      "act.saved": "File saved",
+      "act.saveError": "Could not save the file.",
+      "act.deleteQ": "Delete this file from the chat memory?",
+      "act.deleteConfirm": "Delete",
+      "act.deleted": "File deleted",
+      "act.close": "Close",
+      "act.bytesUnit": "bytes",
+      "act.files": "Chat files",
+      "act.filesInChat": "Files in this chat",
+      "act.filesEmpty": "No files in this chat yet. Ask the Agent to create a file — it will remember it here.",
+      "act.filesRefresh": "Refresh",
+      "act.filesError": "Could not load files.",
+      "act.filesOffline": "Sync must be on: enable sync in Settings, then try again.",
+      "act.fileNotFound": "File not found.",
+      "act.fileView": "View file",
+      "act.fileEdit": "Edit file",
+      "limits.down": "auto-disabled (~{s} min)",
       "act.plan": "Plan",
       "act.output": "Output",
       "act.sources": "Sources",
@@ -6919,7 +7002,7 @@
     }
   };
   function t(key){ var d = I18N[lang] || I18N.ru; return d[key] || (I18N.ru[key] || key); }
-  var ARIA_PAIRS = [["Меню", "Menu"], ["Действия с чатом", "Chat actions"], ["Новый чат", "New chat"], ["Назад", "Back"], ["Дружелюбие", "Friendliness"], ["Энтузиазм", "Enthusiasm"], ["Заголовки и списки", "Headings and lists"], ["Эмодзи", "Emoji"], ["Опиши задачу", "Describe the task"], ["Остановить генерацию", "Stop generation"], ["Голосовой ввод", "Voice input"], ["Отправить", "Send"], ["Добавить", "Add"], ["Выбор модели", "Choose model"], ["Отменить диктовку", "Cancel dictation"], ["Пауза", "Pause"], ["Продолжить голосовой ввод", "Resume voice input"], ["Вставить текст в поле ввода", "Insert text into the input"], ["Отправить распознанный текст", "Send recognized text"], ["Закрыть меню", "Close menu"], ["Поиск по чатам", "Search chats"], ["Закрыть поиск", "Close search"], ["Поиск слов в чатах", "Search words in chats"], ["Действия с чатом", "Chat actions"], ["Закрыть", "Close"], ["Сменить фото профиля", "Change profile photo"], ["Фото профиля", "Profile photo"], ["Масштаб", "Zoom"], ["Копировать ответ", "Copy answer"], ["Прочитать вслух", "Read aloud"], ["Копировать сообщение", "Copy message"], ["Открыть чат", "Open chat"], ["Удалить чат", "Delete chat"]];
+  var ARIA_PAIRS = [["Меню", "Menu"], ["Действия с чатом", "Chat actions"], ["Новый чат", "New chat"], ["Назад", "Back"], ["Дружелюбие", "Friendliness"], ["Энтузиазм", "Enthusiasm"], ["Заголовки и списки", "Headings and lists"], ["Эмодзи", "Emoji"], ["Опиши задачу", "Describe the task"], ["Остановить генерацию", "Stop generation"], ["Голосовой ввод", "Voice input"], ["Отправить", "Send"], ["Добавить", "Add"], ["Выбор модели", "Choose model"], ["Отменить диктовку", "Cancel dictation"], ["Пауза", "Pause"], ["Продолжить голосовой ввод", "Resume voice input"], ["Вставить текст в поле ввода", "Insert text into the input"], ["Отправить распознанный текст", "Send recognized text"], ["Закрыть меню", "Close menu"], ["Поиск по чатам", "Search chats"], ["Закрыть поиск", "Close search"], ["Поиск слов в чатах", "Search words in chats"], ["Действия с чатом", "Chat actions"], ["Закрыть", "Close"],["Файлы чата", "Chat files"], ["Сменить фото профиля", "Change profile photo"], ["Фото профиля", "Profile photo"], ["Масштаб", "Zoom"], ["Копировать ответ", "Copy answer"], ["Прочитать вслух", "Read aloud"], ["Копировать сообщение", "Copy message"], ["Открыть чат", "Open chat"], ["Удалить чат", "Delete chat"]];
   function translate(){
     $$("[data-i18n]").forEach(function(el){ el.innerHTML = t(el.getAttribute("data-i18n")); });
     $$("[data-i18n-ph]").forEach(function(el){ el.placeholder = t(el.getAttribute("data-i18n-ph")); });
@@ -7411,9 +7494,13 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.9.40 Beta";
+  var YAMA_VERSION = "v1.9.41 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.9.41 Beta", date: "02.01.2027",
+    ru: {"new": ["Файлы-артефакты с памятью чата: Агент создаёт, читает, правит и удаляет файлы внутри чата — список файлов кнопкой в шапке чата, а у карточки файла теперь есть «Просмотр» с правками и удалением"], "changed": ["Провайдеры, у которых все ключи подряд отказали по доступу (401/402/403 — нет подписки или бюджета), автоматически отключаются на 10 минут и пропускаются в цепочке Агента; в «Лимитах» у них виден статус автоотключения"], "fix": []},
+    en: {"new": ["Chat-memory artifact files: the Agent creates, reads, edits and deletes files inside the chat — file list via the header button, and every file card now has a View with editing and delete"], "changed": ["Providers whose keys all refuse access in a row (401/402/403 — no subscription or budget) auto-disable for 10 minutes and are skipped in the Agent chain; Limits shows the auto-disabled status"], "fix": []}
+  }, {
     version: "v1.9.40 Beta", date: "02.01.2027",
     ru: {"new": ["Два новых бесплатных провайдера ключами владельца (проверено вживую): Routeway — бесплатные Gemma 4 26B :free; ShareLLM — DeepSeek V4 Flash, GLM-5.3-Flash, Kimi K3 и SenseNova 6.8 Flash Lite (токены с разными маршрутами — пул пробует каждый ключ)"], "changed": [], "fix": []},
     en: {"new": ["Two new free providers with owner keys (verified live): Routeway — free Gemma 4 26B :free models; ShareLLM — DeepSeek V4 Flash, GLM-5.3-Flash, Kimi K3 and SenseNova 6.8 Flash Lite (route-scoped tokens — the pool tries each key)"], "changed": [], "fix": []}
@@ -9339,8 +9426,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v148";
-  var YAMA_BUILD_NUM = 148; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v149";
+  var YAMA_BUILD_NUM = 149; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
@@ -9379,7 +9466,7 @@
     function updateBusy(){
       /* посреди действия не перезагружаемся: модалки, шторки, поиск, кроп, голос, печать, работа агента */
       function shown(sel){ var el=document.querySelector(sel); return !!(el && !el.hidden); }
-      if (shown("#modalBack") || shown("#settingsSheet") || shown("#searchScreen") || shown("#cropBack") || shown("#updBack") || shown("#modelSheet")) return true;
+      if (shown("#modalBack") || shown("#fileModalBack") || shown("#settingsSheet") || shown("#searchScreen") || shown("#cropBack") || shown("#updBack") || shown("#modelSheet")) return true;
       var drawerEl=document.getElementById("drawer");
       if (drawerEl && drawerEl.classList.contains("open")) return true;
       var vw=document.getElementById("voiceWrap");
@@ -9521,6 +9608,190 @@
       }).catch(function(){});
     });
   }
+
+  /* ---------- файлы-артефакты: просмотр/правка и список файлов чата (build 149) ---------- */
+  var fileModalState = null;
+  function fileApiUrl(q){ return YamaApi.url("/api/file" + (q ? ("?" + q) : "")); }
+  function fileSyncHeaders(){ return { "X-Yama-Sync": (window.__yamaSyncToken || "") }; }
+  function fileSizeText(n){
+    var b = Number(n) || 0;
+    if (b < 1024) return b + " " + t("act.bytesUnit");
+    if (b < 1048576) return (b / 1024).toFixed(1) + " KB";
+    return (b / 1048576).toFixed(1) + " MB";
+  }
+  function fileTimeText(ts){ if (!ts) return ""; try { return new Date(ts).toLocaleString(); } catch (e) { return ""; } }
+  function closeFileModal(){
+    var back = document.getElementById("fileModalBack");
+    if (back) back.hidden = true;
+    fileModalState = null;
+  }
+  function renderFileModal(){
+    var st = fileModalState; if (!st) return;
+    var title = document.getElementById("fileModalTitle");
+    var body = document.getElementById("fileModalBody");
+    var bEdit = document.getElementById("fileModalEdit");
+    var bSave = document.getElementById("fileModalSave");
+    var bRefresh = document.getElementById("fileModalRefresh");
+    var bDl = document.getElementById("fileModalDl");
+    var bDel = document.getElementById("fileModalDel");
+    var bClose = document.getElementById("fileModalClose");
+    bEdit.textContent = t("act.editFile");
+    bSave.textContent = t("act.save");
+    bRefresh.textContent = t("act.filesRefresh");
+    bDl.textContent = t("act.download");
+    bDel.textContent = t("act.deleteConfirm");
+    bClose.textContent = t("act.close");
+    body.innerHTML = "";
+    bEdit.hidden = true; bSave.hidden = true; bRefresh.hidden = true; bDl.hidden = true; bDel.hidden = true; bClose.hidden = false;
+    if (st.mode === "list"){
+      title.textContent = t("act.filesInChat");
+      bRefresh.hidden = false;
+      if (st.loading){ var lm = document.createElement("div"); lm.className = "files-meta"; lm.textContent = "…"; body.appendChild(lm); return; }
+      if (st.error){ var em = document.createElement("div"); em.className = "files-meta"; em.textContent = st.error; body.appendChild(em); return; }
+      var files = st.files || [];
+      if (!files.length){ var em2 = document.createElement("div"); em2.className = "files-meta"; em2.textContent = t("act.filesEmpty"); body.appendChild(em2); return; }
+      files.forEach(function(f){
+        var row = document.createElement("button"); row.type = "button"; row.className = "files-row";
+        var nm = document.createElement("span"); nm.className = "file-card-name"; nm.textContent = f.name || "file.txt";
+        var meta = document.createElement("span"); meta.className = "files-row-meta";
+        meta.textContent = fileSizeText(f.size) + (f.version ? " · v" + f.version : "") + (f.updated ? " · " + fileTimeText(f.updated) : "");
+        var open = document.createElement("span"); open.className = "files-row-open"; open.textContent = t("act.open");
+        row.appendChild(nm); row.appendChild(meta); row.appendChild(open);
+        (function(fileMeta){ row.addEventListener("click", function(){ openFileViewer(fileMeta, true); }); })(f);
+        body.appendChild(row);
+      });
+      return;
+    }
+    title.textContent = st.editing ? t("act.fileEdit") : t("act.fileView");
+    var meta2 = document.createElement("div"); meta2.className = "files-meta";
+    meta2.textContent = (st.meta && st.meta.name ? st.meta.name : "") + " · " + fileSizeText(st.meta && st.meta.size) + (st.meta && st.meta.version ? " · v" + st.meta.version : "") + (st.meta && st.meta.updated ? " · " + fileTimeText(st.meta.updated) : "");
+    body.appendChild(meta2);
+    if (st.loading){ var lm2 = document.createElement("div"); lm2.className = "files-meta"; lm2.textContent = "…"; body.appendChild(lm2); return; }
+    if (st.error){ var em3 = document.createElement("div"); em3.className = "files-meta"; em3.textContent = st.error; body.appendChild(em3); return; }
+    if (st.editing){
+      var ta = document.createElement("textarea"); ta.className = "files-edit"; ta.id = "fileEditText"; ta.value = st.content || "";
+      body.appendChild(ta);
+      bSave.hidden = false;
+    } else {
+      var pre = document.createElement("pre"); pre.className = "files-view"; pre.textContent = st.content || "";
+      body.appendChild(pre);
+      bEdit.hidden = false;
+    }
+    bDl.hidden = false;
+    bDl.href = yamaFileUrl(st.meta.id);
+    bDel.hidden = false;
+  }
+  async function openFileViewer(meta, fromList){
+    if (!meta || !meta.id) return;
+    var back = document.getElementById("fileModalBack");
+    if (!back) return;
+    back.hidden = false;
+    fileModalState = { mode: "view", meta: meta, content: "", loading: true, error: "", editing: false, fromList: !!fromList };
+    renderFileModal();
+    try {
+      var res = await fetch(fileApiUrl("action=get&id=" + encodeURIComponent(meta.id)), { headers: fileSyncHeaders(), cache: "no-store" });
+      var data = await res.json().catch(function(){ return null; });
+      if (!fileModalState || fileModalState.mode !== "view") return;
+      if (!res.ok || !data || !data.file){
+        fileModalState.error = (data && data.error === "forbidden") ? t("act.filesOffline") : t("act.fileNotFound");
+        fileModalState.loading = false; renderFileModal(); return;
+      }
+      fileModalState.meta = data.file;
+      fileModalState.content = String(data.content || "");
+      fileModalState.loading = false;
+      renderFileModal();
+    } catch (e) {
+      if (!fileModalState || fileModalState.mode !== "view") return;
+      fileModalState.error = t("act.filesError");
+      fileModalState.loading = false;
+      renderFileModal();
+    }
+  }
+  async function openFilesList(){
+    var back = document.getElementById("fileModalBack");
+    if (!back) return;
+    back.hidden = false;
+    fileModalState = { mode: "list", files: [], loading: true, error: "" };
+    renderFileModal();
+    if (!(window.__yamaSyncToken || "").trim()){
+      fileModalState.error = t("act.filesOffline");
+      fileModalState.loading = false;
+      renderFileModal();
+      return;
+    }
+    try {
+      var res = await fetch(fileApiUrl("action=list&chatId=" + encodeURIComponent(currentChatId || "")), { headers: fileSyncHeaders(), cache: "no-store" });
+      var data = await res.json().catch(function(){ return null; });
+      if (!fileModalState || fileModalState.mode !== "list") return;
+      if (!res.ok || !data || !Array.isArray(data.files)){
+        fileModalState.error = t("act.filesError");
+        fileModalState.loading = false;
+        renderFileModal();
+        return;
+      }
+      fileModalState.files = data.files;
+      fileModalState.loading = false;
+      renderFileModal();
+    } catch (e) {
+      if (!fileModalState || fileModalState.mode !== "list") return;
+      fileModalState.error = t("act.filesError");
+      fileModalState.loading = false;
+      renderFileModal();
+    }
+  }
+  async function saveFileFromModal(){
+    var st = fileModalState; if (!st || st.mode !== "view") return;
+    var ta = document.getElementById("fileEditText");
+    var content = ta ? ta.value : st.content;
+    var bSave = document.getElementById("fileModalSave");
+    if (bSave) bSave.disabled = true;
+    try {
+      var res = await fetch(fileApiUrl(""), { method: "POST", headers: Object.assign(fileSyncHeaders(), { "Content-Type": "application/json" }), body: JSON.stringify({ action: "update", id: st.meta.id, content: content }) });
+      var data = await res.json().catch(function(){ return null; });
+      if (!res.ok || !data || !data.ok) throw new Error("save");
+      st.meta = data.file || st.meta;
+      st.content = content;
+      st.editing = false;
+      renderFileModal();
+      showSys(t("act.saved"));
+    } catch (e) {
+      showSys(t("act.saveError"));
+    } finally {
+      var b2 = document.getElementById("fileModalSave"); if (b2) b2.disabled = false;
+    }
+  }
+  async function deleteFileFromModal(){
+    var st = fileModalState; if (!st || st.mode !== "view") return;
+    if (!window.confirm(t("act.deleteQ"))) return;
+    try {
+      var res = await fetch(fileApiUrl(""), { method: "POST", headers: Object.assign(fileSyncHeaders(), { "Content-Type": "application/json" }), body: JSON.stringify({ action: "delete", id: st.meta.id }) });
+      var data = await res.json().catch(function(){ return null; });
+      if (!res.ok || !data || !data.ok) throw new Error("delete");
+      var fromList = st.fromList;
+      closeFileModal();
+      showSys(t("act.deleted"));
+      if (fromList) openFilesList();
+    } catch (e) {
+      showSys(t("act.filesError"));
+    }
+  }
+  (function wireFileModal(){
+    var back = document.getElementById("fileModalBack");
+    if (!back) return;
+    document.getElementById("fileModalX").addEventListener("click", closeFileModal);
+    document.getElementById("fileModalClose").addEventListener("click", closeFileModal);
+    document.getElementById("fileModalEdit").addEventListener("click", function(){
+      if (fileModalState && fileModalState.mode === "view"){ fileModalState.editing = true; renderFileModal(); }
+    });
+    document.getElementById("fileModalSave").addEventListener("click", saveFileFromModal);
+    document.getElementById("fileModalDel").addEventListener("click", deleteFileFromModal);
+    document.getElementById("fileModalRefresh").addEventListener("click", function(){ openFilesList(); });
+    back.addEventListener("click", function(e){ if (e.target === back) closeFileModal(); });
+    document.addEventListener("keydown", function(e){ if (e.key === "Escape" && !back.hidden) closeFileModal(); });
+    var fb = document.getElementById("filesBtn");
+    if (fb) fb.addEventListener("click", function(){ openFilesList(); });
+  })();
+
 })();
 </script>
 

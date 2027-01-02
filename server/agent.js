@@ -1,7 +1,7 @@
 // Маршрут запроса: сложность → порядок моделей → собственные ключи → ключи владельца.
 import { askDirect, askDirectStream, pool, KEY_ENV, isBadReply } from "./providers.js";
 import { vaultChat, vaultCounts } from "./vault.js";
-import { recordUsage, usageRatio, arenaAutoCapped } from "./usage.js";
+import { recordUsage, usageRatio, arenaAutoCapped, isProviderDown } from "./usage.js";
 
 const HARD_WORDS = ["напиши код", "программу", "скрипт", "алгоритм", "спроектируй", "проанализируй", "сравни", "пошагово", "докажи", "реши задачу", "отлад", "разбери", "составь план", "эссе", "подробно", "развернуто", "развёрнуто",
   "write code", "write a program", "algorithm", "design", "analyze", "analyse", "compare", "step by step", "prove", "debug", "implement", "refactor", "in detail"];
@@ -33,6 +33,10 @@ export async function agentOrder(env, tier, task, counts) {
   if (order.indexOf("arena") >= 0 && await arenaAutoCapped(env)) {
     order = order.filter(function (id) { return id !== "arena"; });
   }
+  // Автоотключённые провайдеры (все ключи — 401/402/403) в автоматике пропускаем;
+  // список не опустошаем полностью — иначе цепочка останется без единого провайдера.
+  const cooled = order.filter(function (id) { return !isProviderDown(id); });
+  if (cooled.length) order = cooled;
   const ratios = {};
   await Promise.all(order.map(async function (id) {
     ratios[id] = await usageRatio(env, id, pool(env, KEY_ENV[id] || "").length + (counts[id] || 0));

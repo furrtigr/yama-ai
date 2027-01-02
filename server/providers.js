@@ -1,6 +1,6 @@
 // Yama AI — прямые вызовы провайдеров собственными ключами.
 // Здесь только сеть и форматы; выбор модели и маршрут — в agent.js.
-import { recordUsage } from "./usage.js";
+import { recordUsage, markProviderAuthDown, clearProviderDown } from "./usage.js";
 
 export const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 export const KEY_ENV = { groq: "GROQ_API_KEYS", google: "GOOGLE_API_KEYS", openrouter: "OPENROUTER_API_KEYS", pollinations: "POLLINATIONS_API_KEYS", arena: "ARENA_API_KEYS", github: "GITHUB_MODELS_KEYS", sambanova: "SAMBANOVA_API_KEYS", xkiro: "XKIRO_API_KEYS", zenmux: "ZENMUX_API_KEYS", dahl: "DAHL_API_KEYS", zai: "ZAI_API_KEYS", routeway: "ROUTEWAY_API_KEYS", sharellm: "SHARELLM_API_KEYS" };
@@ -312,6 +312,7 @@ let arenaMapCache = null; // на уровне модуля, иначе кэш �
 
 const keyCooldown = new Map(); // "provider:last4" -> ts, до которого ключ остывает (память изолята)
 async function tryPool(env, waitUntil, tried, provideName, keys, attempt) {
+  let allAuth = true, anyAttempt = false;
   for (let i = 0; i < keys.length; i++) {
     const key = keys[i];
     const ck = provideName + ":" + String(key).slice(-4);
@@ -336,8 +337,12 @@ async function tryPool(env, waitUntil, tried, provideName, keys, attempt) {
     }
     await Promise.all(writes);
     if (res && res.ok && res.reply) {
+      clearProviderDown(provideName);
       return { reply: res.reply, provider: provideName, model: res.model || "", partial: !!res.partial };
     }
+    anyAttempt = true;
+    const stList = res && Array.isArray(res.statuses) && res.statuses.length ? res.statuses : [res ? res.status : 0];
+    if (!stList.every(function (s) { return s === 401 || s === 402 || s === 403; })) allAuth = false;
     tried.push(provideName + ":" + (res ? res.status : 0));
     if (res && (res.status === 429 || res.status === 503)) {
       // ключ упёрся в лимит: остываем минуту и делаем экспоненциальный backoff перед следующим ключом
@@ -347,6 +352,8 @@ async function tryPool(env, waitUntil, tried, provideName, keys, attempt) {
     }
     // 401/403/404/5xx/сеть — пробуем следующий ключ пула; пул кончился — следующий провайдер.
   }
+  // все ключи подряд отказались по доступу (подписка/бюджет) — автоотключение провайдера
+  if (anyAttempt && allAuth) markProviderAuthDown(provideName);
   return null;
 }
 

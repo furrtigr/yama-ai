@@ -11,7 +11,7 @@ import { onRequestGet as syncGet, onRequestPost as syncPost, onRequestDelete as 
 import { onRequestPost as pushPost, onRequestOptions as pushOpt } from "../functions/api/sync/push.js";
 import { onRequestGet as transcribeGet, onRequestPost as transcribePost, onRequestOptions as transcribeOpt } from "../functions/api/transcribe.js";
 import { onRequestGet as ttsGet, onRequestPost as ttsPost, onRequestOptions as ttsOpt } from "../functions/api/tts.js";
-import { onRequestGet as fileGet } from "../functions/api/file.js";
+import { onRequestGet as fileGet, onRequestPost as filePost, onRequestOptions as fileOpt } from "../functions/api/file.js";
 import { onRequestGet as memoryGet, onRequestPost as memoryPost, onRequestOptions as memoryOpt } from "../functions/api/memory.js";
 
 const ROUTES = {
@@ -42,6 +42,8 @@ const ROUTES = {
   "POST /api/tts": ttsPost,
   "OPTIONS /api/tts": ttsOpt,
   "GET /api/file": fileGet,
+  "POST /api/file": filePost,
+  "OPTIONS /api/file": fileOpt,
 };
 
 export default {

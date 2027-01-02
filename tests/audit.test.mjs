@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 import { CORS, preflight } from "../server/http.js";
 import { ensureChatRow, listFacts, addFacts, parseMemoryCommand, listFactsFull, deleteFacts } from "../server/memory.js";
-import { getProviderStatus, usageRatio, arenaAutoCap, arenaAutoCapped, ARENA_AUTO_CAP_DEFAULT } from "../server/usage.js";
+import { getProviderStatus, usageRatio, arenaAutoCap, arenaAutoCapped, ARENA_AUTO_CAP_DEFAULT, markProviderAuthDown, isProviderDown, providerDownSec, clearProviderDown } from "../server/usage.js";
 import { agentOrder } from "../server/agent.js";
 import { askDirect, isBadReply } from "../server/providers.js";
 import { onRequestGet, onRequestPost, clientRole } from "../functions/api/sync.js";
@@ -650,4 +650,20 @@ test("sync preserves activity and message flags through a round trip", async () 
   assert.equal(message.run.reasoning, "reason");
   assert.equal(message.run.rows[0].output, "result");
   assert.equal(message.attach[0].name, "a.txt");
+});
+
+test("build 149: chat artifact file tools and provider auto-disable", async () => {
+  const tools = await import("../server/tools.js");
+  for (const n of ["create_file", "read_file", "edit_file", "list_files", "delete_file"]) assert.equal(tools.isToolName(n), true, n);
+  const search = read("server/search.js");
+  for (const n of ["read_file", "edit_file", "list_files", "delete_file"]) assert.ok(search.includes(n), n);
+  assert.ok(read("server/files.js").includes("yama_files"));
+  assert.ok(read("functions/api/file.js").includes("action=list"));
+  const idx = read("index.html");
+  for (const needle of ["filesBtn", "fileModalBack", "openFileViewer", "limits.down", "v1.9.41 Beta"]) assert.ok(idx.includes(needle), needle);
+  markProviderAuthDown("groq", 60000);
+  assert.equal(isProviderDown("groq"), true);
+  assert.ok(providerDownSec("groq") > 0);
+  clearProviderDown("groq");
+  assert.equal(isProviderDown("groq"), false);
 });

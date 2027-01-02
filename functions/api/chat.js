@@ -220,7 +220,7 @@ async function prepareChat(context, req, emit) {
         const planBase = planItems.length;
         steps.forEach(function (st) { planItems.push({ label: stepLabel(st), state: "pending" }); });
         emitPlan();
-        const needFollowUp = steps.some(function (x) { return ["web_search", "news_feed", "fetch_page", "run_code", "deep_search", "image_search", "reverse_image", "site_search", "source_finder", "browser_navigate", "link_extractor", "fact_checker", "web_compare", "open_url", "read_webpage"].indexOf(x.tool) >= 0; });
+        const needFollowUp = steps.some(function (x) { return ["web_search", "news_feed", "fetch_page", "run_code", "deep_search", "image_search", "reverse_image", "site_search", "source_finder", "browser_navigate", "link_extractor", "fact_checker", "web_compare", "open_url", "read_webpage", "read_file", "edit_file"].indexOf(x.tool) >= 0; });
         for (let ti = 0; ti < steps.length; ti++) {
           if (Date.now() - loopStart > (deep ? 105000 : 75000)) { loopStop = true; break; }
           const step = steps[ti];
@@ -232,7 +232,7 @@ async function prepareChat(context, req, emit) {
           const stepT0 = Date.now();
           let res = null;
           try {
-            res = await runTool(env, step.tool, step.args || {}, { offset: found.sources.length, query: question, onFetch: function (item) { try { say({ type: "activity", id: "fetches", kind: "fetch", status: "running", item: item }); } catch (e) {} } });
+            res = await runTool(env, step.tool, step.args || {}, { offset: found.sources.length, query: question, chatId: prep.persistInfo ? prep.persistInfo.chatId : null, namespaceId: prep.persistInfo ? prep.persistInfo.namespaceId : null, onFetch: function (item) { try { say({ type: "activity", id: "fetches", kind: "fetch", status: "running", item: item }); } catch (e) {} } });
           } catch (e) {
             res = { context: "Инструмент не выполнился: " + (e && e.message ? e.message : "ошибка") };
           }
@@ -244,8 +244,10 @@ async function prepareChat(context, req, emit) {
           let doneLabel = isRu ? meta.ru[1] : meta.en[1];
           if (step.tool === "weather" && step.args && step.args.place) doneLabel += " · " + String(step.args.place);
           if (step.tool === "create_file" && res.file) doneLabel += " · " + res.file.name;
+          if (step.tool === "edit_file" && res.file) doneLabel += " · " + res.file.name;
+          if (step.tool === "read_file" && res.file) doneLabel += " · " + res.file.name;
           say({ type: "activity", id: sid, kind: meta.kind, status: "done", label: doneLabel, durMs: res.durMs,
-            sources: res.sources, item: res.item, command: res.command, output: res.output, detail: res.detail, file: res.file, images: res.images });
+            sources: res.sources, item: res.item, command: res.command, output: res.output, detail: res.detail, file: res.file, files: res.files, images: res.images });
           if (planItems[planIdx]) { planItems[planIdx].state = "done"; emitPlan(); }
           const obsBase = (step.tool === "run_code" && res.output) ? String(res.output) : String(res.context || "");
           let entry = "[" + step.tool + "] " + obsBase.replace(/\s+/g, " ").slice(0, 500);
@@ -304,12 +306,12 @@ async function prepareChat(context, req, emit) {
       }
       if (args && (args.text || args.code || args.pattern)) {
         try {
-          const cr = await runTool(env, pick, args, { offset: 0, query: question });
+          const cr = await runTool(env, pick, args, { offset: 0, query: question, chatId: prep.persistInfo ? prep.persistInfo.chatId : null, namespaceId: prep.persistInfo ? prep.persistInfo.namespaceId : null });
           if (cr && cr.context) {
             const cm = TOOL_FEED[pick];
             const isRuK = /[а-яё]/i.test(question);
             say({ type: "activity", id: "auto:" + pick, kind: cm.kind, status: "done",
-              label: isRuK ? cm.ru[1] : cm.en[1], detail: cr.detail || [], command: cr.command, output: cr.output });
+              label: isRuK ? cm.ru[1] : cm.en[1], detail: cr.detail || [], command: cr.command, output: cr.output, file: cr.file, files: cr.files });
             found.context = (found.context ? found.context + "\n\n" : "") + "[Умение " + pick + "]\n" + cr.context;
           }
         } catch (e) { /* сбой проверки не должен ронять ответ */ }

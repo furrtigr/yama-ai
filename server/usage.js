@@ -140,6 +140,15 @@ export function arenaAutoCap(env) {
   const n = Number(env && env.ARENA_AUTO_CAP_MONTH);
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : ARENA_AUTO_CAP_DEFAULT;
 }
+
+// Автовыключение провайдера: если все ключи пула подряд получили 401/402/403
+// (нет подписки/бюджета/доступа), провайдер остывает 10 минут — автоматическая
+// цепочка его пропускает. Ручной выбор модели по-прежнему пробует ключи.
+const providerDownUntil = new Map();
+export function markProviderAuthDown(prov, ms) { providerDownUntil.set(prov, Date.now() + (ms || 600000)); }
+export function clearProviderDown(prov) { providerDownUntil.delete(prov); }
+export function isProviderDown(prov) { return (providerDownUntil.get(prov) || 0) > Date.now(); }
+export function providerDownSec(prov) { const left = (providerDownUntil.get(prov) || 0) - Date.now(); return left > 0 ? Math.ceil(left / 1000) : 0; }
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 const schemaPromises = new Map();
 const liveCache = new Map();
@@ -496,6 +505,7 @@ export async function getProviderStatus(env) {
       usageAvailable: usage.usageAvailable,
       available: providerPoolConfigured(env, id),
       agentEligible: base.agent !== false,
+      downSec: providerDownSec(id),
       source: override ? "api" : base.source,
       note: override && override.note ? override.note : base.note
     });

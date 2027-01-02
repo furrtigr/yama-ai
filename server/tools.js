@@ -7,7 +7,8 @@ import { UA } from "./providers.js";
 
 import { EXTRA, runExtra } from "./tools-extra.js";
 import { CODE_SKILLS, CODE_SKILLS_BY_NAME, runCodeSkill } from "./code-skills.js";
-export const TOOL_NAMES = ["web_search", "open_url", "read_webpage", "url_analyzer", "site_search", "video_search", "fact_checker", "source_finder", "website_metadata", "link_extractor", "page_screenshot", "website_monitor", "domain_lookup", "web_translate", "web_compare", "browser_navigate", "weather", "fx_rates", "crypto_price", "news_feed", "deep_search", "image_search", "reverse_image", "calc", "translate", "run_code", "create_file"];
+import { upsertFile, findFileRow, listFileRows, saveFileContent, deleteFileRow, fileMeta } from "./files.js";
+export const TOOL_NAMES = ["web_search", "open_url", "read_webpage", "url_analyzer", "site_search", "video_search", "fact_checker", "source_finder", "website_metadata", "link_extractor", "page_screenshot", "website_monitor", "domain_lookup", "web_translate", "web_compare", "browser_navigate", "weather", "fx_rates", "crypto_price", "news_feed", "deep_search", "image_search", "reverse_image", "calc", "translate", "run_code", "create_file", "read_file", "edit_file", "list_files", "delete_file"];
 TOOL_NAMES.push(...Object.keys(EXTRA), ...CODE_SKILLS.map(function (s) { return s.name; }));
 export function isToolName(n) { return TOOL_NAMES.indexOf(n) >= 0; }
 
@@ -41,6 +42,10 @@ export const TOOL_FEED = {
   translate:    { kind: "translate", ru: ["Переводит", "Перевёл"], en: ["Translating", "Translated"] },
   run_code:     { kind: "bash",    ru: ["Запускает песочницу", "Выполнил в песочнице"], en: ["Running sandbox", "Ran in sandbox"] },
   create_file:  { kind: "file",    ru: ["Создаёт файл", "Создал файл"], en: ["Creating file", "Created file"] },
+  read_file:    { kind: "file",    ru: ["Читает файл", "Прочитал файл"], en: ["Reading file", "Read file"] },
+  edit_file:    { kind: "file",    ru: ["Правит файл", "Поправил файл"], en: ["Editing file", "Edited file"] },
+  list_files:   { kind: "file",    ru: ["Смотрит файлы чата", "Смотрел файлы чата"], en: ["Listing chat files", "Listed chat files"] },
+  delete_file:  { kind: "file",    ru: ["Удаляет файл", "Удалил файл"], en: ["Deleting file", "Deleted file"] },
 };
 
 function safeHost(u) { try { return new URL(u).hostname; } catch (e) { return ""; } }
@@ -574,30 +579,54 @@ async function exRunCode(args) {
 }
 
 /* ---------- create_file: файл-артефакт в D1 со скачиванием ---------- */
-const FILE_MIME = {
-  txt: "text/plain;charset=utf-8", md: "text/markdown;charset=utf-8", csv: "text/csv;charset=utf-8",
-  json: "application/json", html: "text/html;charset=utf-8", htm: "text/html;charset=utf-8",
-  py: "text/plain;charset=utf-8", js: "text/javascript;charset=utf-8", ts: "text/plain;charset=utf-8",
-  sh: "text/plain;charset=utf-8", xml: "text/xml;charset=utf-8", log: "text/plain;charset=utf-8",
-};
-async function exCreateFile(env, args) {
-  if (!env || !env.DB) throw new Error("хранилище файлов недоступно");
-  let name = String(args.name || "file.txt").replace(/[\\/:*?"<>|]/g, "_").trim().slice(0, 120);
-  if (!name) name = "file.txt";
+async function exCreateFile(env, args, ctx) {
   const content = String(args.content || "").slice(0, 20000);
   if (!content.trim()) throw new Error("пустое содержимое файла");
-  const ext = (name.split(".").pop() || "").toLowerCase();
-  const mime = FILE_MIME[ext] || "text/plain;charset=utf-8";
-  const id = (typeof crypto !== "undefined" && crypto.randomUUID)
-    ? crypto.randomUUID()
-    : "f" + Date.now().toString(36) + Math.random().toString(16).slice(2, 14);
-  await env.DB.prepare("CREATE TABLE IF NOT EXISTS yama_files (id TEXT PRIMARY KEY, name TEXT NOT NULL, mime TEXT NOT NULL, content TEXT NOT NULL, ts INTEGER NOT NULL)").run();
-  await env.DB.prepare("INSERT INTO yama_files (id, name, mime, content, ts) VALUES (?, ?, ?, ?, ?)").bind(id, name, mime, content, Date.now()).run();
-  const size = new TextEncoder().encode(content).length;
+  const scope = { namespaceId: (ctx && ctx.namespaceId) || "", chatId: (ctx && ctx.chatId) || "" };
+  const out = await upsertFile(env, scope, args.name, content);
+  const file = fileMeta(out.row);
   return {
-    context: "Создан файл «" + name + "» (" + size + " байт). Карточка скачивания уже показана пользователю под ответом — в тексте просто упомяни имя файла, ссылку не пиши.",
-    file: { id: id, name: name, mime: mime, size: size },
+    context: (out.created ? "Создан файл «" : "Обновлён файл «") + file.name + "» (версия " + file.version + ", " + file.size + " байт). Файл запомнен в этом чате: позже его можно прочитать (read_file) и поправить (edit_file) без повторной загрузки. Карточка уже показана пользователю — в тексте просто упомяни имя файла, ссылку не пиши.",
+    file: file,
   };
+}
+async function exReadFile(env, args, ctx) {
+  const scope = { namespaceId: (ctx && ctx.namespaceId) || "", chatId: (ctx && ctx.chatId) || "" };
+  const row = await findFileRow(env, scope, { id: args.id || null, name: args.name });
+  if (!row) throw new Error("файл не найден: " + (args.name || args.id || ""));
+  const meta = fileMeta(row);
+  const text = String(row.content || "");
+  return { context: "Содержимое файла «" + meta.name + "» (версия " + meta.version + "):\n" + text.slice(0, 12000) + (text.length > 12000 ? "\n…(длинный файл — содержимое обрезано)" : ""), file: meta };
+}
+async function exEditFile(env, args, ctx) {
+  const scope = { namespaceId: (ctx && ctx.namespaceId) || "", chatId: (ctx && ctx.chatId) || "" };
+  const row = await findFileRow(env, scope, { id: args.id || null, name: args.name });
+  if (!row) throw new Error("файл не найден: " + (args.name || args.id || ""));
+  let content = String(row.content || ""), note = "";
+  if (args.content != null) { content = String(args.content).slice(0, 60000); note = "полностью перезаписан"; }
+  else {
+    const find = String(args.find || "");
+    if (!find) throw new Error("edit_file: нужен фрагмент find или полное content");
+    const at = content.indexOf(find);
+    if (at < 0) throw new Error("edit_file: фрагмент не найден в файле «" + row.name + "»");
+    const cnt = content.split(find).length - 1;
+    content = content.slice(0, at) + String(args.replace == null ? "" : args.replace) + content.slice(at + find.length);
+    note = "заменён первый фрагмент (вхождений всего: " + cnt + ")";
+  }
+  const meta = fileMeta(await saveFileContent(env, row.id, content));
+  return { context: "Файл «" + meta.name + "» обновлён (версия " + meta.version + "): " + note + ". Актуальная карточка файла — под ответом.", file: meta };
+}
+async function exListFiles(env, args, ctx) {
+  const scope = { namespaceId: (ctx && ctx.namespaceId) || "", chatId: (ctx && ctx.chatId) || "" };
+  const files = await listFileRows(env, scope);
+  return { context: files.length ? "Файлы этого чата:\n" + files.map(function (f) { return "- " + f.name + " (" + f.size + " байт, версия " + f.version + ")"; }).join("\n") : "В этом чате файлов пока нет.", files: files };
+}
+async function exDeleteFile(env, args, ctx) {
+  const scope = { namespaceId: (ctx && ctx.namespaceId) || "", chatId: (ctx && ctx.chatId) || "" };
+  const row = await findFileRow(env, scope, { id: args.id || null, name: args.name });
+  if (!row) throw new Error("файл не найден: " + (args.name || args.id || ""));
+  await deleteFileRow(env, row.id);
+  return { context: "Файл «" + row.name + "» удалён из памяти чата." };
 }
 
 /* ---------- скиллы build 113 ---------- */
@@ -1015,7 +1044,11 @@ export async function runTool(env, name, args, ctx) {
     case "calc": return exCalc(a);
     case "translate": return exTranslate(a);
     case "run_code": return exRunCode(a);
-    case "create_file": return exCreateFile(env, a);
+    case "create_file": return exCreateFile(env, a, ctx);
+    case "read_file": return exReadFile(env, a, ctx);
+    case "edit_file": return exEditFile(env, a, ctx);
+    case "list_files": return exListFiles(env, a, ctx);
+    case "delete_file": return exDeleteFile(env, a, ctx);
     default: throw new Error("неизвестный инструмент: " + name);
   }
 }
