@@ -1980,7 +1980,7 @@
     button:active{scale:.96}
     @media (prefers-reduced-motion:reduce){details::details-content,button{transition:none}}
 </style>
-<link rel="stylesheet" href="css/markdown.css?v=135">
+<link rel="stylesheet" href="css/markdown.css?v=136">
 </head>
 <body>
 <div class="app" id="app">
@@ -2741,8 +2741,8 @@
   <button type="button" id="undoBtn" data-i18n="undo.btn">Отменить</button>
 </div>
 
-<script src="js/api.js?v=135"></script>
-<script src="js/markdown.js?v=135"></script>
+<script src="js/api.js?v=136"></script>
+<script src="js/markdown.js?v=136"></script>
 <script>
 (function(){
   "use strict";
@@ -3211,8 +3211,8 @@
     return t("act.thought") + " · " + fmtRunDur(ms);
   }
   function stageText(st){
-    var k = { planning_search: "stage.plan", searching: "stage.search", searched: "stage.found", generating: "stage.compose" }[st];
-    return k ? t(k) : String(st || "");
+    var k = { understood: "stage.understood", planning_search: "stage.plan", searching: "stage.search", searched: "stage.found", generating: "stage.compose" }[st];
+    return k ? t(k) : "";
   }
   function sanitizeRun(run){
     if (!run) return null;
@@ -3236,7 +3236,9 @@
     });
     var out = { thoughtMs: Number(run.thoughtMs || 0), reasoning: String(run.reasoning || "").slice(0, 6000), stages: (Array.isArray(run.stages) ? run.stages : []).slice(0, 8).map(function(x){ return String(x).slice(0, 32); }), rows: rows };
     if (Array.isArray(run.plan) && run.plan.length) out.plan = run.plan.slice(0, 8).map(function(x){ return { label: String(x && x.label || "").slice(0, 80), state: (x && x.state === "done") ? "done" : ((x && x.state === "active") ? "active" : "pending") }; });
-    if (!out.rows.length && !out.reasoning && !out.stages.length && !out.plan) return null;
+    /* одни лишь служебные этапы (stages) живой блок не держат: без рассуждений,
+       строк действий или плана показывать «Подумал» нечестно */
+    if (!out.rows.length && !out.reasoning && !out.plan) return null;
     return out;
   }
   function buildRunRowStatic(r, stepNum){
@@ -3293,17 +3295,24 @@
     return row;
   }
   function buildRunBlockStatic(run){
-    if (!run || (!run.rows || !run.rows.length) && !run.reasoning && !(run.stages && run.stages.length)) return null;
+    /* блок показываем только если было что-то настоящее: рассуждения модели,
+       строки действий (поиск/инструменты) или план. Одни служебные этапы —
+       не показываем: «Подумал» без думания — обманка */
+    var hasRows = !!(run && run.rows && run.rows.length), hasPlan = !!(run && run.plan && run.plan.length);
+    if (!run || (!hasRows && !run.reasoning && !hasPlan)) return null;
     var box = document.createElement("div"); box.className = "run-block";
     var head = document.createElement("button"); head.type = "button"; head.className = "thought-head"; head.setAttribute("aria-expanded", "false");
     head.innerHTML = RUN_ICONS.thought;
     var lab = document.createElement("span");
-    lab.textContent = run.thoughtMs ? thoughtDoneText(run.thoughtMs) : t("act.thought");
+    lab.textContent = run.reasoning
+      ? thoughtDoneText(run.thoughtMs)
+      : t("act.doneIn") + " · " + fmtRunDur(run.thoughtMs || 0);
     var chev = document.createElement("span"); chev.className = "thought-chev"; chev.textContent = "▾";
     head.appendChild(lab); head.appendChild(chev);
     var body = document.createElement("div"); body.className = "thought-body"; body.hidden = true;
     if (run.reasoning){ var rt = document.createElement("div"); rt.className = "reasoning-text"; rt.textContent = run.reasoning; body.appendChild(rt); }
-    (run.stages || []).forEach(function(stg){ var d = document.createElement("div"); d.className = "thought-stage"; d.textContent = stageText(stg); body.appendChild(d); });
+    /* служебные этапы (understood/planning_search/generating) строками не рисуем:
+       они шли всегда одни и те же и не отражали реальной работы */
     head.addEventListener("click", function(){
       body.hidden = !body.hidden;
       head.setAttribute("aria-expanded", body.hidden ? "false" : "true");
@@ -5373,7 +5382,10 @@
       li.classList.remove("active", "done");
       $(".step-ico", li).textContent = "";
     });
-    agentCard.hidden = false;
+    /* белую карточку шагов больше не показываем: она вспыхивала при отправке и гасла
+       при первом событии сервера. Индикатор работы — строка «Думает…» ленты активности,
+       которую создаём прямо перед запросом (ensureRunBlock ниже) */
+    agentCard.hidden = true;
     typingRow.classList.remove("on");
     scrollBottom();
 
@@ -5473,12 +5485,21 @@
     function dropRunBlock(){
       if (runBlock){ try { runBlock.remove(); } catch(e){ if (runBlock.parentNode) runBlock.parentNode.removeChild(runBlock); } }
     }
+    function hasRealRun(){
+      return !!runLogRaw.reasoning || (runLogRaw.rows && runLogRaw.rows.length) || (runLogRaw.plan && runLogRaw.plan.length);
+    }
+    function runFinalLabel(){
+      /* «Подумал» — только если модель реально отдала рассуждения; если были
+         действия (поиск/инструменты/план) — нейтральное «Выполнено» */
+      if (runLogRaw.reasoning) return thoughtDoneText(runLogRaw.thoughtMs);
+      return t("act.doneIn") + " · " + fmtRunDur(runLogRaw.thoughtMs || 0);
+    }
     function ensureRunBlock(){
       if (runBlock || myRun !== runSeq || stopRequested) return;
       runBlock = document.createElement("div"); runBlock.className = "run-block";
       var head = document.createElement("button"); head.type = "button"; head.className = "thought-head"; head.setAttribute("aria-expanded", "false");
       head.innerHTML = RUN_ICONS.thought;
-      thoughtLabelEl = document.createElement("span"); thoughtLabelEl.className = "shimmer-run"; thoughtLabelEl.textContent = t("act.thinking");
+      thoughtLabelEl = document.createElement("span"); thoughtLabelEl.className = "shimmer-run"; thoughtLabelEl.textContent = t("act.working");
       thoughtChevEl = document.createElement("span"); thoughtChevEl.className = "thought-chev"; thoughtChevEl.textContent = "\u25BE";
       head.appendChild(thoughtLabelEl); head.appendChild(thoughtChevEl);
       thoughtBodyEl = document.createElement("div"); thoughtBodyEl.className = "thought-body"; thoughtBodyEl.hidden = true;
@@ -5496,12 +5517,12 @@
       });
       rowsEl = document.createElement("div"); rowsEl.className = "run-rows";
       runBlock.appendChild(head); runBlock.appendChild(thoughtBodyEl); runBlock.appendChild(rowsEl);
-      if (thoughtFinal){ thoughtLabelEl.classList.remove("shimmer-run"); thoughtLabelEl.textContent = thoughtDoneText(runLogRaw.thoughtMs); }
+      if (thoughtFinal){ thoughtLabelEl.classList.remove("shimmer-run"); thoughtLabelEl.textContent = runFinalLabel(); }
       else if (!thoughtTimer){
-        thoughtLabelEl.textContent = t("act.thinking") + " · " + fmtRunDur(Date.now() - runT0);
+        thoughtLabelEl.textContent = t("act.working") + " · " + fmtRunDur(Date.now() - runT0);
         thoughtTimer = setInterval(function(){
           if (myRun !== runSeq || thoughtFinal || !thoughtLabelEl){ clearInterval(thoughtTimer); thoughtTimer = null; return; }
-          thoughtLabelEl.textContent = t("act.thinking") + " · " + fmtRunDur(Date.now() - runT0);
+          thoughtLabelEl.textContent = t("act.working") + " · " + fmtRunDur(Date.now() - runT0);
         }, 500);
       }
       if (liveEl && liveEl.parentNode === messages) messages.insertBefore(runBlock, liveEl);
@@ -5529,16 +5550,20 @@
         if (thoughtChevEl) thoughtChevEl.style.transform = "";
       }
       runLogRaw.thoughtMs = Date.now() - runT0;
-      if (thoughtLabelEl){ thoughtLabelEl.classList.remove("shimmer-run"); thoughtLabelEl.textContent = thoughtDoneText(runLogRaw.thoughtMs); }
+      if (thoughtLabelEl){ thoughtLabelEl.classList.remove("shimmer-run"); thoughtLabelEl.textContent = runFinalLabel(); }
+      if (!hasRealRun() && runBlock){
+        /* модель ничего не показала (нет рассуждений, поиска, инструментов):
+           блок убираем целиком — выдумывать «Подумал · N сек» не будем */
+        if (runBlock.parentNode) runBlock.parentNode.removeChild(runBlock);
+        runBlock = null;
+      }
     }
     function paintStageLine(st){
+      /* этапы конвейера (understood/planning_search/searching/searched/generating)
+         строками больше не рисуем: они шли всегда в одном составе и не отражали
+         реальной работы. В ленте остаются только настоящие действия: рассуждения
+         модели (onReasoning), поиск, инструменты и план (onActivity) */
       if (runLogRaw.stages[runLogRaw.stages.length - 1] !== st) runLogRaw.stages.push(st);
-      if (!stagesEl) return;
-      var txt = stageText(st);
-      var last = stagesEl.lastChild;
-      if (last && last.textContent === txt) return;
-      var d = document.createElement("div"); d.className = "thought-stage"; d.textContent = txt;
-      stagesEl.appendChild(d);
     }
     function actRow(kind, id){
       if (actRows[id]) return actRows[id];
@@ -5745,6 +5770,8 @@
         }
       }
     };
+    /* строка «Думает · N сек» появляется сразу при отправке — без белой карточки шагов */
+    ensureRunBlock();
     var request = (wantImage ? askImage(text, extraContext) : askProxy(text, extraContext, sentAtt, runChatId, streamHooks))
       .catch(function(){ return null; });
     var got = await request;
@@ -5784,6 +5811,7 @@
         appendStored("agent", partialFull, null, false, partialTag, stopRun);
       } else {
         /* остановили до первого байта ответа: сообщение помечается как неотправленное */
+        dropRunBlock();
         markMsgFail(runChatId);
       }
       pendingChatId = null;
@@ -5794,6 +5822,7 @@
 
     pendingChatId = null;
     if (!wantImage && got && got.offline){
+      dropRunBlock(); /* строка «Думает» при офлайне не нужна — заметка ниже скажет честно */
       /* нет сети: сообщение в очередь, уйдёт само.
          Заметку «Нет сети» добавляем один раз на сообщение — не спамим ленту при каждой попытке */
       /* анти-спам: если ЭТО сообщение уже стоит в очереди (повторная попытка из flush) —
@@ -6505,6 +6534,8 @@
       "limits.fallback": "публичный ориентир",
       "limits.live": "данные аккаунта",
       "act.thinking": "Думает",
+      "act.working": "Работаю",
+      "act.doneIn": "Выполнено",
       "act.thought": "Подумал",
       "act.searchRun": "Ищет в интернете",
       "act.searchDone": "Искал в интернете",
@@ -6523,6 +6554,7 @@
       "act.plan": "План",
       "act.output": "Вывод",
       "act.sources": "Источники",
+      "stage.understood": "Понял задачу",
       "stage.plan": "Планирую поиск",
       "stage.search": "Ищу в интернете",
       "stage.found": "Нашёл источники",
@@ -6768,6 +6800,8 @@
       "limits.fallback": "public baseline",
       "limits.live": "account data",
       "act.thinking": "Thinking",
+      "act.working": "Working",
+      "act.doneIn": "Done",
       "act.thought": "Thought for",
       "act.searchRun": "Searching the web",
       "act.searchDone": "Searched the web",
@@ -6784,6 +6818,7 @@
       "act.plan": "Plan",
       "act.output": "Output",
       "act.sources": "Sources",
+      "stage.understood": "Understood the task",
       "stage.plan": "Planning the search",
       "stage.search": "Searching the web",
       "stage.found": "Found sources",
@@ -7323,9 +7358,13 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.9.27 Beta";
+  var YAMA_VERSION = "v1.9.28 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.9.28 Beta", date: "02.01.2027",
+    ru: {"new": [], "changed": [], "fix": ["При отправке сообщения больше не мелькает белое окно с шагами агента — вместо него сразу появляется строка работы в ленте активности", "Лента активности больше не показывает служебные этапы конвейера («understood» и т.п.) одними и теми же строками и не приписывает модели «Подумал», если она ничего не показала: во время работы — «Работаю», после — «Выполнено» только при настоящих действиях (поиск, инструменты); настоящие рассуждения модели по-прежнему видны текстом", "Модель больше не здоровается заново в середине диалога и не отвечает шаблонными закрытиями на короткие реплики — она видит контекст и продолжает разговор"], "removed": []},
+    en: {"new": [], "changed": [], "fix": ["Sending a message no longer flashes the white agent-steps card — a transparent working row appears in the activity feed instead", "The activity feed no longer shows the same hardcoded pipeline stages (“understood”, etc.) and no longer credits the model with “Thought for…” when it showed nothing: “Working” while running, “Done” only for real actions (search, tools); the model’s real reasoning still streams as text", "The model no longer re-greets mid-conversation or answers short replies with template closers — it uses the context and continues the conversation"], "removed": []}
+  }, {
     version: "v1.9.27 Beta", date: "02.01.2027",
     ru: {"new": [], "changed": ["Соединение с сервером устанавливается заранее: на старте приложение прогревает подключение к API, чтобы первый запрос не ждал рукопожатия", "Диалог «Что нового» при пропуске нескольких версий показывает все промежуточные изменения, а если уже вышла сборка новее установленной — предлагает обновиться прямо из диалога"], "fix": [], "removed": ["Убраны неиспользуемые файлы картинок и служебный мусор репозитория"]},
     en: {"new": [], "changed": ["The server connection is established up front: the app warms the API connection at startup so the first request does not wait for the handshake", "The “What's new” dialog, when several versions were skipped, now shows all intermediate changes, and if a newer build is already out it offers to update right from the dialog"], "fix": [], "removed": ["Removed unused image files and repository clutter"]}
@@ -9193,8 +9232,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v135";
-  var YAMA_BUILD_NUM = 135; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v136";
+  var YAMA_BUILD_NUM = 136; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;

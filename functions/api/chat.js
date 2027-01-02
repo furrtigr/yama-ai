@@ -327,8 +327,14 @@ async function prepareChat(context, req, emit) {
   const effort = modelRef ? null : ["low", "medium", "high"][tier - 1];
   const sysBudget = tier >= 3 ? 16000 : tier === 2 ? 10000 : 8000;
   const memBudget = tier >= 3 ? 48000 : tier === 2 ? 32000 : 20000;
+  /* Продолжение диалога: без этого правила дешёвые модели на коротких репликах
+     («ага», «да так ничем») отвечали шаблонными приветствиями-закрытиями, будто
+     разговор начался заново, хотя контекст выше у них был. */
+  const continuationRule = effectiveMessages.length > 1
+    ? "\n\n[Продолжение диалога] Это не начало разговора: предыдущие реплики выше — настоящий контекст. Не здоровайся заново и не представляйся без нужды; не заканчивай ответ шаблонными фразами вроде «если что понадобится — дай знать», если пользователь не прощается. Отвечай по существу последнего сообщения с учётом контекста."
+    : "";
   const task = {
-    system: (rules.join("\n") + "\n" + String(req.system || "").slice(0, sysBudget) + (memoryAddition ? "\n\n" + memoryAddition.slice(0, memBudget) : "")).slice(0, sysBudget + memBudget + 6000),
+    system: (rules.join("\n") + "\n" + String(req.system || "").slice(0, sysBudget) + (memoryAddition ? "\n\n" + memoryAddition.slice(0, memBudget) : "") + continuationRule).slice(0, sysBudget + memBudget + 6000),
     messages: effectiveMessages, temperature: temperature, hasImages: hasImages, context: found.context, effort: effort,
   };
   return {

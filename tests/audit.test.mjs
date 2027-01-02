@@ -482,6 +482,31 @@ test("repository cleanup: unused assets and wrangler cache are gone", async () =
   assert.doesNotMatch(sw, /max-mark/);
 });
 
+test("no white steps-card flash on send: run block appears immediately instead", async () => {
+  const html = read("index.html");
+  assert.doesNotMatch(html, /agentCard\.hidden = false/);
+  assert.match(html, /ensureRunBlock\(\);\s*\n\s*var request =/);
+  assert.match(html, /got\.offline\)\{[\s\S]{0,120}dropRunBlock\(\)/);
+});
+
+test("activity feed honesty: no pipeline stage lines, no fake thought label", async () => {
+  const html = read("index.html");
+  assert.doesNotMatch(html, /className = "thought-stage"/);
+  assert.match(html, /understood: "stage\.understood"/);
+  assert.match(html, /return k \? t\(k\) : "";/);
+  assert.match(html, /thoughtLabelEl\.textContent = t\("act\.working"\)/);
+  assert.match(html, /if \(!hasRealRun\(\) && runBlock\)\{[\s\S]{0,300}removeChild\(runBlock\)/);
+  assert.match(html, /if \(!run \|\| \(!hasRows && !run\.reasoning && !hasPlan\)\) return null;/);
+  assert.match(html, /if \(runLogRaw\.reasoning\) return thoughtDoneText\(runLogRaw\.thoughtMs\);/);
+});
+
+test("server: continuation rule prevents re-greeting template replies", async () => {
+  const chat = read("functions/api/chat.js");
+  assert.match(chat, /continuationRule/);
+  assert.match(chat, /Не здоровайся заново/);
+  assert.match(chat, /effectiveMessages\.length > 1/);
+});
+
 test("sync preserves activity and message flags through a round trip", async () => {
   const db = syncDb();
   const run = {
