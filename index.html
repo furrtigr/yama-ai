@@ -7610,9 +7610,13 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.9.48 Beta";
+  var YAMA_VERSION = "v1.9.49 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.9.49 Beta", date: "02.01.2027",
+    ru: {"new": ["Агент-планировщик и каждая модель теперь заранее видят список файлов workspace текущего чата с путями и размерами — существующие файлы используются и читаются, а не пересоздаются без нужды"], "changed": [], "fix": []},
+    en: {"new": ["The Agent planner and every model now see the current chat workspace file list (paths and sizes) upfront — existing files are reused and read instead of being recreated"], "changed": [], "fix": []}
+  }, {
     version: "v1.9.48 Beta", date: "02.01.2027",
     ru: {"new": ["Workspace теперь на весь экран: ручка шторки, статус обновления со спиннером, квадратные кнопки загрузки и закрытия, счётчики объёма и файлов, дерево с миниатюрами картинок"], "changed": ["Иконка папки Workspace закреплена в шапке вплотную перед карандашом нового чата"], "fix": []},
     en: {"new": ["Workspace is now full-screen: sheet handle, updating status with spinner, square download and close buttons, usage counters, and a file tree with image thumbnails"], "changed": ["Workspace folder icon is pinned in the header right before the new-chat pencil"], "fix": []}
@@ -9570,8 +9574,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v156";
-  var YAMA_BUILD_NUM = 156; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v157";
+  var YAMA_BUILD_NUM = 157; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;

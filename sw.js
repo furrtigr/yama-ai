@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "yama-pwa-";
-const CACHE = "yama-pwa-v156";
+const CACHE = "yama-pwa-v157";
 const ASSETS = [
   "./",
   "./index.html",

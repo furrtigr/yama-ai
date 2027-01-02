@@ -122,6 +122,23 @@ export async function listWorkspaceRows(env, namespaceId, chatId) {
   return (res && res.results) || [];
 }
 
+/* Текстовый инвентарь workspace для контекста моделей (build 157): одна строка
+   на файл — путь, размер, версия. Чистая функция (тестируется без D1);
+   пустой список -> пустая строка, в промпт ничего не добавляется. */
+export function formatWorkspaceInventory(rows, cap) {
+  const list = Array.isArray(rows) ? rows : [];
+  if (!list.length) return "";
+  const max = cap && cap > 0 ? cap : 120;
+  const lines = list.slice(0, max).map(function (r) {
+    const p = String((r && (r.path || r.name)) || "file");
+    const sz = Number(r && r.size) || 0;
+    const human = sz >= 1048576 ? (sz / 1048576).toFixed(1) + "MB" : sz >= 1024 ? (sz / 1024).toFixed(1) + "KB" : sz + "B";
+    return "- " + p + " (" + human + (r && r.version ? ", v" + r.version : "") + ")";
+  });
+  if (list.length > max) lines.push("- …и ещё " + (list.length - max) + " файлов");
+  return lines.join("\n").slice(0, 6000);
+}
+
 export async function listFileRows(env, scope) {
   if (!env || !env.DB) return [];
   await filesSchema(env);

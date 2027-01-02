@@ -11,7 +11,7 @@ import { planSearch, planTools, freshSteps, research, linkSources } from "../../
 import { runTool, TOOL_FEED } from "../../server/tools.js";
 import { codeGuide, codeSkillsFor } from "../../server/code-skills.js";
 import { createActivityRecorder } from "../../server/activity.js";
-import { maybeAutoSaveWorkspaceFile } from "../../server/files.js";
+import { maybeAutoSaveWorkspaceFile, listWorkspaceRows, formatWorkspaceInventory } from "../../server/files.js";
 import {
   validChatId, namespaceFromToken, ensureChatRow, countMessages, seedMessages,
   assembleContext, persistExchange, schedulePostProcessing,
@@ -117,7 +117,7 @@ async function prepareChat(context, req, emit) {
   // Клиент шлёт historyFull только до первого успешного ответа (флаг на устройстве),
   // дальше контекст собирает сервер: summary + факты + релевантное + последние 10.
   const chatId = typeof req.chatId === "string" && validChatId(req.chatId) ? req.chatId : "";
-  let memoryAddition = "", assembled = null, memoryKnown = false, seeded = 0, persistInfo = null, memNote = "";
+  let memoryAddition = "", assembled = null, memoryKnown = false, seeded = 0, persistInfo = null, memNote = "", workspaceNote = "";
   if (env.DB && chatId) {
     try {
       const ns = await namespaceFromToken(env, context.request.headers.get("X-Yama-Sync") || "");
@@ -151,6 +151,15 @@ async function prepareChat(context, req, emit) {
         persistInfo = { chatId: chatId, namespaceId: ns ? ns.namespaceId : null };
       }
     } catch (e) { assembled = null; persistInfo = null; }
+  }
+  /* Инвентарь workspace этого чата: модели и планировщик знают заранее, что
+     уже лежит в файлах (build 157). Только со своим namespace и chatId. */
+  if (persistInfo && persistInfo.namespaceId && persistInfo.chatId && env.DB) {
+    try {
+      const wsInvRows = await listWorkspaceRows(env, persistInfo.namespaceId, persistInfo.chatId);
+      const wsInv = formatWorkspaceInventory(wsInvRows);
+      if (wsInv) workspaceNote = "Файлы workspace этого чата уже существуют — пути и размеры ниже; не пересоздавай их без нужды, при необходимости читай через read_file:\n" + wsInv;
+    } catch (e) { workspaceNote = ""; }
   }
   const effectiveMessages = assembled ? assembled.concat([latest]) : messages;
   const today = new Date().toISOString().slice(0, 10);
@@ -228,7 +237,7 @@ async function prepareChat(context, req, emit) {
       for (let round = 0; round < (deep ? 4 : 3) && !loopStop; round++) {
         if (round > 0 && Date.now() - loopStart > (deep ? 90000 : 60000)) break;
         if (round > 0) say({ type: "stage", stage: "planning_search" });
-        const planned = await planTools(effectiveMessages, today, askFastFn, feed || null, deep, onCodeSkills);
+        const planned = await planTools(effectiveMessages, today, askFastFn, feed || null, deep, onCodeSkills, workspaceNote);
         const steps = freshSteps(planned, doneSteps);
         if (!steps.length) break;
         if (!anySteps) say({ type: "stage", stage: "searching" });
@@ -280,7 +289,7 @@ async function prepareChat(context, req, emit) {
     } else {
       /* конкретная модель: прежний поисковый конвейер без инструментов */
       say({ type: "activity", id: "search", kind: "search", status: "running" });
-      plan = await planSearch(effectiveMessages, today, function (system, text) { return askFast(env, waitUntil, system, text); }, deep);
+      plan = await planSearch(effectiveMessages, today, function (system, text) { return askFast(env, waitUntil, system, text); }, deep, workspaceNote);
       ms.plan = Date.now() - t0;
       if (plan.kind !== "none") {
         say({ type: "stage", stage: "searching" });
@@ -378,13 +387,13 @@ async function prepareChat(context, req, emit) {
     ? "\n\n[Продолжение диалога] Это не начало разговора: предыдущие реплики выше — настоящий контекст. Не здоровайся заново и не представляйся без нужды; не заканчивай ответ шаблонными фразами вроде «если что понадобится — дай знать», если пользователь не прощается. Отвечай по существу последнего сообщения с учётом контекста."
     : "";
   const task = {
-    system: (rules.join("\n") + "\n" + String(req.system || "").slice(0, sysBudget) + (memoryAddition ? "\n\n" + memoryAddition.slice(0, memBudget) : "") + continuationRule).slice(0, sysBudget + memBudget + 6000),
+    system: (rules.join("\n") + "\n" + String(req.system || "").slice(0, sysBudget) + (memoryAddition ? "\n\n" + memoryAddition.slice(0, memBudget) : "") + continuationRule).slice(0, sysBudget + memBudget + 6000) + (workspaceNote ? "\n\n" + workspaceNote : ""),
     messages: effectiveMessages, temperature: temperature, hasImages: hasImages, context: found.context, effort: effort,
   };
   return {
     task: task, modelRef: modelRef, effort: effort, tier: tier, found: found, ms: ms, t0: t0,
     env: env, waitUntil: waitUntil, messages: effectiveMessages, question: question, latest: latest,
-    persistInfo: persistInfo, memoryKnown: memoryKnown, seeded: seeded, attachNames: attachNames, deep: deep,
+    persistInfo: persistInfo, workspaceNote: workspaceNote, memoryKnown: memoryKnown, seeded: seeded, attachNames: attachNames, deep: deep,
     recorder: recorder,
   };
 }

@@ -33,7 +33,7 @@ export function parsePlan(text) {
   } catch (e) { return null; }
 }
 
-export async function planSearch(messages, today, askFast, deep) {
+export async function planSearch(messages, today, askFast, deep, workspaceNote) {
   const text = String(messages[messages.length - 1].content || "");
   const question = text.split("[Материалы от пользователя]")[0].trim();
   if (!question || SMALL_TALK.test(question) || question.indexOf("```") >= 0) return { kind: "none" };
@@ -42,7 +42,7 @@ export async function planSearch(messages, today, askFast, deep) {
   let plan = null;
   try {
     const planSys = PLAN_SYSTEM + (deep ? "\nРежим глубокого исследования: тему нужно исследовать глубоко — разбей её на 3-5 поисковых запросов по разным аспектам и языкам, kind web или news (images только если прямо просят картинки, weather/fx/crypto — по прямым вопросам)." : "");
-    plan = parsePlan(await askFast(planSys + "\nСегодня " + today + ".", (history ? "Раньше в чате:\n" + history + "\n\n" : "") + "Запрос: " + short));
+    plan = parsePlan(await askFast(planSys + (workspaceNote ? "\n\n" + workspaceNote : "") + "\nСегодня " + today + ".", (history ? "Раньше в чате:\n" + history + "\n\n" : "") + "Запрос: " + short));
   } catch (e) { /* ниже — правила */ }
   if (!plan) plan = FRESH.test(question) ? { kind: "web", queries: [question.slice(0, 150)] } : { kind: "none" };
   if (deep && plan.kind === "none") plan = { kind: "web", queries: [question.slice(0, 150)] };
@@ -128,7 +128,7 @@ export function parseSteps(text) {
   return steps;
 }
 
-export async function planTools(messages, today, askFast, doneFeed, deepMode, onSkills) {
+export async function planTools(messages, today, askFast, doneFeed, deepMode, onSkills, workspaceNote) {
   const text = String(messages[messages.length - 1].content || "");
   const question = text.split("[Материалы от пользователя]")[0].trim();
   if (!question || SMALL_TALK.test(question)) return [];
@@ -138,7 +138,7 @@ export async function planTools(messages, today, askFast, doneFeed, deepMode, on
   try {
     let userText = (history ? "Раньше в чате:\n" + history + "\n\n" : "") + "Запрос: " + short;
     if (doneFeed) userText += "\n\nУже выполнено инструментами в прошлых раундах:\n" + doneFeed + "\nРеши по этим результатам: данных хватает для точного ответа — верни {\"steps\":[]} — или нужен следующий шаг только для недостающего (не повторяй уже сделанное).";
-    const rawPlan = await askFast(PLAN_TOOLS_SYSTEM + (deepMode ? "\nРежим глубокого исследования: первым шагом спланируй deep_search с 3-5 подзапросами по разным аспектам вопроса; остальные инструменты (fetch_page, calc, run_code, image_search, create_file) добавляй по ситуации; не завершай цикл, пока основные аспекты не закрыты." : "") + "\nСегодня " + today + ".", userText);
+    const rawPlan = await askFast(PLAN_TOOLS_SYSTEM + (deepMode ? "\nРежим глубокого исследования: первым шагом спланируй deep_search с 3-5 подзапросами по разным аспектам вопроса; остальные инструменты (fetch_page, calc, run_code, image_search, create_file) добавляй по ситуации; не завершай цикл, пока основные аспекты не закрыты." : "") + (workspaceNote ? "\n\n" + workspaceNote : "") + "\nСегодня " + today + ".", userText);
     if (typeof onSkills === "function") onSkills(parseCodeSkills(rawPlan));
     steps = parseSteps(rawPlan);
   } catch (e) { /* ниже — запасной план по старым правилам, только для первого раунда */ }

@@ -652,6 +652,19 @@ test("sync preserves activity and message flags through a round trip", async () 
   assert.equal(message.attach[0].name, "a.txt");
 });
 
+test("build 157: workspace inventory reaches planner and model prompts", async () => {
+  const { formatWorkspaceInventory } = await import("../server/files.js");
+  assert.equal(formatWorkspaceInventory([]), "");
+  const one = formatWorkspaceInventory([{ path: "plans/a.md", size: 2048, version: 2 }]);
+  assert.ok(one.includes("plans/a.md") && one.includes("2.0KB") && one.includes("v2"), one);
+  const many = formatWorkspaceInventory(Array.from({ length: 130 }, function (_, i) { return { path: "f" + i + ".txt", size: 10 }; }));
+  assert.ok(many.includes("ещё 10 файлов"), many.slice(-40));
+  const chat = read("functions/api/chat.js"), search = read("server/search.js"), idx = read("index.html");
+  for (const needle of ["formatWorkspaceInventory", "workspaceNote", "persistInfo.namespaceId && persistInfo.chatId"]) assert.ok(chat.includes(needle), needle);
+  assert.ok(search.includes("workspaceNote"));
+  assert.ok(idx.includes("v1.9.49 Beta"));
+});
+
 test("build 156: full-screen workspace panel, thumbnails, header icon order", async () => {
   const idx = read("index.html");
   for (const needle of ["ws-handle", "wsStatus", "ws-spinner", "ws-thumb", "#wsBtn{order:1}", "ws.updating", "v1.9.48 Beta"]) assert.ok(idx.includes(needle), needle);
