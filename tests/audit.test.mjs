@@ -285,6 +285,13 @@ test("facts are limited to global facts and the current chat", async () => {
   assert.equal(rows[0].text_hash, hash(fact.toLowerCase()));
 });
 
+test("bytez provider is fully disabled", async () => {
+  const status = await getProviderStatus({});
+  assert.ok(!("bytez" in status.providers));
+  const order = await agentOrder({}, 2, { hasImages: false }, {});
+  assert.ok(!order.includes("bytez"));
+});
+
 test("provider availability and Arena account-wide ratio are consistent", async () => {
   const status = await getProviderStatus({ GITHUB_MODELS_KEYS: "configured", MISTRAL_API_KEYS: "configured" });
   assert.equal(status.providers.github.available, true);

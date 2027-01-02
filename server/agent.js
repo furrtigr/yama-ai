@@ -18,7 +18,7 @@ const MODELS = {
   groq: "openai/gpt-oss-120b", google: "gemini-2.5-flash", openrouter: "openrouter/free",
   pollinations: "openai", cfai: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", arena: "arena-auto",
   github: "openai/gpt-4.1-mini", mistral: "mistral-small-latest",
-  sambanova: "gpt-oss-120b", ovh: "gpt-oss-120b", bytez: "Qwen/Qwen3-4B",
+  sambanova: "gpt-oss-120b", ovh: "gpt-oss-120b",
 };
 
 export async function agentOrder(env, tier, task, counts) {
@@ -26,9 +26,8 @@ export async function agentOrder(env, tier, task, counts) {
   if (task.hasImages) order = ["google", "openrouter"];
   /* Pollinations убран из маршрутов: провайдер стал платным (баланс/квесты),
      а его балансные ошибки протекали пользователю как «ответы» */
-  /* Bytez — в самом конце обеих цепочек: бесплатный план даёт лишь модели ≤7B и 1 запрос за раз */
-  else if (tier === 3) order = ["google", "groq", "openrouter", "arena", "github", "sambanova", "cfai", "mistral", "ovh", "bytez"];
-  else order = ["groq", "google", "cfai", "openrouter", "sambanova", "github", "mistral", "arena", "ovh", "bytez"];
+  else if (tier === 3) order = ["google", "groq", "openrouter", "arena", "github", "sambanova", "cfai", "mistral", "ovh"];
+  else order = ["groq", "google", "cfai", "openrouter", "sambanova", "github", "mistral", "arena", "ovh"];
   // Кап авто-Aren'ы исчерпан — провайдер полностью вне автоматической цепочки (не просто в конец).
   // Явный выбор модели Arena пользователем идёт через runModel/runModelStream и кап не затрагивает.
   if (order.indexOf("arena") >= 0 && await arenaAutoCapped(env)) {
