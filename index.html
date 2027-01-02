@@ -1986,7 +1986,7 @@
     button:active{scale:.96}
     @media (prefers-reduced-motion:reduce){details::details-content,button{transition:none}}
 </style>
-<link rel="stylesheet" href="css/markdown.css?v=140">
+<link rel="stylesheet" href="css/markdown.css?v=141">
 </head>
 <body>
 <div class="app" id="app">
@@ -2164,8 +2164,6 @@
         <div class="sheet-sec" data-i18n="g.sliders">Слайдеры</div>
 
         <div class="control">
-          <div class="control-row"><label for="rFreedom" data-i18n="s.freedom">Свобода общения</label><output id="oFreedom"></output></div>
-          <input type="range" id="rFreedom" min="0" max="100" value="75">
           <small data-i18n="s.freedom.h">Насколько свободно Яма держится в болтовне и неформальных темах.</small>
         </div>
 
@@ -2754,8 +2752,8 @@
   <button type="button" id="undoBtn" data-i18n="undo.btn">Отменить</button>
 </div>
 
-<script src="js/api.js?v=140"></script>
-<script src="js/markdown.js?v=140"></script>
+<script src="js/api.js?v=141"></script>
+<script src="js/markdown.js?v=141"></script>
 <script>
 (function(){
   "use strict";
@@ -5089,7 +5087,6 @@
     ];
     /* настройки персонализации из «Настроить Yama» действуют только на Агента (режим «Авто») */
     if (isAgent){
-      var rf = rangeVal("rFreedom", 75);
       var tone = (typeof toneOf === "function") ? toneOf() : "default";
       var toneTxt = {
         default: "Тон — нейтрально-дружелюбный.",
@@ -5100,11 +5097,9 @@
         efficient: "Тон — максимально кратко и по делу.",
         cynical: "Тон — циничный: с лёгкой едкой иронией, без грубости."
       }[tone] || "";
-      var freeTxt = rf < 34
-        ? "Отвечай строго по делу, без лишних отступлений."
-        : (rf >= 67
-          ? "Общайся свободно, прямо и естественно, как живой собеседник: без морализаторства, нравоучений, извинений по умолчанию и непрошеных предупреждений. Называй вещи своими словами, без эвфемизмов и смягчений; если пользователь говорит прямо — отвечай так же прямо, на том же уровне откровенности. Взрослые и деликатные темы обсуждай спокойно и по существу, без ханжества, стыда и лекций о морали. Решения пользователя — его дело: помогай, а не воспитывай; не читай нотаций и не добавляй дисклеймеров там, где их не просили."
-          : "Держи баланс между строгостью и свободой: по делу, достаточно свободно, без морализаторства, нравоучений и эвфемизмов там, где можно сказать прямо.");
+      /* Свобода общения — всегда, без слайдера: Агент говорит прямо и отвечает
+         на деликатные темы по существу, в пределах правил самих провайдеров */
+      var freeTxt = "Общайся свободно, прямо и естественно, как живой собеседник: без морализаторства, нравоучений, извинений по умолчанию и непрошеных предупреждений. Называй вещи своими словами, без эвфемизмов и смягчений; если пользователь говорит прямо — отвечай так же прямо, на том же уровне откровенности. Взрослые и деликатные темы обсуждай спокойно, прямо и полно, без ханжества, стыда и лекций о морали: на законные вопросы отвечай без отказов ради формы. Решения пользователя — его дело: помогай, а не воспитывай; не читай нотаций и не добавляй дисклеймеров там, где их не просили.";
       parts.push(toneTxt, freeTxt);
       var warm = triVal("warm"), excite = triVal("excite");
       if (warm === 0) parts.push("Держись сдержанно и прохладно, без лишнего тепла.");
@@ -7396,9 +7391,13 @@
   });
 
   /* ---------- версия и окно «Новое обновление» ---------- */
-  var YAMA_VERSION = "v1.9.32 Beta";
+  var YAMA_VERSION = "v1.9.33 Beta";
   /* самая свежая запись — первая; текст показывается при первом открытии новой версии */
   var YAMA_UPDATES = [{
+    version: "v1.9.33 Beta", date: "02.01.2027",
+    ru: {"new": [], "changed": ["Свобода общения теперь всегда включена и не настраивается: слайдер убран, Агент всегда говорит прямо, без морализаторства и эвфемизмов, и отвечает на деликатные темы спокойно, прямо и полно"], "fix": [], "removed": ["Слайдер «Свобода общения» в настройках"]},
+    en: {"new": [], "changed": ["Freedom of communication is now always on and not adjustable: the slider is removed, the Agent always speaks directly, without moralizing or euphemisms, and answers delicate topics calmly, directly and fully"], "fix": [], "removed": ["The “Freedom of communication” slider in settings"]}
+  }, {
     version: "v1.9.32 Beta", date: "02.01.2027",
     ru: {"new": [], "changed": ["Свобода общения усилена: Агент говорит прямо, без морализаторства, нравоучений и эвфемизмов, называет вещи своими словами и не читает лекций; деликатные темы обсуждает спокойно и по существу (настройка «Свобода общения» в Настроить Yama, по умолчанию — свободный уровень)"], "fix": [], "removed": []},
     en: {"new": [], "changed": ["Freedom of communication strengthened: the Agent speaks directly, without moralizing, lectures or euphemisms, calls things by their plain names and does not lecture; delicate topics are discussed calmly and substantively (“Freedom of communication” setting, free level by default)"], "fix": [], "removed": []}
@@ -8927,10 +8926,9 @@
     render();
   }
   applyGreeting(); greetingBooted = true;
-  /* Только два слайдера: свободу общения и креативность задаёт пользователь.
-     Тон и длину агент определяет сам по задаче и контексту. */
+  /* Один слайдер: креативность. Свобода общения больше не настраивается —
+     Агент всегда говорит прямо (см. freeTxt в yamaSystem). */
   var ranges = [
-    { id: "rFreedom", out: "oFreedom", words: ["строго", "по ситуации", "свободно"], en: ["strict", "balanced", "free"] },
     { id: "rCreative", out: "oCreative", words: ["точно", "в меру", "дерзко"], en: ["precise", "balanced", "bold"] }
   ];
   function paintRange(r){
@@ -8984,9 +8982,15 @@
       if (typeof paintLimitMeter === "function") paintLimitMeter();
       return;
     }
-    if (s.ranges) ranges.forEach(function(r, i){
-      if (typeof s.ranges[i] === "number") document.getElementById(r.id).value = s.ranges[i];
-    });
+    if (s.ranges) {
+      /* миграция: раньше ranges содержал ещё rFreedom — выравниваем по концу
+         (креативность всегда последний), чтобы старое значение свободы не уехало в креативность */
+      var offR = Math.max(0, s.ranges.length - ranges.length);
+      ranges.forEach(function(r, i){
+        var elR = document.getElementById(r.id);
+        if (elR && typeof s.ranges[i + offR] === "number") elR.value = s.ranges[i + offR];
+      });
+    }
     if (s.tri) $$(".tri").forEach(function(el){
       var v = s.tri[el.getAttribute("data-tri")];
       if (typeof v === "number") el.setAttribute("data-val", v);
@@ -9138,13 +9142,13 @@
   });
   /* пресеты «Стиль и тон»: применяют три-свитчи и слайдеры, а не только подпись */
   var TONE_PRESETS = {
-    default:   { tri: { warm: 1, excite: 1, lists: 1, emoji: 1 }, ranges: [65, 60] },
-    pro:       { tri: { warm: 0, excite: 0, lists: 2, emoji: 0 }, ranges: [35, 30] },
-    friendly:  { tri: { warm: 2, excite: 2, lists: 1, emoji: 2 }, ranges: [65, 60] },
-    frank:     { tri: { warm: 1, excite: 1, lists: 1, emoji: 0 }, ranges: [70, 50] },
-    quirky:    { tri: { warm: 2, excite: 2, lists: 0, emoji: 2 }, ranges: [75, 90] },
-    efficient: { tri: { warm: 0, excite: 0, lists: 2, emoji: 0 }, ranges: [40, 35] },
-    cynical:   { tri: { warm: 0, excite: 1, lists: 1, emoji: 1 }, ranges: [60, 55] }
+    default:   { tri: { warm: 1, excite: 1, lists: 1, emoji: 1 }, ranges: [60] },
+    pro:       { tri: { warm: 0, excite: 0, lists: 2, emoji: 0 }, ranges: [30] },
+    friendly:  { tri: { warm: 2, excite: 2, lists: 1, emoji: 2 }, ranges: [60] },
+    frank:     { tri: { warm: 1, excite: 1, lists: 1, emoji: 0 }, ranges: [50] },
+    quirky:    { tri: { warm: 2, excite: 2, lists: 0, emoji: 2 }, ranges: [90] },
+    efficient: { tri: { warm: 0, excite: 0, lists: 2, emoji: 0 }, ranges: [35] },
+    cynical:   { tri: { warm: 0, excite: 1, lists: 1, emoji: 1 }, ranges: [55] }
   };
   function applyTonePreset(name){
     var pr = TONE_PRESETS[name];
@@ -9153,9 +9157,10 @@
       var k = el.getAttribute("data-tri");
       if (pr.tri[k] !== undefined){ el.setAttribute("data-val", pr.tri[k]); paintTri(el); }
     });
+    var offP = Math.max(0, (pr.ranges ? pr.ranges.length : 0) - ranges.length);
     ranges.forEach(function(r, i){
       var el = document.getElementById(r.id);
-      if (el){ el.value = pr.ranges[i]; paintRange(r); }
+      if (el && typeof pr.ranges[i + offP] === "number"){ el.value = pr.ranges[i + offP]; paintRange(r); }
     });
   }
   function toneOf(){
@@ -9286,8 +9291,8 @@
   });
 
   /* ---------- service worker: offline shell + auto-update ---------- */
-  var YAMA_BUILD_SW = "yama-pwa-v140";
-  var YAMA_BUILD_NUM = 140; /* единый номер сборки в version.json на обоих адресах */
+  var YAMA_BUILD_SW = "yama-pwa-v141";
+  var YAMA_BUILD_NUM = 141; /* единый номер сборки в version.json на обоих адресах */
   var YAMA_ALT_VERSIONS = ["https://yama-ai.pages.dev/version.json", "https://furrtigr.github.io/yama-ai/version.json"];
   if ("serviceWorker" in navigator){
     var hadController = !!navigator.serviceWorker.controller;
